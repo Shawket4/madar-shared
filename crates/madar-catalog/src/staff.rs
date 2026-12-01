@@ -196,6 +196,7 @@ mod tests {
             effect: effect.into(),
             legacy_type: None,
             included: None,
+            amount: None,
             options: vec![
                 opt(&format!("{id}-a"), 500, true),
                 opt(&format!("{id}-b"), 300, false),

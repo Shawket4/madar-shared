@@ -27,6 +27,9 @@ pub const COMBO: &str = include_str!("../vectors/combo_vectors.json");
 /// `deal_vectors.json` (hand-computed): [`crate::deal`].
 pub const DEAL: &str = include_str!("../vectors/deal_vectors.json");
 
+/// `dose_vectors.json` (hand-computed): [`crate::dose`].
+pub const DOSE: &str = include_str!("../vectors/dose_vectors.json");
+
 /// `sale_window_vectors.json` (hand-authored): [`crate::sale_window`].
 pub const SALE_WINDOW: &str = include_str!("../vectors/sale_window_vectors.json");
 

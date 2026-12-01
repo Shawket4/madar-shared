@@ -3,7 +3,7 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
-## v0.16.0 — The award window, and tap to identify (unreleased)
+## v0.16.0 — The award window, tap to identify, and the dose (unreleased)
 
 **What changes:** nothing on a till or the server until they adopt the new functions. Every
 existing function returns what it did. One capability is new (`loyalty.tap.manage`, owner and
@@ -20,6 +20,14 @@ every other vector is unchanged.
   busy; `is_waiting`, `expires_at`; `TAP_PENDING_SECONDS` (90), `TAP_COOLDOWN_SECONDS` (30),
   `TAP_MAX_PENDING_PER_STAND` (5), `TAP_LOG_DAYS` (30). Pinned by `loyalty_tap_vectors.json`
   (`madar_loyalty::vectors::TAP`).
+- `madar-catalog::dose` (new): an option sold in an amount the teller dials (a coffee dose in
+  grams). `GroupView` gains an optional `amount` (`AmountView`: `min`, `max`, `step`, `unit`,
+  `default`, `by_size`), never serialized when absent, so every existing view and vector is
+  byte-for-byte unchanged. `apply(item, selection)` settles each dose before `price_line`: a line
+  that says nothing is made at the size's amount, a dialled amount is held to the range and
+  snaps down to the step, and zero is an answer (the option is left out). `clamp`,
+  `default_for`, `amount`, `option_of`, `doses`, `doubles_up`. Pinned by `dose_vectors.json`
+  (`madar_catalog::vectors::DOSE`). Not exported from `madar-web`: no browser prices a dose.
 - `madar-authz`: capability `loyalty.tap.manage` (id 158, owner and manager, behind the `loyalty`
   feature). Ids 200-255 are full; 158-199 were never issued and new capabilities continue there.
 

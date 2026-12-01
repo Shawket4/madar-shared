@@ -1,0 +1,20 @@
+{
+  "about": "Hand-written dose cases (the coffee dose a teller dials per drink). `rule` is a dose group's amount rule; `size` the line's size label (null: none); `asked` what the sale carried for the dose option: null means it said NOTHING about it (an older till, an online order), a number means the teller dialled it. `amount` is what is sold and deducted. Every answer was written by hand against its why.",
+  "cases": [
+    { "name": "dialled_inside_the_range", "rule": { "min": 0, "max": 20, "step": 1, "default": 16 }, "size": "Large", "asked": 18, "amount": 18, "why": "18 is in 0..20" },
+    { "name": "nothing_said_takes_the_default", "rule": { "min": 0, "max": 20, "step": 1, "default": 16 }, "size": null, "asked": null, "amount": 16, "why": "a sale that names no dose is made at the default" },
+    { "name": "nothing_said_takes_the_sizes_own", "rule": { "min": 0, "max": 20, "step": 1, "default": 16, "by_size": [ { "label": "Small", "amount": 14 }, { "label": "Large", "amount": 18 } ] }, "size": "Small", "asked": null, "amount": 14, "why": "Small starts at 14" },
+    { "name": "a_size_without_its_own_takes_the_default", "rule": { "min": 0, "max": 20, "step": 1, "default": 16, "by_size": [ { "label": "Small", "amount": 14 } ] }, "size": "Medium", "asked": null, "amount": 16, "why": "Medium names none" },
+    { "name": "zero_dialled_is_zero", "rule": { "min": 0, "max": 20, "step": 1, "default": 16 }, "size": null, "asked": 0, "amount": 0, "why": "the teller dialled it down to nothing: that is an answer, not a missing one" },
+    { "name": "above_the_range_is_the_most", "rule": { "min": 0, "max": 20, "step": 1, "default": 16 }, "size": null, "asked": 35, "amount": 20, "why": "clamped to max" },
+    { "name": "below_the_range_is_the_least", "rule": { "min": 7, "max": 20, "step": 1, "default": 16 }, "size": null, "asked": 1, "amount": 7, "why": "an older till that ticked the option sends 1: clamped up to min" },
+    { "name": "zero_below_a_minimum_is_the_least", "rule": { "min": 7, "max": 20, "step": 1, "default": 16 }, "size": null, "asked": 0, "amount": 7, "why": "this shop does not sell the drink without coffee" },
+    { "name": "a_negative_is_the_least", "rule": { "min": 0, "max": 20, "step": 1, "default": 16 }, "size": null, "asked": -4, "amount": 0, "why": "clamped to min" },
+    { "name": "off_the_step_snaps_down", "rule": { "min": 6, "max": 20, "step": 2, "default": 14 }, "size": null, "asked": 9, "amount": 8, "why": "steps of 2 from 6 are 6, 8, 10…; 9 is not one, and a customer is never given more than was dialled" },
+    { "name": "the_top_of_the_range_off_the_step", "rule": { "min": 6, "max": 19, "step": 2, "default": 14 }, "size": null, "asked": 30, "amount": 18, "why": "the most the steps reach under 19 is 18" },
+    { "name": "a_default_outside_the_range_is_clamped", "rule": { "min": 0, "max": 20, "step": 1, "default": 25 }, "size": null, "asked": null, "amount": 20, "why": "a default the shop left above its own maximum never sells more than the maximum" },
+    { "name": "a_sizes_amount_outside_the_range_is_clamped", "rule": { "min": 8, "max": 20, "step": 1, "default": 16, "by_size": [ { "label": "Small", "amount": 4 } ] }, "size": "Small", "asked": null, "amount": 8, "why": "likewise below the minimum" },
+    { "name": "a_step_of_zero_is_one", "rule": { "min": 0, "max": 20, "step": 0, "default": 16 }, "size": null, "asked": 13, "amount": 13, "why": "a rule that names no usable step moves in ones" },
+    { "name": "a_range_upside_down_is_its_minimum", "rule": { "min": 10, "max": 4, "step": 1, "default": 6 }, "size": null, "asked": 6, "amount": 10, "why": "max below min cannot be saved; the minimum is the only amount both ends allow selling" }
+  ]
+}

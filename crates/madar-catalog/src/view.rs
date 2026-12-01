@@ -100,6 +100,48 @@ pub struct GroupView {
     pub included: Option<Vec<String>>,
     #[serde(default)]
     pub options: Vec<GroupOption>,
+    /// Set when the group is a DOSE: its one option is sold in an amount the
+    /// teller dials (grams of coffee), not picked from a list. See
+    /// [`crate::dose`]. Absent for every ordinary group, and never serialized
+    /// then, so a view without one is byte-for-byte what it always was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<AmountView>,
+}
+
+/// A dose group's rule: the range the amount may take, in whole steps, and
+/// where it starts for each size.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
+pub struct AmountView {
+    /// The least it may be. Zero means the dose may be left out altogether.
+    #[serde(default)]
+    pub min: i64,
+    pub max: i64,
+    /// The amount moves in multiples of this, counted from `min`. At least 1.
+    #[serde(default = "one_step")]
+    pub step: i64,
+    /// What one unit is called on the till and the chit ("g"). Display only:
+    /// what one unit DEDUCTS is the option's own recipe.
+    #[serde(default)]
+    pub unit: Option<String>,
+    /// Where the dial starts when the size names no amount of its own.
+    #[serde(default)]
+    pub default: i64,
+    /// Where it starts for a size, by the size's label.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub by_size: Vec<SizeAmount>,
+}
+
+fn one_step() -> i64 {
+    1
+}
+
+/// One size's starting amount.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
+pub struct SizeAmount {
+    pub label: String,
+    pub amount: i64,
 }
 
 /// One option of a choice group, priced for the branch.

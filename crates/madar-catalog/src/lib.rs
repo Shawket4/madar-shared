@@ -45,6 +45,7 @@
 
 pub mod combo;
 pub mod deal;
+pub mod dose;
 pub mod feed;
 pub mod follow;
 pub mod order;

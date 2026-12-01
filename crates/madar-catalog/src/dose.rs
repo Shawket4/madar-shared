@@ -1,0 +1,313 @@
+//! The dose: an option sold in an amount the teller dials.
+//!
+//! A specialty coffee shop sells a drink at a size and, under the size, a dose
+//! of coffee in grams: 14 for a small, 18 for a large, and whatever the
+//! customer asks for in between. The dose decides what leaves stock.
+//!
+//! It is built on what an option already is. A DOSE GROUP is a choice group
+//! with an [`AmountView`]; its one option's own recipe is what ONE unit
+//! deducts (1 g of coffee), and the line picks that option in a QUANTITY: the
+//! dose. Everything downstream already multiplies an option's recipe and price
+//! by its quantity (the server's `component_resolve`, the till's cart,
+//! refunds, costing), and an option's coffee line already follows the drink's
+//! bean choice ([`crate::follow`]). So this module only decides the number:
+//!
+//! - a sale that says NOTHING about the dose (an older till, an online order)
+//!   is made at the size's own amount, else the group's default;
+//! - a dialled amount is held to the group's range and step. **Zero is an
+//!   answer**, not a missing one: where the range allows it, the drink is made
+//!   without, and nothing is deducted;
+//! - off the step, the amount snaps DOWN: a customer is never charged for, or
+//!   stock deducted by, more than was dialled.
+//!
+//! The server, the POS core and the dashboards run this one copy
+//! ([`apply`] before [`crate::price::price_line`]). Pinned by
+//! `vectors/dose_vectors.json`. Nothing here does I/O.
+//!
+//! The drink's OWN recipe must not also hold the coffee, or it is deducted
+//! twice; [`doubles_up`] is the question an editor asks before saving.
+
+use crate::price::{Pick, Selection};
+use crate::view::{AmountView, GroupView, ItemView};
+
+/// The amount `asked` for, held to the rule: inside `min..=max`, on a step
+/// counted from `min`, snapping down. A rule whose `max` is below its `min`
+/// answers `min`.
+pub fn clamp(rule: &AmountView, asked: i64) -> i64 {
+    if rule.max <= rule.min {
+        return rule.min;
+    }
+    let step = rule.step.max(1);
+    let held = asked.clamp(rule.min, rule.max);
+    rule.min + (held - rule.min) / step * step
+}
+
+/// Where the dose starts for a line of `size`: the size's own amount, else the
+/// group's default, held to the rule.
+pub fn default_for(rule: &AmountView, size: Option<&str>) -> i64 {
+    let own = size.and_then(|label| rule.by_size.iter().find(|s| s.label == label));
+    clamp(rule, own.map_or(rule.default, |s| s.amount))
+}
+
+/// What is sold for a dose: `asked` when the sale named one, else the
+/// default for the size.
+pub fn amount(rule: &AmountView, size: Option<&str>, asked: Option<i64>) -> i64 {
+    match asked {
+        Some(a) => clamp(rule, a),
+        None => default_for(rule, size),
+    }
+}
+
+/// The option a dose group sells: its first active one the item includes.
+/// `None` for a group that is not a dose, or one with no option to sell.
+pub fn option_of(group: &GroupView) -> Option<&str> {
+    group.amount.as_ref()?;
+    group
+        .options
+        .iter()
+        .filter(|o| o.is_active)
+        .find(|o| {
+            group
+                .included
+                .as_ref()
+                .is_none_or(|inc| inc.contains(&o.id))
+        })
+        .map(|o| o.id.as_str())
+}
+
+/// The item's dose groups, each with the option it sells.
+pub fn doses(item: &ItemView) -> impl Iterator<Item = (&GroupView, &AmountView, &str)> {
+    item.groups
+        .iter()
+        .filter_map(|g| Some((g, g.amount.as_ref()?, option_of(g)?)))
+}
+
+/// The line's selection with every dose settled: each dose option carries the
+/// amount that is sold ([`amount`]), or is left out when that is zero. Every
+/// other pick is untouched, in its place. A line with no dose group comes back
+/// as it was.
+pub fn apply(item: &ItemView, selection: &Selection) -> Selection {
+    let size = selection.size_label.as_deref();
+    let mut out = selection.clone();
+    for (_, rule, option) in doses(item) {
+        // The last word stands when a dose is named more than once.
+        let asked = selection
+            .options
+            .iter()
+            .rev()
+            .find(|p| p.id == option)
+            .map(|p| p.quantity);
+        let sold = amount(rule, size, asked);
+        let place = out.options.iter().position(|p| p.id == option);
+        out.options.retain(|p| p.id != option);
+        if sold > 0 {
+            let pick = Pick {
+                id: option.to_string(),
+                quantity: sold,
+            };
+            match place {
+                Some(i) => out.options.insert(i.min(out.options.len()), pick),
+                None => out.options.push(pick),
+            }
+        }
+    }
+    out
+}
+
+/// Does the drink's own recipe already hold an ingredient category the dose
+/// option also deducts? Then selling a dose deducts it twice. `recipe` is the
+/// item's own lines' categories, `option` the dose option's.
+pub fn doubles_up<'a>(
+    recipe: impl IntoIterator<Item = &'a str>,
+    option: impl IntoIterator<Item = &'a str>,
+) -> bool {
+    let option: Vec<&str> = option.into_iter().collect();
+    recipe.into_iter().any(|c| option.contains(&c))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::view::{GroupOption, SizeAmount};
+
+    /// `dose_vectors.json`: hand-written rules and answers.
+    #[test]
+    fn dose_vectors() {
+        let doc: serde_json::Value = serde_json::from_str(crate::vectors::DOSE).unwrap();
+        let cases = doc["cases"].as_array().unwrap();
+        assert!(cases.len() >= 15);
+        for c in cases {
+            let rule: AmountView = serde_json::from_value(c["rule"].clone()).unwrap();
+            let got = amount(&rule, c["size"].as_str(), c["asked"].as_i64());
+            assert_eq!(got, c["amount"].as_i64().unwrap(), "{}", c["name"]);
+        }
+    }
+
+    fn rule() -> AmountView {
+        AmountView {
+            min: 0,
+            max: 20,
+            step: 1,
+            unit: Some("g".into()),
+            default: 16,
+            by_size: vec![SizeAmount {
+                label: "Small".into(),
+                amount: 14,
+            }],
+        }
+    }
+
+    fn option(id: &str, active: bool) -> GroupOption {
+        GroupOption {
+            id: id.into(),
+            price: 0,
+            branch_price: None,
+            is_default: false,
+            is_active: active,
+        }
+    }
+
+    fn item() -> ItemView {
+        ItemView {
+            id: "latte".into(),
+            groups: vec![
+                GroupView {
+                    id: "milk".into(),
+                    effect: "swaps".into(),
+                    options: vec![option("oat", true)],
+                    ..Default::default()
+                },
+                GroupView {
+                    id: "dose".into(),
+                    effect: "adds".into(),
+                    options: vec![option("retired", false), option("coffee", true)],
+                    amount: Some(rule()),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        }
+    }
+
+    fn pick(id: &str, quantity: i64) -> Pick {
+        Pick {
+            id: id.into(),
+            quantity,
+        }
+    }
+
+    fn sel(size: Option<&str>, options: Vec<Pick>) -> Selection {
+        Selection {
+            size_label: size.map(str::to_string),
+            options,
+            optionals: vec![],
+        }
+    }
+
+    #[test]
+    fn a_dose_group_sells_its_first_live_option() {
+        let item = item();
+        assert_eq!(option_of(&item.groups[0]), None, "not a dose group");
+        assert_eq!(
+            option_of(&item.groups[1]),
+            Some("coffee"),
+            "the retired one is skipped"
+        );
+        assert_eq!(doses(&item).count(), 1);
+        // An item that leaves the option out of the group has no dose to sell.
+        let mut narrowed = item;
+        narrowed.groups[1].included = Some(vec!["something-else".into()]);
+        assert_eq!(doses(&narrowed).count(), 0);
+    }
+
+    #[test]
+    fn a_line_that_says_nothing_is_made_at_the_sizes_amount() {
+        let item = item();
+        assert_eq!(
+            apply(&item, &sel(Some("Small"), vec![])).options,
+            vec![pick("coffee", 14)]
+        );
+        assert_eq!(
+            apply(&item, &sel(Some("Large"), vec![])).options,
+            vec![pick("coffee", 16)]
+        );
+        assert_eq!(
+            apply(&item, &sel(None, vec![])).options,
+            vec![pick("coffee", 16)]
+        );
+    }
+
+    #[test]
+    fn a_dialled_amount_is_kept_in_range_and_other_picks_are_untouched() {
+        let item = item();
+        let got = apply(
+            &item,
+            &sel(Some("Small"), vec![pick("oat", 1), pick("coffee", 19)]),
+        );
+        assert_eq!(got.options, vec![pick("oat", 1), pick("coffee", 19)]);
+        assert_eq!(got.size_label.as_deref(), Some("Small"));
+        let got = apply(&item, &sel(None, vec![pick("coffee", 99), pick("oat", 1)]));
+        assert_eq!(
+            got.options,
+            vec![pick("coffee", 20), pick("oat", 1)],
+            "in its place"
+        );
+    }
+
+    #[test]
+    fn zero_is_an_answer_and_leaves_the_option_out() {
+        let item = item();
+        let got = apply(
+            &item,
+            &sel(Some("Small"), vec![pick("oat", 1), pick("coffee", 0)]),
+        );
+        assert_eq!(
+            got.options,
+            vec![pick("oat", 1)],
+            "no coffee, and NOT the default"
+        );
+    }
+
+    #[test]
+    fn a_dose_named_twice_is_sold_once() {
+        let item = item();
+        let got = apply(
+            &item,
+            &sel(None, vec![pick("coffee", 12), pick("coffee", 15)]),
+        );
+        assert_eq!(
+            got.options,
+            vec![pick("coffee", 15)],
+            "the last word stands"
+        );
+    }
+
+    #[test]
+    fn a_line_with_no_dose_group_is_returned_as_it_was() {
+        let mut item = item();
+        item.groups.remove(1);
+        let s = sel(Some("Small"), vec![pick("oat", 1), pick("coffee", 0)]);
+        assert_eq!(apply(&item, &s), s);
+    }
+
+    #[test]
+    fn a_recipe_that_already_holds_the_coffee_doubles_up() {
+        assert!(doubles_up(["milk", "coffee_bean"], ["coffee_bean"]));
+        assert!(!doubles_up(["milk", "cup"], ["coffee_bean"]));
+        assert!(!doubles_up([], ["coffee_bean"]));
+    }
+
+    #[test]
+    fn an_ordinary_group_serializes_as_it_always_did() {
+        let g = GroupView {
+            id: "milk".into(),
+            ..Default::default()
+        };
+        assert!(!serde_json::to_string(&g).unwrap().contains("amount"));
+        let back: GroupView = serde_json::from_str(r#"{"id":"milk"}"#).unwrap();
+        assert_eq!(back, g, "and an older view still reads");
+        // A rule from JSON that names only its ends moves in ones.
+        let a: AmountView = serde_json::from_str(r#"{"max":20}"#).unwrap();
+        assert_eq!((a.min, a.step, a.default), (0, 1, 0));
+    }
+}
