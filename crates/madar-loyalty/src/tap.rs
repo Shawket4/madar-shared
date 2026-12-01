@@ -114,7 +114,7 @@ mod tests {
                 created_at: ms(&c["last"]["created_at"]),
                 resolved: c["last"]["resolved"].as_bool().unwrap(),
             });
-            let pending = c["pending_at_stand"].as_u64().unwrap() as usize;
+            let pending = usize::try_from(c["pending_at_stand"].as_u64().unwrap()).unwrap();
             let got = admit(ms(&c["now"]), last, pending);
             assert_eq!(
                 got.as_str(),
