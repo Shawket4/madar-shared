@@ -3,6 +3,20 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.16.0 — The award window (unreleased)
+
+**What changes:** nothing on a till or the server until they adopt the new functions. Every
+existing function returns what it did; every vector is unchanged.
+
+- `madar-loyalty::award` (new): when a sale's points may still be added, in one copy.
+  `window_check(order_created_at, requested_at, now)` is the server's rule for a press of "add
+  points" (not more than `FUTURE_SKEW_MINUTES` ahead of the clock, not before the sale, not more
+  than `AWARD_WINDOW_HOURS` after it; `WindowRefusal::code` is the server's 409 code), and
+  `window_open(order_created_at, now)` is whether the till still offers the button. Times are
+  epoch milliseconds. Pinned by `loyalty_award_vectors.json` (`madar_loyalty::vectors::AWARD`).
+  The backend (`loyalty::award::window_check`) and the POS core (`loyalty::award_window_open`)
+  each kept their own copy of the hours and the comparison.
+
 ## v0.15.0 — One zone rule (2026-10-30)
 
 **What changes:** nothing on a till or the server until they adopt the new functions. Every

@@ -38,7 +38,12 @@
 //! [`card`] is what a member's card shows for a balance: rewards earned,
 //! progress to the next, what it still needs, the stamps (the server's
 //! `loyalty::model` rule). Pinned by `vectors/loyalty_card_vectors.json`.
+//!
+//! [`award`] is when a sale's points may still be added: the 24-hour window
+//! the server enforces on a press and the till offers its button by. Pinned
+//! by `vectors/loyalty_award_vectors.json`.
 
+pub mod award;
 pub mod card;
 pub mod gift;
 pub mod plan;
