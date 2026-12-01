@@ -98,8 +98,11 @@ mod tests {
         assert!(cases.len() >= 10);
         for c in cases {
             let name = c["name"].as_str().unwrap();
-            let (created, requested, now) =
-                (at(c, "order_created_at"), at(c, "requested_at"), at(c, "now"));
+            let (created, requested, now) = (
+                at(c, "order_created_at"),
+                at(c, "requested_at"),
+                at(c, "now"),
+            );
             let got = match window_check(created, requested, now) {
                 Ok(()) => "ok",
                 Err(r) => r.code(),
@@ -118,7 +121,10 @@ mod tests {
     fn the_edges_are_exact() {
         let day = AWARD_WINDOW_HOURS * HOUR_MS;
         assert_eq!(window_check(0, day, day), Ok(()));
-        assert_eq!(window_check(0, day + 1, day + 1), Err(WindowRefusal::Closed));
+        assert_eq!(
+            window_check(0, day + 1, day + 1),
+            Err(WindowRefusal::Closed)
+        );
         assert_eq!(window_check(10, 9, 10), Err(WindowRefusal::BeforeSale));
         let skew = FUTURE_SKEW_MINUTES * MINUTE_MS;
         assert_eq!(window_check(0, skew, 0), Ok(()));
