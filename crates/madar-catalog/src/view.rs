@@ -110,6 +110,12 @@ pub struct GroupView {
 
 /// A dose group's rule: the range the amount may take, in whole steps, and
 /// where it starts for each size.
+///
+/// **Every number here is in TICKS**: the amount times `10^decimals`. A shop
+/// that doses in whole grams has `decimals` 0 and a tick is a gram; one that
+/// doses to a tenth has `decimals` 1 and 17.5 g is 175. Ticks keep the rule in
+/// integers, where "inside the range" and "on the step" are exact.
+/// [`crate::dose`] turns ticks into the number a person reads.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
 pub struct AmountView {
@@ -130,6 +136,9 @@ pub struct AmountView {
     /// Where it starts for a size, by the size's label.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub by_size: Vec<SizeAmount>,
+    /// How many decimal places an amount has: 0 (whole) or 1 (to a tenth).
+    #[serde(default)]
+    pub decimals: u8,
 }
 
 fn one_step() -> i64 {

@@ -70,6 +70,15 @@ pub struct PricedLine {
     pub options: PricedOptions,
 }
 
+/// The amount a dose option was sold in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
+pub struct SoldDose {
+    /// The amount in ticks (`amount × 10^decimals`).
+    pub ticks: i64,
+    pub decimals: u8,
+}
+
 impl PricedLine {
     /// One unit with every option and optional field.
     pub fn per_unit(&self) -> i64 {
@@ -120,6 +129,12 @@ pub struct PricedOption {
     /// The ingredient it swaps in.
     #[serde(default)]
     pub replacement: Option<Replacement>,
+    /// Set when this is a DOSE ([`crate::dose`]): the amount sold. Then
+    /// `quantity` is 1 and `unit_price` is the charge for the whole dose, so
+    /// nothing that multiplies an option's price by its quantity ever
+    /// multiplies money by grams. Absent for every other option.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dose: Option<SoldDose>,
     /// The option a swap is charged over (the recipe's own choice).
     #[serde(default)]
     pub over: Option<Over>,
@@ -355,6 +370,14 @@ pub fn price_options(
     view: &CatalogView,
     selection: &Selection,
 ) -> Result<PricedOptions, PriceError> {
+    // Doses are settled first, here, so no caller can price a line whose dose
+    // is not: nothing said is the size's amount, a dialled amount is held to
+    // the range. Settling twice changes nothing.
+    let settled = crate::dose::apply(&view.item, selection);
+    let selection = &settled;
+    let dosed: Vec<(&str, u8)> = crate::dose::doses(&view.item)
+        .map(|(_, rule, option)| (option, rule.decimals))
+        .collect();
     let size = selection.size_label.as_deref();
     let mut notes = Vec::new();
 
@@ -415,7 +438,20 @@ pub fn price_options(
             base_ingredient: None,
             replacement: None,
             over: None,
+            dose: None,
         };
+        // A dose: one line, charged for the whole amount.
+        if let Some((_, decimals)) = dosed.iter().find(|(id, _)| *id == o.id) {
+            priced.dose = Some(SoldDose {
+                ticks: pick.quantity,
+                decimals: *decimals,
+            });
+            priced.quantity = 1;
+            priced.unit_price = crate::dose::charge(o.price, pick.quantity, *decimals);
+            priced.has_ingredients = !lines.is_empty();
+            options.push(priced);
+            continue;
+        }
         let Some(target) = target_of(o) else {
             priced.has_ingredients = !lines.is_empty();
             options.push(priced);

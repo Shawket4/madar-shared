@@ -1,20 +1,352 @@
 {
-  "about": "Hand-written dose cases (the coffee dose a teller dials per drink). `rule` is a dose group's amount rule; `size` the line's size label (null: none); `asked` what the sale carried for the dose option: null means it said NOTHING about it (an older till, an online order), a number means the teller dialled it. `amount` is what is sold and deducted. Every answer was written by hand against its why.",
+  "about": "Hand-written dose cases (the coffee dose a teller dials per drink). `rule` is a dose group's amount rule; `size` the line's size label (null: none); `asked` what the sale carried for the dose option: null means it said NOTHING about it (an older till, an online order), a number means the teller dialled it. `amount` is what is sold and deducted. Every number is in TICKS (the amount × 10^decimals); a rule with no `decimals` doses in whole units. `charge` cases: the option's price is per whole unit. Every answer was written by hand against its why.",
   "cases": [
-    { "name": "dialled_inside_the_range", "rule": { "min": 0, "max": 20, "step": 1, "default": 16 }, "size": "Large", "asked": 18, "amount": 18, "why": "18 is in 0..20" },
-    { "name": "nothing_said_takes_the_default", "rule": { "min": 0, "max": 20, "step": 1, "default": 16 }, "size": null, "asked": null, "amount": 16, "why": "a sale that names no dose is made at the default" },
-    { "name": "nothing_said_takes_the_sizes_own", "rule": { "min": 0, "max": 20, "step": 1, "default": 16, "by_size": [ { "label": "Small", "amount": 14 }, { "label": "Large", "amount": 18 } ] }, "size": "Small", "asked": null, "amount": 14, "why": "Small starts at 14" },
-    { "name": "a_size_without_its_own_takes_the_default", "rule": { "min": 0, "max": 20, "step": 1, "default": 16, "by_size": [ { "label": "Small", "amount": 14 } ] }, "size": "Medium", "asked": null, "amount": 16, "why": "Medium names none" },
-    { "name": "zero_dialled_is_zero", "rule": { "min": 0, "max": 20, "step": 1, "default": 16 }, "size": null, "asked": 0, "amount": 0, "why": "the teller dialled it down to nothing: that is an answer, not a missing one" },
-    { "name": "above_the_range_is_the_most", "rule": { "min": 0, "max": 20, "step": 1, "default": 16 }, "size": null, "asked": 35, "amount": 20, "why": "clamped to max" },
-    { "name": "below_the_range_is_the_least", "rule": { "min": 7, "max": 20, "step": 1, "default": 16 }, "size": null, "asked": 1, "amount": 7, "why": "an older till that ticked the option sends 1: clamped up to min" },
-    { "name": "zero_below_a_minimum_is_the_least", "rule": { "min": 7, "max": 20, "step": 1, "default": 16 }, "size": null, "asked": 0, "amount": 7, "why": "this shop does not sell the drink without coffee" },
-    { "name": "a_negative_is_the_least", "rule": { "min": 0, "max": 20, "step": 1, "default": 16 }, "size": null, "asked": -4, "amount": 0, "why": "clamped to min" },
-    { "name": "off_the_step_snaps_down", "rule": { "min": 6, "max": 20, "step": 2, "default": 14 }, "size": null, "asked": 9, "amount": 8, "why": "steps of 2 from 6 are 6, 8, 10…; 9 is not one, and a customer is never given more than was dialled" },
-    { "name": "the_top_of_the_range_off_the_step", "rule": { "min": 6, "max": 19, "step": 2, "default": 14 }, "size": null, "asked": 30, "amount": 18, "why": "the most the steps reach under 19 is 18" },
-    { "name": "a_default_outside_the_range_is_clamped", "rule": { "min": 0, "max": 20, "step": 1, "default": 25 }, "size": null, "asked": null, "amount": 20, "why": "a default the shop left above its own maximum never sells more than the maximum" },
-    { "name": "a_sizes_amount_outside_the_range_is_clamped", "rule": { "min": 8, "max": 20, "step": 1, "default": 16, "by_size": [ { "label": "Small", "amount": 4 } ] }, "size": "Small", "asked": null, "amount": 8, "why": "likewise below the minimum" },
-    { "name": "a_step_of_zero_is_one", "rule": { "min": 0, "max": 20, "step": 0, "default": 16 }, "size": null, "asked": 13, "amount": 13, "why": "a rule that names no usable step moves in ones" },
-    { "name": "a_range_upside_down_is_its_minimum", "rule": { "min": 10, "max": 4, "step": 1, "default": 6 }, "size": null, "asked": 6, "amount": 10, "why": "max below min cannot be saved; the minimum is the only amount both ends allow selling" }
+    {
+      "name": "dialled_inside_the_range",
+      "rule": {
+        "min": 0,
+        "max": 20,
+        "step": 1,
+        "default": 16
+      },
+      "size": "Large",
+      "asked": 18,
+      "amount": 18,
+      "why": "18 is in 0..20"
+    },
+    {
+      "name": "nothing_said_takes_the_default",
+      "rule": {
+        "min": 0,
+        "max": 20,
+        "step": 1,
+        "default": 16
+      },
+      "size": null,
+      "asked": null,
+      "amount": 16,
+      "why": "a sale that names no dose is made at the default"
+    },
+    {
+      "name": "nothing_said_takes_the_sizes_own",
+      "rule": {
+        "min": 0,
+        "max": 20,
+        "step": 1,
+        "default": 16,
+        "by_size": [
+          {
+            "label": "Small",
+            "amount": 14
+          },
+          {
+            "label": "Large",
+            "amount": 18
+          }
+        ]
+      },
+      "size": "Small",
+      "asked": null,
+      "amount": 14,
+      "why": "Small starts at 14"
+    },
+    {
+      "name": "a_size_without_its_own_takes_the_default",
+      "rule": {
+        "min": 0,
+        "max": 20,
+        "step": 1,
+        "default": 16,
+        "by_size": [
+          {
+            "label": "Small",
+            "amount": 14
+          }
+        ]
+      },
+      "size": "Medium",
+      "asked": null,
+      "amount": 16,
+      "why": "Medium names none"
+    },
+    {
+      "name": "zero_dialled_is_zero",
+      "rule": {
+        "min": 0,
+        "max": 20,
+        "step": 1,
+        "default": 16
+      },
+      "size": null,
+      "asked": 0,
+      "amount": 0,
+      "why": "the teller dialled it down to nothing: that is an answer, not a missing one"
+    },
+    {
+      "name": "above_the_range_is_the_most",
+      "rule": {
+        "min": 0,
+        "max": 20,
+        "step": 1,
+        "default": 16
+      },
+      "size": null,
+      "asked": 35,
+      "amount": 20,
+      "why": "clamped to max"
+    },
+    {
+      "name": "below_the_range_is_the_least",
+      "rule": {
+        "min": 7,
+        "max": 20,
+        "step": 1,
+        "default": 16
+      },
+      "size": null,
+      "asked": 1,
+      "amount": 7,
+      "why": "an older till that ticked the option sends 1: clamped up to min"
+    },
+    {
+      "name": "zero_below_a_minimum_is_the_least",
+      "rule": {
+        "min": 7,
+        "max": 20,
+        "step": 1,
+        "default": 16
+      },
+      "size": null,
+      "asked": 0,
+      "amount": 7,
+      "why": "this shop does not sell the drink without coffee"
+    },
+    {
+      "name": "a_negative_is_the_least",
+      "rule": {
+        "min": 0,
+        "max": 20,
+        "step": 1,
+        "default": 16
+      },
+      "size": null,
+      "asked": -4,
+      "amount": 0,
+      "why": "clamped to min"
+    },
+    {
+      "name": "off_the_step_snaps_down",
+      "rule": {
+        "min": 6,
+        "max": 20,
+        "step": 2,
+        "default": 14
+      },
+      "size": null,
+      "asked": 9,
+      "amount": 8,
+      "why": "steps of 2 from 6 are 6, 8, 10…; 9 is not one, and a customer is never given more than was dialled"
+    },
+    {
+      "name": "the_top_of_the_range_off_the_step",
+      "rule": {
+        "min": 6,
+        "max": 19,
+        "step": 2,
+        "default": 14
+      },
+      "size": null,
+      "asked": 30,
+      "amount": 18,
+      "why": "the most the steps reach under 19 is 18"
+    },
+    {
+      "name": "a_default_outside_the_range_is_clamped",
+      "rule": {
+        "min": 0,
+        "max": 20,
+        "step": 1,
+        "default": 25
+      },
+      "size": null,
+      "asked": null,
+      "amount": 20,
+      "why": "a default the shop left above its own maximum never sells more than the maximum"
+    },
+    {
+      "name": "a_sizes_amount_outside_the_range_is_clamped",
+      "rule": {
+        "min": 8,
+        "max": 20,
+        "step": 1,
+        "default": 16,
+        "by_size": [
+          {
+            "label": "Small",
+            "amount": 4
+          }
+        ]
+      },
+      "size": "Small",
+      "asked": null,
+      "amount": 8,
+      "why": "likewise below the minimum"
+    },
+    {
+      "name": "a_step_of_zero_is_one",
+      "rule": {
+        "min": 0,
+        "max": 20,
+        "step": 0,
+        "default": 16
+      },
+      "size": null,
+      "asked": 13,
+      "amount": 13,
+      "why": "a rule that names no usable step moves in ones"
+    },
+    {
+      "name": "a_range_upside_down_is_its_minimum",
+      "rule": {
+        "min": 10,
+        "max": 4,
+        "step": 1,
+        "default": 6
+      },
+      "size": null,
+      "asked": 6,
+      "amount": 10,
+      "why": "max below min cannot be saved; the minimum is the only amount both ends allow selling"
+    },
+    {
+      "name": "to_a_tenth_inside_the_range",
+      "rule": {
+        "min": 0,
+        "max": 200,
+        "step": 1,
+        "default": 160,
+        "decimals": 1
+      },
+      "size": null,
+      "asked": 175,
+      "amount": 175,
+      "why": "17.5 is in 0.0..20.0"
+    },
+    {
+      "name": "to_a_tenth_in_halves_snaps_down",
+      "rule": {
+        "min": 0,
+        "max": 200,
+        "step": 5,
+        "default": 160,
+        "decimals": 1
+      },
+      "size": null,
+      "asked": 178,
+      "amount": 175,
+      "why": "steps of 0.5: 17.8 is not one, down to 17.5"
+    },
+    {
+      "name": "to_a_tenth_default_by_size",
+      "rule": {
+        "min": 0,
+        "max": 200,
+        "step": 5,
+        "default": 160,
+        "decimals": 1,
+        "by_size": [
+          {
+            "label": "Small",
+            "amount": 145
+          }
+        ]
+      },
+      "size": "Small",
+      "asked": null,
+      "amount": 145,
+      "why": "Small starts at 14.5"
+    }
+  ],
+  "charges": [
+    {
+      "name": "whole_units",
+      "price": 50,
+      "ticks": 10,
+      "decimals": 0,
+      "charge": 500,
+      "why": "10 at 50"
+    },
+    {
+      "name": "a_tenth",
+      "price": 50,
+      "ticks": 175,
+      "decimals": 1,
+      "charge": 875,
+      "why": "17.5 at 50"
+    },
+    {
+      "name": "half_a_minor_unit_rounds_up",
+      "price": 3,
+      "ticks": 175,
+      "decimals": 1,
+      "charge": 53,
+      "why": "52.5 rounds half up"
+    },
+    {
+      "name": "just_under_half_rounds_down",
+      "price": 3,
+      "ticks": 174,
+      "decimals": 1,
+      "charge": 52,
+      "why": "52.2"
+    },
+    {
+      "name": "free_at_any_amount",
+      "price": 0,
+      "ticks": 200,
+      "decimals": 1,
+      "charge": 0,
+      "why": "a stock-only dose"
+    },
+    {
+      "name": "nothing_sold",
+      "price": 50,
+      "ticks": 0,
+      "decimals": 1,
+      "charge": 0,
+      "why": "zero"
+    }
+  ],
+  "formats": [
+    {
+      "ticks": 18,
+      "decimals": 0,
+      "text": "18"
+    },
+    {
+      "ticks": 175,
+      "decimals": 1,
+      "text": "17.5"
+    },
+    {
+      "ticks": 180,
+      "decimals": 1,
+      "text": "18.0"
+    },
+    {
+      "ticks": 5,
+      "decimals": 1,
+      "text": "0.5"
+    },
+    {
+      "ticks": 0,
+      "decimals": 1,
+      "text": "0.0"
+    },
+    {
+      "ticks": 0,
+      "decimals": 0,
+      "text": "0"
+    }
   ]
 }

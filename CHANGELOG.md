@@ -26,7 +26,11 @@ every other vector is unchanged.
   byte-for-byte unchanged. `apply(item, selection)` settles each dose before `price_line`: a line
   that says nothing is made at the size's amount, a dialled amount is held to the range and
   snaps down to the step, and zero is an answer (the option is left out). `clamp`,
-  `default_for`, `amount`, `option_of`, `doses`, `doubles_up`. Pinned by `dose_vectors.json`
+  `default_for`, `amount`, `option_of`, `doses`, `doubles_up`. Amounts are integers in TICKS
+  (`amount × 10^decimals`, `decimals` 0 or 1), so a dose to a tenth (17.5 g) stays exact:
+  `to_ticks`, `from_ticks`, `format`, `scale`, `charge`. `price_options` settles doses itself
+  and prices a dose as ONE line (`quantity` 1, `unit_price` the whole dose's charge, the new
+  `PricedOption.dose`), so nothing multiplies money by grams. Pinned by `dose_vectors.json`
   (`madar_catalog::vectors::DOSE`). Not exported from `madar-web`: no browser prices a dose.
 - `madar-authz`: capability `loyalty.tap.manage` (id 158, owner and manager, behind the `loyalty`
   feature). Ids 200-255 are full; 158-199 were never issued and new capabilities continue there.

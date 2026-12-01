@@ -30,6 +30,61 @@
 use crate::price::{Pick, Selection};
 use crate::view::{AmountView, GroupView, ItemView};
 
+/// `10^decimals`: how many ticks one whole unit is.
+pub fn scale(decimals: u8) -> i64 {
+    10_i64.pow(u32::from(decimals.min(3)))
+}
+
+/// A number a person typed or dialled (17.5), in the rule's ticks (175).
+/// Anything finer than the rule's decimals is rounded to the nearest tick;
+/// what is not a number at all is zero.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    reason = "bounded to ±1e12 before the cast; a dose is a few thousand ticks at most"
+)]
+pub fn to_ticks(decimals: u8, amount: f64) -> i64 {
+    if !amount.is_finite() {
+        return 0;
+    }
+    // Bounded well inside i64 before the cast: a dose is never astronomical.
+    let ticks = (amount * scale(decimals) as f64).round();
+    ticks.clamp(-1.0e12, 1.0e12) as i64
+}
+
+/// Ticks as the number they stand for (175 at one decimal is 17.5).
+#[allow(clippy::cast_precision_loss, reason = "ticks are far below 2^53")]
+pub fn from_ticks(decimals: u8, ticks: i64) -> f64 {
+    ticks as f64 / scale(decimals) as f64
+}
+
+/// Ticks as a person reads them: `18` at no decimals, `17.5` at one, and
+/// `18.0` at one too, so a column of doses lines up and "18" is never
+/// mistaken for a different precision.
+pub fn format(decimals: u8, ticks: i64) -> String {
+    let s = scale(decimals);
+    if s == 1 {
+        return ticks.to_string();
+    }
+    let sign = if ticks < 0 { "-" } else { "" };
+    let t = ticks.abs();
+    format!(
+        "{sign}{}.{:0width$}",
+        t / s,
+        t % s,
+        width = decimals as usize
+    )
+}
+
+/// What a dose costs: the option's price is for ONE whole unit, so this is
+/// `price × amount`, rounded half up to a whole minor unit. A free dose is
+/// free at any amount.
+pub fn charge(price_per_unit: i64, ticks: i64, decimals: u8) -> i64 {
+    let s = scale(decimals);
+    let total = price_per_unit.saturating_mul(ticks.max(0));
+    (total + s / 2).div_euclid(s)
+}
+
 /// The amount `asked` for, held to the rule: inside `min..=max`, on a step
 /// counted from `min`, snapping down. A rule whose `max` is below its `min`
 /// answers `min`.
@@ -141,6 +196,98 @@ mod tests {
             let got = amount(&rule, c["size"].as_str(), c["asked"].as_i64());
             assert_eq!(got, c["amount"].as_i64().unwrap(), "{}", c["name"]);
         }
+        for c in doc["charges"].as_array().unwrap() {
+            let n = |k: &str| c[k].as_i64().unwrap();
+            let decimals = u8::try_from(n("decimals")).unwrap();
+            assert_eq!(
+                charge(n("price"), n("ticks"), decimals),
+                n("charge"),
+                "{}",
+                c["name"]
+            );
+        }
+        for c in doc["formats"].as_array().unwrap() {
+            let decimals = u8::try_from(c["decimals"].as_i64().unwrap()).unwrap();
+            let ticks = c["ticks"].as_i64().unwrap();
+            assert_eq!(format(decimals, ticks), c["text"].as_str().unwrap());
+        }
+    }
+
+    #[test]
+    fn a_typed_amount_becomes_ticks_and_back() {
+        assert_eq!(to_ticks(1, 17.5), 175);
+        assert_eq!(to_ticks(0, 18.0), 18);
+        assert_eq!(
+            to_ticks(1, 17.54),
+            175,
+            "finer than a tenth: the nearest tick"
+        );
+        assert_eq!(to_ticks(1, 17.55), 176);
+        assert_eq!(to_ticks(0, 17.5), 18);
+        assert_eq!(to_ticks(1, f64::NAN), 0);
+        assert_eq!(to_ticks(1, f64::INFINITY), 0);
+        assert_eq!(from_ticks(1, 175), 17.5);
+        assert_eq!(from_ticks(0, 18), 18.0);
+        assert_eq!(scale(0), 1);
+        assert_eq!(scale(1), 10);
+    }
+
+    #[test]
+    fn a_dose_is_priced_as_one_line_for_its_whole_amount() {
+        use crate::price::{price_options, SoldDose};
+        use crate::view::{CatalogView, OptionView};
+        let mut item = item();
+        item.groups[1].amount = Some(AmountView {
+            max: 200,
+            default: 160,
+            decimals: 1,
+            ..rule()
+        });
+        let view = CatalogView {
+            item,
+            options: vec![
+                OptionView {
+                    id: "coffee".into(),
+                    price: 50,
+                    ..Default::default()
+                },
+                OptionView {
+                    id: "oat".into(),
+                    price: 700,
+                    ..Default::default()
+                },
+            ],
+        };
+        let priced =
+            price_options(&view, &sel(None, vec![pick("coffee", 175), pick("oat", 2)])).unwrap();
+        let coffee = &priced.options[0];
+        assert_eq!(
+            (coffee.quantity, coffee.unit_price),
+            (1, 875),
+            "17.5 at 50, as one line"
+        );
+        assert_eq!(
+            coffee.dose,
+            Some(SoldDose {
+                ticks: 175,
+                decimals: 1
+            })
+        );
+        assert_eq!(priced.options[1].dose, None);
+        assert_eq!(priced.option_total, 875 + 2 * 700);
+        // A line that says nothing is priced at the default, by the rule itself.
+        let priced = price_options(&view, &sel(None, vec![])).unwrap();
+        assert_eq!(
+            priced.options[0].dose,
+            Some(SoldDose {
+                ticks: 160,
+                decimals: 1
+            })
+        );
+        assert_eq!(priced.option_total, 800);
+        // Zero: no line at all.
+        let priced = price_options(&view, &sel(None, vec![pick("coffee", 0)])).unwrap();
+        assert!(priced.options.is_empty());
     }
 
     fn rule() -> AmountView {
@@ -154,6 +301,7 @@ mod tests {
                 label: "Small".into(),
                 amount: 14,
             }],
+            decimals: 0,
         }
     }
 
