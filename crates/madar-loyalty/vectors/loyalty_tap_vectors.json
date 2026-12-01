@@ -1,0 +1,17 @@
+{
+  "about": "Hand-written tap-to-identify cases (NFC_TAP_SPEC_2026-12-01): what a tap at a stand does, given the same member's latest tap at that stand and how many taps the stand already has waiting. Times are seconds after an arbitrary start; the test turns them into epoch milliseconds. `last` is null when the member has never tapped there. Every answer was written by hand against its why.",
+  "cases": [
+    { "name": "a_first_tap_is_sent", "now": 0, "last": null, "pending_at_stand": 0, "verdict": "sent", "why": "nothing before it, nothing waiting" },
+    { "name": "a_second_tap_while_the_first_waits", "now": 10, "last": { "created_at": 0, "resolved": false }, "pending_at_stand": 1, "verdict": "waiting", "why": "the teller has not answered yet: the till is not told twice" },
+    { "name": "still_waiting_at_the_last_second", "now": 89, "last": { "created_at": 0, "resolved": false }, "pending_at_stand": 1, "verdict": "waiting", "why": "90 seconds have not passed" },
+    { "name": "expired_at_ninety_seconds", "now": 90, "last": { "created_at": 0, "resolved": false }, "pending_at_stand": 0, "verdict": "sent", "why": "the first tap expired unanswered and the 30-second cooldown is long over" },
+    { "name": "answered_then_tapped_again_at_once", "now": 12, "last": { "created_at": 0, "resolved": true }, "pending_at_stand": 0, "verdict": "cooldown", "why": "the teller answered after a few seconds; the same member waits 30 seconds from their last tap" },
+    { "name": "cooldown_ends_at_thirty_seconds", "now": 30, "last": { "created_at": 0, "resolved": true }, "pending_at_stand": 0, "verdict": "sent", "why": "30 seconds since the last tap" },
+    { "name": "one_second_short_of_the_cooldown", "now": 29, "last": { "created_at": 0, "resolved": true }, "pending_at_stand": 0, "verdict": "cooldown", "why": "29 seconds is not 30" },
+    { "name": "a_full_stand_is_busy", "now": 0, "last": null, "pending_at_stand": 5, "verdict": "busy", "why": "five taps are already waiting at this stand" },
+    { "name": "four_waiting_leaves_room", "now": 0, "last": null, "pending_at_stand": 4, "verdict": "sent", "why": "the fifth fits" },
+    { "name": "waiting_outranks_busy", "now": 5, "last": { "created_at": 0, "resolved": false }, "pending_at_stand": 5, "verdict": "waiting", "why": "the member's own tap is one of the five: they are told it is on the till, not that the stand is full" },
+    { "name": "cooldown_outranks_busy", "now": 5, "last": { "created_at": 0, "resolved": true }, "pending_at_stand": 5, "verdict": "cooldown", "why": "their own wait is named first" },
+    { "name": "a_tap_dated_after_now_still_waits", "now": 0, "last": { "created_at": 3, "resolved": false }, "pending_at_stand": 1, "verdict": "waiting", "why": "two servers' clocks a few seconds apart never make a tap look expired or free" }
+  ]
+}

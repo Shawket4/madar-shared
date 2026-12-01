@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{entitlements, Plan};
+use crate::{entitlements, entitlements_with, Feature, FeatureSet, Plan};
 
 /// A realtime topic: one stream of a branch's events (`/realtime/stream`).
 /// The wire name is [`Topic::as_str`].
@@ -24,11 +24,16 @@ pub enum Topic {
     Sync,
     /// `payment_methods.availability_changed`.
     PaymentMethods,
+    /// Tap to identify: `loyalty.tapped`, `loyalty.tap_resolved`. A member
+    /// tapped a stand and a till must answer. Never on [`realtime_topics`]: a
+    /// till asks for it only while its branch has taps switched on
+    /// ([`realtime_topics_with`]).
+    Loyalty,
 }
 
 impl Topic {
     /// Every topic, for the "subscribe to all I'm allowed to read" default.
-    pub const ALL: [Topic; 9] = [
+    pub const ALL: [Topic; 10] = [
         Topic::Delivery,
         Topic::Tickets,
         Topic::Kitchen,
@@ -38,6 +43,7 @@ impl Topic {
         Topic::Tills,
         Topic::Sync,
         Topic::PaymentMethods,
+        Topic::Loyalty,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -51,6 +57,7 @@ impl Topic {
             Topic::Tills => "tills",
             Topic::Sync => "sync",
             Topic::PaymentMethods => "payment_methods",
+            Topic::Loyalty => "loyalty",
         }
     }
 
@@ -93,4 +100,30 @@ pub fn realtime_topics(plan: Plan, role: &str) -> Vec<Topic> {
             Topic::Sync,
         ],
     }
+}
+
+/// [`realtime_topics`] plus tap to identify, for a till whose branch has taps
+/// switched on (`taps`).
+///
+/// With `taps` off this IS [`realtime_topics`]: nothing about a till's stream
+/// changes until a shop turns the feature on. With it on, a role that rings
+/// sales (not a kitchen screen, not a waiter) in an organisation that has
+/// loyalty (by its plan or as an add-on) also hears [`Topic::Loyalty`].
+///
+/// This is the one case where Free holds a stream: a Free shop that bought
+/// Rewards and switched taps on gets `loyalty` and nothing else. A tap has to
+/// reach the till while the customer is standing there, which a once-a-minute
+/// poll cannot do; everything else Free still polls for.
+pub fn realtime_topics_with(plan: Plan, addons: FeatureSet, role: &str, taps: bool) -> Vec<Topic> {
+    let mut topics = realtime_topics(plan, role);
+    let rings_sales = !matches!(role, "kitchen" | "waiter");
+    if taps
+        && rings_sales
+        && entitlements_with(plan, addons)
+            .features
+            .contains(Feature::Loyalty)
+    {
+        topics.push(Topic::Loyalty);
+    }
+    topics
 }

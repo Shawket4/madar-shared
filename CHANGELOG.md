@@ -3,10 +3,25 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
-## v0.16.0 — The award window (unreleased)
+## v0.16.0 — The award window, and tap to identify (unreleased)
 
 **What changes:** nothing on a till or the server until they adopt the new functions. Every
-existing function returns what it did; every vector is unchanged.
+existing function returns what it did. One capability is new (`loyalty.tap.manage`, owner and
+manager), so `ceiling_roles` in `plan_vectors.json` counts one more grant for those two roles;
+every other vector is unchanged.
+
+- `madar-plan`: `Topic::Loyalty` (wire name `loyalty`: `loyalty.tapped`, `loyalty.tap_resolved`)
+  and `realtime_topics_with(plan, addons, role, taps)`. With `taps` off it is `realtime_topics`.
+  With it on, a role that rings sales in an organisation that has loyalty (plan or add-on) also
+  hears `loyalty`. This is the one stream a Free shop holds: Free with the Rewards add-on and
+  taps on gets `loyalty` alone. `realtime_topics` itself never returns the topic. Pinned by
+  `tap_topics` in `plan_vectors.json`.
+- `madar-loyalty::tap` (new): `admit(now, last, pending_at_stand)` → sent, waiting, cooldown or
+  busy; `is_waiting`, `expires_at`; `TAP_PENDING_SECONDS` (90), `TAP_COOLDOWN_SECONDS` (30),
+  `TAP_MAX_PENDING_PER_STAND` (5), `TAP_LOG_DAYS` (30). Pinned by `loyalty_tap_vectors.json`
+  (`madar_loyalty::vectors::TAP`).
+- `madar-authz`: capability `loyalty.tap.manage` (id 158, owner and manager, behind the `loyalty`
+  feature). Ids 200-255 are full; 158-199 were never issued and new capabilities continue there.
 
 - `madar-loyalty::award` (new): when a sale's points may still be added, in one copy.
   `window_check(order_created_at, requested_at, now)` is the server's rule for a press of "add

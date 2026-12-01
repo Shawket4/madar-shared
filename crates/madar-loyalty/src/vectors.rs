@@ -18,3 +18,6 @@ pub const GIFT: &str = include_str!("../vectors/loyalty_gift_vectors.json");
 /// `award`: may a press of "add points" still earn for a sale (hand-written
 /// times and answers).
 pub const AWARD: &str = include_str!("../vectors/loyalty_award_vectors.json");
+
+/// `tap::admit`: what a tap at a stand does (hand-written times and answers).
+pub const TAP: &str = include_str!("../vectors/loyalty_tap_vectors.json");

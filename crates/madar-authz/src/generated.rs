@@ -4,7 +4,7 @@
 use crate::{CapMeta, GroupMeta, Kinds, LimitKey, Limits, Risk, RoleKind, TemplateMeta, Tier};
 
 pub const SPEC_VERSION: u32 = 2;
-pub const SPEC_HASH: &str = "34b900ddeb4b05be";
+pub const SPEC_HASH: &str = "93caa08047f38279";
 pub const WORDS: usize = 4;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -167,6 +167,7 @@ pub enum Cap {
     HrPayrollEdit = 155,
     HrPayrollDelete = 156,
     OrdersServiceChargeWaive = 157,
+    LoyaltyTapManage = 158,
     PosSignIn = 200,
     TillForceClose = 201,
     TillReadBranch = 202,
@@ -371,6 +372,7 @@ pub static CAPS: &[CapMeta] = &[
     CapMeta { cap: Cap::HrPayrollEdit, key: "hr.payroll.edit", legacy: Some(("payroll", "update")), group: "hr", tier: Tier::Advanced, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Edit payroll, bonuses and penalties", ar: "تعديل الرواتب والمكافآت والخصومات", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::HrPayrollDelete, key: "hr.payroll.delete", legacy: Some(("payroll", "delete")), group: "hr", tier: Tier::Advanced, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Delete payroll records", ar: "حذف سجلات الرواتب", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::OrdersServiceChargeWaive, key: "orders.service_charge.waive", legacy: Some(("orders", "waive_service")), group: "floor", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: true, limits: &[], pos: true, protected: false, en: "Remove the service charge", ar: "إزالة رسوم الخدمة", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::LoyaltyTapManage, key: "loyalty.tap.manage", legacy: None, group: "customers", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Set up tap to identify (NFC stands)", ar: "إعداد التعر\u{651}ف باللمس (حوامل NFC)", hint_en: Some("Switches tap stands on or off for a branch and chooses which till each one rings. Replacing a stand's address stops its printed tag working."), hint_ar: Some("يشغ\u{651}ل حوامل اللمس أو يوقفها للفرع ويحد\u{651}د الكاشير الذي ينب\u{651}هه كل حامل. استبدال عنوان الحامل يوقف الملصق المطبوع عن العمل.") },
     CapMeta { cap: Cap::PosSignIn, key: "pos.sign_in", legacy: None, group: "till", tier: Tier::Core, risk: Risk::Normal, defaults: Kinds(31), core: Kinds(12), approval: false, limits: &[], pos: true, protected: false, en: "Sign in at a till with a PIN", ar: "تسجيل الدخول على نقطة البيع برقم سري", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::TillForceClose, key: "till.force_close", legacy: None, group: "till", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: true, protected: false, en: "Force-close someone else's till", ar: "إغلاق درج موظف آخر إجباري\u{64b}ا", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::TillReadBranch, key: "till.read.branch", legacy: None, group: "till", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: true, protected: false, en: "See every till at the branch", ar: "عرض كل أدراج الفرع", hint_en: None, hint_ar: None },

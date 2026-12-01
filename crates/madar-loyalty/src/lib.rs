@@ -42,11 +42,16 @@
 //! [`award`] is when a sale's points may still be added: the 24-hour window
 //! the server enforces on a press and the till offers its button by. Pinned
 //! by `vectors/loyalty_award_vectors.json`.
+//!
+//! [`tap`] is tap to identify: how long a tap waits for the teller, the
+//! cooldown between a member's taps at a stand, and the stand's limit. Pinned
+//! by `vectors/loyalty_tap_vectors.json`.
 
 pub mod award;
 pub mod card;
 pub mod gift;
 pub mod plan;
+pub mod tap;
 pub mod tracks;
 pub mod vectors;
 
