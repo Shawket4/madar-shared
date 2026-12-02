@@ -535,7 +535,7 @@ pub fn price_options(
                 .any(|r| r.category.as_deref() == Some(slug.as_str()))
                 && !swapped.contains(&slug)
             {
-                swapped.push(slug.clone());
+                swapped.push(slug);
             }
         }
         priced.base_ingredient = base_ingredient;
