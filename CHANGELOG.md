@@ -3,7 +3,7 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
-## v0.16.0 — The award window, tap to identify, and the dose (unreleased)
+## v0.16.0 — The award window, tap to identify, and the dose (2026-12-02)
 
 **What changes:** nothing on a till or the server until they adopt the new functions. Every
 existing function returns what it did. One capability is new (`loyalty.tap.manage`, owner and
