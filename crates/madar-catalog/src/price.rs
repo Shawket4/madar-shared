@@ -577,6 +577,11 @@ pub fn price_options(
 /// What `option_id` alone is charged on a line of `size_label` — the price a
 /// sheet shows beside it. `None` for an option not in the view.
 pub fn option_charge(view: &CatalogView, size_label: Option<&str>, option_id: &str) -> Option<i64> {
+    // A dose option is not "charged alone": what it costs depends on the
+    // amount dialled. Its figure is the price of ONE whole unit.
+    if crate::dose::doses(&view.item).any(|(_, _, o)| o == option_id) {
+        return view.option(option_id).map(|o| o.price);
+    }
     price_options(
         view,
         &Selection {
@@ -589,7 +594,14 @@ pub fn option_charge(view: &CatalogView, size_label: Option<&str>, option_id: &s
         },
     )
     .ok()
-    .and_then(|p| p.options.first().map(|o| o.unit_price))
+    // By id, not by position: a line of an item with a dose also carries the
+    // dose at its default, which is not what was asked about.
+    .and_then(|p| {
+        p.options
+            .iter()
+            .find(|o| o.id == option_id)
+            .map(|o| o.unit_price)
+    })
 }
 
 /// Whether `option_id` is the recipe's own choice on a line of `size_label`
@@ -608,7 +620,12 @@ pub fn is_recipe_choice(view: &CatalogView, size_label: Option<&str>, option_id:
         },
     )
     .ok()
-    .and_then(|p| p.options.first().map(|o| o.is_base))
+    .and_then(|p| {
+        p.options
+            .iter()
+            .find(|o| o.id == option_id)
+            .map(|o| o.is_base)
+    })
     .unwrap_or(false)
 }
 

@@ -292,6 +292,12 @@ mod tests {
         // Zero: no line at all.
         let priced = price_options(&view, &sel(None, vec![pick("coffee", 0)])).unwrap();
         assert!(priced.options.is_empty());
+        // The figure a sheet shows beside ONE option is that option's own:
+        // the default dose riding on the line is not what was asked about.
+        assert_eq!(crate::price::option_charge(&view, None, "oat"), Some(700));
+        // …and beside the dose option itself, the price of one whole unit.
+        assert_eq!(crate::price::option_charge(&view, None, "coffee"), Some(50));
+        assert!(!crate::price::is_recipe_choice(&view, None, "oat"));
     }
 
     fn rule() -> AmountView {
