@@ -138,9 +138,10 @@ pub fn doses(item: &ItemView) -> impl Iterator<Item = (&GroupView, &AmountView, 
 }
 
 /// The line's selection with every dose settled: each dose option carries the
-/// amount that is sold ([`amount`]), or is left out when that is zero. Every
-/// other pick is untouched, in its place. A line with no dose group comes back
-/// as it was.
+/// amount that is sold ([`amount`]), in ticks, zero included (a pick of zero
+/// is how a settled selection says "none"). Every other pick is untouched, in
+/// its place. A line with no dose group comes back as it was. Settling a
+/// settled selection changes nothing.
 pub fn apply(item: &ItemView, selection: &Selection) -> Selection {
     let size = selection.size_label.as_deref();
     let mut out = selection.clone();
@@ -155,15 +156,18 @@ pub fn apply(item: &ItemView, selection: &Selection) -> Selection {
         let sold = amount(rule, size, asked);
         let place = out.options.iter().position(|p| p.id == option);
         out.options.retain(|p| p.id != option);
-        if sold > 0 {
-            let pick = Pick {
-                id: option.to_string(),
-                quantity: sold,
-            };
-            match place {
-                Some(i) => out.options.insert(i.min(out.options.len()), pick),
-                None => out.options.push(pick),
-            }
+        // The pick is KEPT at zero rather than dropped: a settled selection
+        // must still say "none was dialled", or settling it a second time
+        // (the price rule settles too) would read it as "nothing said" and
+        // sell the default. [`crate::price::price_options`] sells no line for
+        // a dose of zero.
+        let pick = Pick {
+            id: option.to_string(),
+            quantity: sold,
+        };
+        match place {
+            Some(i) => out.options.insert(i.min(out.options.len()), pick),
+            None => out.options.push(pick),
         }
     }
     out
@@ -383,6 +387,15 @@ mod tests {
             apply(&item, &sel(None, vec![])).options,
             vec![pick("coffee", 16)]
         );
+        // Settling twice is settling once, whatever was said.
+        for s in [
+            sel(Some("Small"), vec![]),
+            sel(None, vec![pick("coffee", 99)]),
+            sel(None, vec![pick("coffee", 0)]),
+        ] {
+            let once = apply(&item, &s);
+            assert_eq!(apply(&item, &once), once);
+        }
     }
 
     #[test]
@@ -411,8 +424,13 @@ mod tests {
         );
         assert_eq!(
             got.options,
-            vec![pick("oat", 1)],
-            "no coffee, and NOT the default"
+            vec![pick("oat", 1), pick("coffee", 0)],
+            "none, and NOT the default"
+        );
+        assert_eq!(
+            apply(&item, &got),
+            got,
+            "and it stays none when settled again"
         );
     }
 

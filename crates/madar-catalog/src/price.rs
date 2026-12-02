@@ -440,8 +440,11 @@ pub fn price_options(
             over: None,
             dose: None,
         };
-        // A dose: one line, charged for the whole amount.
+        // A dose: one line, charged for the whole amount; none at zero.
         if let Some((_, decimals)) = dosed.iter().find(|(id, _)| *id == o.id) {
+            if pick.quantity <= 0 {
+                continue;
+            }
             priced.dose = Some(SoldDose {
                 ticks: pick.quantity,
                 decimals: *decimals,
