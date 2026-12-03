@@ -33,7 +33,7 @@ existing function returns what it did; every existing vector is unchanged.
     `items`).
   - Pinned by the hand-written `category_image_vectors.json`
     (`madar_catalog::vectors::CATEGORY_IMAGE`; `category_image::vectors` holds its shape and
-    the three runners): 227 name cases in both languages (positive, negative, ambiguous), 15
+    the three runners): 230 name cases in both languages (positive, negative, ambiguous), 15
     contents cases, 14 resolution cases.
   - Not exported from `madar-web`: no browser resolves a category's picture, and the art is
     not linked into the wasm.
