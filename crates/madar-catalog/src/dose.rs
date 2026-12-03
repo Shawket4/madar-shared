@@ -18,6 +18,9 @@
 //!   size's own ceiling where it has one ([`max_for`]). **Zero is an
 //!   answer**, not a missing one: where the range allows it, the drink is made
 //!   without, and nothing is deducted;
+//! - a line that was ALREADY MADE (an offline sale replayed,
+//!   `Selection::as_dialled`) keeps the dose it dialled even where the range
+//!   has since moved, and [`outside`] names it for the owner's review;
 //! - off the step, the amount snaps DOWN: a customer is never charged for, or
 //!   stock deducted by, more than was dialled.
 //!
@@ -183,7 +186,11 @@ pub fn apply(item: &ItemView, selection: &Selection) -> Selection {
             .rev()
             .find(|p| p.id == option)
             .map(|p| p.quantity);
-        let sold = amount(rule, size, asked);
+        let sold = match asked {
+            // Already made: what was dialled is what was poured.
+            Some(a) if selection.as_dialled => a.clamp(0, MOST_TICKS),
+            _ => amount(rule, size, asked),
+        };
         let place = out.options.iter().position(|p| p.id == option);
         out.options.retain(|p| p.id != option);
         // The pick is KEPT at zero rather than dropped: a settled selection
@@ -201,6 +208,46 @@ pub fn apply(item: &ItemView, selection: &Selection) -> Selection {
         }
     }
     out
+}
+
+/// The most any dose is ever recorded at, in ticks: a replayed line is taken
+/// as dialled, but not a number no wheel could have rested on.
+pub const MOST_TICKS: i64 = 100_000;
+
+/// A dose that was dialled outside what the rule allows its size now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Outside {
+    /// The dose option.
+    pub option: String,
+    /// What the line dialled, in ticks.
+    pub asked: i64,
+    /// What the rule holds that to today ([`amount`]).
+    pub allowed: i64,
+}
+
+/// The doses `selection` dialled that the rule would not sell as dialled:
+/// above the size's ceiling, under the least, or off the step. A line rung
+/// now is simply held to the rule ([`apply`]); for one replayed from offline
+/// (`as_dialled`) these are what the owner is told about, because the range
+/// moved after the drink was made.
+pub fn outside(item: &ItemView, selection: &Selection) -> Vec<Outside> {
+    let size = selection.size_label.as_deref();
+    doses(item)
+        .filter_map(|(_, rule, option)| {
+            let asked = selection
+                .options
+                .iter()
+                .rev()
+                .find(|p| p.id == option)?
+                .quantity;
+            let allowed = amount(rule, size, Some(asked));
+            (allowed != asked).then(|| Outside {
+                option: option.to_string(),
+                asked,
+                allowed,
+            })
+        })
+        .collect()
 }
 
 /// Does the drink's own recipe already hold an ingredient category the dose
@@ -245,6 +292,54 @@ mod tests {
             let ticks = c["ticks"].as_i64().unwrap();
             assert_eq!(format(decimals, ticks), c["text"].as_str().unwrap());
         }
+    }
+
+    /// A sale rung offline under yesterday's range: it stands as dialled,
+    /// and is named for review. Rung now, it is held.
+    #[test]
+    fn a_line_already_made_keeps_its_dose_and_is_named() {
+        let mut item = item();
+        let rule = item.groups[1].amount.as_mut().unwrap();
+        rule.by_size = vec![SizeAmount {
+            label: "Small".into(),
+            amount: 4,
+            max: Some(15),
+        }];
+        let option = option_of(&item.groups[1]).unwrap().to_string();
+        let dialled = |q: i64, as_dialled: bool| Selection {
+            size_label: Some("Small".into()),
+            options: vec![Pick {
+                id: option.clone(),
+                quantity: q,
+            }],
+            as_dialled,
+            ..Default::default()
+        };
+        let sold = |s: &Selection| apply(&item, s).options[0].quantity;
+        assert_eq!(sold(&dialled(18, false)), 15, "rung now: held to the ceiling");
+        assert_eq!(sold(&dialled(18, true)), 18, "already made: as dialled");
+        // Settling it again changes nothing, so the price rule agrees.
+        let once = apply(&item, &dialled(18, true));
+        assert_eq!(apply(&item, &once), once);
+        assert_eq!(
+            outside(&item, &dialled(18, true)),
+            vec![Outside {
+                option: option.clone(),
+                asked: 18,
+                allowed: 15
+            }]
+        );
+        assert!(outside(&item, &dialled(12, true)).is_empty());
+        // Nothing said is still the size's start, and never absurd.
+        let silent = Selection {
+            size_label: Some("Small".into()),
+            as_dialled: true,
+            ..Default::default()
+        };
+        assert_eq!(sold(&silent), 4);
+        assert!(outside(&item, &silent).is_empty());
+        assert_eq!(sold(&dialled(9_000_000, true)), MOST_TICKS);
+        assert_eq!(sold(&dialled(-3, true)), 0);
     }
 
     #[test]
@@ -390,6 +485,7 @@ mod tests {
             size_label: size.map(str::to_string),
             options,
             optionals: vec![],
+            as_dialled: false,
         }
     }
 

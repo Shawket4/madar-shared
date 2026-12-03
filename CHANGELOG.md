@@ -3,6 +3,19 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.19.1 (2026-12-04) — A sale already made keeps its dose
+
+**What changes:** nothing unless a caller sets `Selection.as_dialled`. Owner, 2026-12-04: when
+a ceiling changes while orders are queued offline, they must go through, and be flagged when
+reconciling.
+
+- `Selection.as_dialled` (new, absent from JSON when false): the line was already made (an
+  offline sale replayed). `dose::apply`, and so `price_options` / `price_line`, keep the
+  dose it dialled even outside today's range (0 to `dose::MOST_TICKS`). A line rung now is
+  held to the rule as before.
+- `dose::outside` (new): the doses a selection dialled that the rule would not sell as
+  dialled, with what it asked and what is allowed, for the owner's review.
+
 ## v0.19.0 (2026-12-04) — A size's own dose ceiling
 
 **What changes:** nothing until a size is given a ceiling. `madar_catalog::dose`: a size of a

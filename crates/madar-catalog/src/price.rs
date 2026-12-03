@@ -24,6 +24,14 @@ pub struct Selection {
     /// server does; the till never sends one twice.
     #[serde(default)]
     pub optionals: Vec<String>,
+    /// The line was ALREADY MADE: a sale rung offline and replayed now. A
+    /// dose it dialled stands as dialled, even where the shop's range has
+    /// since moved under it ([`crate::dose::apply`]); the drink was poured,
+    /// and holding the record to today's ceiling would only misstate it.
+    /// [`crate::dose::outside`] says which doses that was, for the owner's
+    /// review. Never set for a line being rung now.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub as_dialled: bool,
 }
 
 /// One picked option.
@@ -591,6 +599,7 @@ pub fn option_charge(view: &CatalogView, size_label: Option<&str>, option_id: &s
                 quantity: 1,
             }],
             optionals: Vec::new(),
+            as_dialled: false,
         },
     )
     .ok()
@@ -617,6 +626,7 @@ pub fn is_recipe_choice(view: &CatalogView, size_label: Option<&str>, option_id:
                 quantity: 1,
             }],
             optionals: Vec::new(),
+            as_dialled: false,
         },
     )
     .ok()
