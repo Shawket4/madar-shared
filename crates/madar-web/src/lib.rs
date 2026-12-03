@@ -900,7 +900,7 @@ mod full {
     }
 
     /// Whether a counted row needs a reason: short by at least `pct` % of the
-    /// book, at least double the book, or stock from zero.
+    /// book, or at least double it.
     #[wasm_bindgen]
     pub fn is_variance_flagged(book: f64, counted: f64, pct: f64) -> bool {
         madar_inventory::count::is_variance_flagged(book, counted, pct)

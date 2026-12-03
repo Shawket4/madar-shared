@@ -8,7 +8,8 @@ says so here; everything else is a move.
 **What changes:** a result. `madar_inventory::count::is_variance_flagged` no longer flags a
 counted row that is ABOVE a positive book quantity, unless it is at least double the book
 (owner, 2026-12-03: a surplus is not a loss and should ask for no reason; double the book
-is a unit or typing mistake). Shortages, a book of 0 and a negative book are as before.
+is a unit or typing mistake). Stock counted where the book is 0 (a first count) is a
+surplus too and is no longer flagged. Shortages and a negative book are as before.
 
 - Server (finalize and the variance report), the web dashboard (wasm) and the Flutter
   dashboard (bridge) all read this one function; each changes when it adopts the tag.

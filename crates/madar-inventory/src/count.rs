@@ -8,7 +8,7 @@
 //! D1). Here it is exact: quantities in whole thousandths (the
 //! `numeric(12,3)` grain), the threshold in thousandths of a percent.
 //!
-//! Since v0.18.0 a surplus is flagged only at double the book or more.
+//! Since v0.18.0 a surplus is flagged only at double a positive book or more.
 //!
 //! Pinned by `vectors/count_vectors.json` (hand-computed).
 
@@ -16,17 +16,19 @@ use crate::purchase::milli;
 
 /// True when a counted row needs a reason before the count is finalized.
 ///
-/// * Book 0: stock from nothing, any `counted` other than 0.
-/// * A surplus (book above 0, counted above it): only when it is at least
-///   double the book, whatever the threshold. A surplus is not a loss, so it
-///   asks for no reason; double the book is a unit or typing mistake (grams
-///   typed as kilos) and still does (owner, 2026-12-03).
+/// * A surplus (counted above the book) asks for no reason: it is not a loss
+///   (owner, 2026-12-03). Stock counted where the book has none is a surplus
+///   too, a first count above all, and there is no book to judge it against.
+/// * The one surplus that does flag: a book above 0 counted at double or
+///   more, whatever the threshold. That is a unit or typing mistake (grams
+///   typed as kilos).
+/// * Book 0 counted below 0 flags (a count is never negative).
 /// * Anything else (a shortage, or a negative book): off by at least `pct`
 ///   percent of the book.
 ///
 /// In integers ([`milli`], the column's thousandths): `b = milli(book)`,
 /// `c = milli(counted)`, `p = milli(pct)` (thousandths of a percent); book 0
-/// flags any `c ≠ 0`; `c > b > 0` flags iff `c ≥ 2b`; else
+/// flags iff `c < 0`; `c > b > 0` flags iff `c ≥ 2b`; else
 /// `|c − b| × 100 000 ≥ |b| × p`. A threshold of 0 flags an exact count of a
 /// non-zero book, as it always did.
 #[must_use]
@@ -37,7 +39,7 @@ pub fn is_variance_flagged(book: f64, counted: f64, pct: f64) -> bool {
         i128::from(milli(pct)),
     );
     if b == 0 {
-        return c != 0;
+        return c < 0;
     }
     if b > 0 && c > b {
         return c >= 2 * b;

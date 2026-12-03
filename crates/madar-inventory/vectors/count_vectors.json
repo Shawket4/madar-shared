@@ -1,5 +1,5 @@
 {
-  "about": "madar_inventory::count::is_variance_flagged — hand-computed. b = milli(book), c = milli(counted) (thousandths, half away from zero), p = round(pct × 1000) (thousandths of a percent). Book 0: flagged iff c ≠ 0. Book above 0 and counted above it (a surplus): flagged iff c ≥ 2b, whatever the threshold (owner, 2026-12-03: a surplus is not a loss, but double the book is a unit or typing mistake). Else flagged iff |c − b| × 100000 ≥ |b| × p, in integers. D1: MadarRust's finalize compared floats, so 1 → 0.9 at 10 % (9.999…%) was not flagged.",
+  "about": "madar_inventory::count::is_variance_flagged — hand-computed. b = milli(book), c = milli(counted) (thousandths, half away from zero), p = round(pct × 1000) (thousandths of a percent). Book 0: flagged iff c < 0 (stock from nothing is a surplus, v0.18.0). Book above 0 and counted above it (a surplus): flagged iff c ≥ 2b, whatever the threshold (owner, 2026-12-03: a surplus is not a loss, but double the book is a unit or typing mistake). Else flagged iff |c − b| × 100000 ≥ |b| × p, in integers. D1: MadarRust's finalize compared floats, so 1 → 0.9 at 10 % (9.999…%) was not flagged.",
   "cases": [
     {"name": "d1_1_to_0_9_at_10", "book": 1, "counted": 0.9, "pct": 10, "expected": true},
     {"name": "d1_3_to_3_3_at_10", "book": 3, "counted": 3.3, "pct": 10, "expected": false, "why": "a surplus under double the book is not flagged (v0.18.0)"},
@@ -12,7 +12,8 @@
     {"name": "threshold_zero_flags_an_exact_count", "book": 5, "counted": 5, "pct": 0, "expected": true},
     {"name": "threshold_zero_book_zero_counted_zero", "book": 0, "counted": 0, "pct": 0, "expected": false},
     {"name": "book_zero_counted_zero", "book": 0, "counted": 0, "pct": 10, "expected": false},
-    {"name": "book_zero_counted_a_thousandth", "book": 0, "counted": 0.001, "pct": 10, "expected": true},
+    {"name": "book_zero_counted_a_thousandth", "book": 0, "counted": 0.001, "pct": 10, "expected": false, "why": "stock from nothing is a surplus (v0.18.0)"},
+    {"name": "book_zero_first_count", "book": 0, "counted": 12, "pct": 10, "expected": false},
     {"name": "book_zero_counted_under_half_a_thousandth", "book": 0, "counted": 0.0004, "pct": 10, "expected": false, "why": "0 at 3 dp; the float rule (> 1e-9) flagged it"},
     {"name": "book_zero_counted_negative", "book": 0, "counted": -0.5, "pct": 10, "expected": true},
     {"name": "book_rounding_to_zero_is_zero", "book": 0.0004, "counted": 0, "pct": 10, "expected": false},
