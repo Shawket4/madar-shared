@@ -44,6 +44,11 @@ pub const COMBO_MENU: &str = include_str!("../vectors/combo_menu_vectors.json");
 /// resolution and the categories' order.
 pub const MENU_ORDER: &str = include_str!("../vectors/menu_order_vectors.json");
 
+/// `category_image_vectors.json` (hand-written): [`crate::category_image`] —
+/// the name gate, the contents gate and the resolution order of a menu
+/// category's picture.
+pub const CATEGORY_IMAGE: &str = include_str!("../vectors/category_image_vectors.json");
+
 /// One case of `follow_vectors.json`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FollowVector {

@@ -3,6 +3,41 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.17.0 (unreleased) — A menu category's picture
+
+**What changes:** nothing on a till or the server until they adopt the new module. Every
+existing function returns what it did; every existing vector is unchanged.
+
+- `madar-catalog::category_image` (new): which picture a menu category gets, in one copy.
+  - **The catalogue** (`KINDS`, `CATALOG_VERSION` = 1): 59 kinds of category a café, a bakery
+    or a casual restaurant in Egypt has (`coffee`, `hot_drinks`, `juices`, `desserts`,
+    `sandwiches`, `shisha`, …). Each has a stable key, an English and an Arabic name, its
+    match terms, and one picture.
+  - **The art** (`art/category/<key>.svg`, `art(key)`, `art_fingerprint(key)`): original line
+    drawings in one frame (a 48 grid, one 2.5 stroke, the ink `#101820` and a 14% wash of
+    it), 32 KB in all, read in at compile time. A consumer draws the bytes of the tag it
+    pins: the backend serves them, the till paints them offline. `art/category/README.md`
+    has the set's rules and how to add a kind.
+  - **The match** (`match_names`, `match_category`): a category's names (English, Arabic, the
+    base name) read against the terms as whole words, after one folding: case, punctuation,
+    English plurals, Latin accents, the Arabic alef/hamza forms, taa marbuta, alef maqsura,
+    tatweel, diacritics, the article `ال`, Arabic-Indic digits. A term has a rank (a named
+    dish, a way of serving, an ingredient or occasion, a generic word) and the one that tells
+    the most decides. A name that lists two kinds (`Coffee & Tea`, `قهوة وشاي`) is ambiguous
+    and answers nothing; a generic word (`Hot`, `Drinks`) answers only when the rest of the
+    name is understood. When the names do not settle it, the items' names may, with at least
+    two votes and three fifths of all the category's items.
+  - **The order** (`resolve`): the shop's catalogue pick, its own upload, the match, the first
+    item (by base name, then id) that has a picture, nothing. `Source` and `MatchedBy` are
+    the wire names (`override_catalog`, `override_upload`, `matched`, `item`, `none`; `name`,
+    `items`).
+  - Pinned by the hand-written `category_image_vectors.json`
+    (`madar_catalog::vectors::CATEGORY_IMAGE`; `category_image::vectors` holds its shape and
+    the three runners): 227 name cases in both languages (positive, negative, ambiguous), 15
+    contents cases, 14 resolution cases.
+  - Not exported from `madar-web`: no browser resolves a category's picture, and the art is
+    not linked into the wasm.
+
 ## v0.16.0 — The award window, tap to identify, and the dose (2026-12-02)
 
 **What changes:** nothing on a till or the server until they adopt the new functions. Every

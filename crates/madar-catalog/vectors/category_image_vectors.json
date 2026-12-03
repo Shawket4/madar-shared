@@ -1,0 +1,462 @@
+{
+  "about": "Hand-written. madar-catalog `category_image`: which built-in picture a menu category gets. `names` pins the name gate: each case gives every spelling of one category's name (the base name and its translations, in any order) and expects one catalogue key, or null. A null with `ambiguous` listed means the name named more than one kind (the sorted keys); a null without it means the name was not understood. `categories` pins the contents gate: the names plus the category's active items (each item is its own list of spellings); `by` says which gate answered. `resolve` pins the order a category's picture is resolved in: the shop's catalogue pick, the shop's own upload, the automatic match, the first item (by base name, then id) that has a picture, nothing. A wrong picture is worse than none, so every doubtful case expects null.",
+  "catalog_version": 1,
+  "names": [
+    { "name": "coffee_en", "names": ["Coffee"], "expect": "coffee" },
+    { "name": "coffee_ar", "names": ["قهوة"], "expect": "coffee" },
+    { "name": "coffee_ar_haa", "why": "taa marbuta written as haa", "names": ["قهوه"], "expect": "coffee" },
+    { "name": "coffee_ar_article", "why": "the definite article is dropped", "names": ["القهوة"], "expect": "coffee" },
+    { "name": "coffee_translit", "names": ["Kahwa"], "expect": "coffee" },
+    { "name": "coffee_both_languages_agree", "names": ["Coffee", "قهوة"], "expect": "coffee" },
+    { "name": "coffee_upper_spaced", "why": "case and stray whitespace", "names": ["  COFFEE  "], "expect": "coffee" },
+    { "name": "coffee_with_fillers", "why": "our, signature and specials are fillers", "names": ["Our Signature Coffee Specials"], "expect": "coffee" },
+    { "name": "coffee_and_more", "why": "one kind beside a filler", "names": ["Coffee & More"], "expect": "coffee" },
+    { "name": "espresso_bar", "names": ["Espresso Bar"], "expect": "coffee" },
+    { "name": "turkish_coffee", "names": ["Turkish Coffee", "قهوة تركي"], "expect": "coffee" },
+    { "name": "coffee_ar_diacritics_tatweel", "why": "diacritics and tatweel are dropped", "names": ["قَهْوَة"], "expect": "coffee" },
+    { "name": "coffee_ar_tatweel", "names": ["قهـــوة"], "expect": "coffee" },
+    { "name": "hot_drinks_en", "names": ["Hot Drinks"], "expect": "hot_drinks" },
+    { "name": "hot_drinks_ar", "names": ["مشروبات ساخنة"], "expect": "hot_drinks" },
+    { "name": "hot_drinks_ar_article_haa", "names": ["المشروبات الساخنه"], "expect": "hot_drinks" },
+    { "name": "hot_coffee", "why": "a shop's hot section by another name", "names": ["Hot Coffee"], "expect": "hot_drinks" },
+    { "name": "hot_beverages", "names": ["Hot Beverages"], "expect": "hot_drinks" },
+    { "name": "hot_alone", "why": "a café's Hot section", "names": ["Hot"], "expect": "hot_drinks" },
+    { "name": "hot_alone_ar", "names": ["ساخن"], "expect": "hot_drinks" },
+    { "name": "iced_coffee_en", "names": ["Iced Coffee"], "expect": "iced_coffee" },
+    { "name": "iced_coffee_ar", "names": ["ايس كوفي"], "expect": "iced_coffee" },
+    { "name": "iced_coffee_ar_madda_maqsura", "why": "alef madda and a final alef maqsura", "names": ["آيس كوفى"], "expect": "iced_coffee" },
+    { "name": "iced_coffee_ar_formal", "names": ["قهوة مثلجة"], "expect": "iced_coffee" },
+    { "name": "cold_brew", "names": ["Cold Brew"], "expect": "iced_coffee" },
+    { "name": "cold_drinks_en", "names": ["Cold Drinks"], "expect": "cold_drinks" },
+    { "name": "iced_drinks", "names": ["Iced Drinks"], "expect": "cold_drinks" },
+    { "name": "cold_drinks_ar", "names": ["مشروبات باردة"], "expect": "cold_drinks" },
+    { "name": "iced_alone", "names": ["Iced"], "expect": "cold_drinks" },
+    { "name": "frappe_en", "names": ["Frappe"], "expect": "frappe" },
+    { "name": "frappe_accent", "why": "a Latin accent is folded", "names": ["Frappé"], "expect": "frappe" },
+    { "name": "frappe_ar", "names": ["فرابيه"], "expect": "frappe" },
+    { "name": "frappe_ar_taa", "names": ["فرابية"], "expect": "frappe" },
+    { "name": "frappuccino", "names": ["Frappuccino"], "expect": "frappe" },
+    { "name": "tea_en", "names": ["Tea"], "expect": "tea" },
+    { "name": "tea_ar", "names": ["شاي"], "expect": "tea" },
+    { "name": "tea_ar_maqsura", "why": "Egyptian final yaa written as alef maqsura", "names": ["شاى"], "expect": "tea" },
+    { "name": "tea_plural", "names": ["Teas"], "expect": "tea" },
+    { "name": "tea_time", "names": ["Tea Time"], "expect": "tea" },
+    { "name": "iced_tea", "names": ["Iced Tea", "شاي مثلج"], "expect": "iced_tea" },
+    { "name": "matcha_en", "names": ["Matcha"], "expect": "matcha" },
+    { "name": "matcha_ar", "names": ["ماتشا"], "expect": "matcha" },
+    { "name": "matcha_latte", "why": "the phrase is matcha's, not coffee's", "names": ["Matcha Latte"], "expect": "matcha" },
+    { "name": "iced_matcha", "why": "the drink outranks the generic 'iced'", "names": ["Iced Matcha"], "expect": "matcha" },
+    { "name": "hot_chocolate", "names": ["Hot Chocolate", "هوت شوكليت"], "expect": "hot_chocolate" },
+    { "name": "juices_en", "names": ["Juices"], "expect": "juices" },
+    { "name": "fresh_juices", "names": ["Fresh Juices"], "expect": "juices" },
+    { "name": "juices_ar_formal", "names": ["عصائر"], "expect": "juices" },
+    { "name": "juices_ar_egyptian", "why": "the Egyptian spelling, yaa for hamza", "names": ["عصاير"], "expect": "juices" },
+    { "name": "juices_ar_fresh", "names": ["عصائر فريش"], "expect": "juices" },
+    { "name": "juice_bar", "names": ["Juice Bar"], "expect": "juices" },
+    { "name": "smoothies_en", "names": ["Smoothies"], "expect": "smoothies" },
+    { "name": "smoothie_singular", "names": ["Smoothie"], "expect": "smoothies" },
+    { "name": "smoothies_ar_zay", "names": ["سموزي"], "expect": "smoothies" },
+    { "name": "smoothies_ar_thal", "names": ["سموذي"], "expect": "smoothies" },
+    { "name": "milkshakes_en", "names": ["Milkshakes"], "expect": "milkshakes" },
+    { "name": "milk_shake_two_words", "names": ["Milk Shake"], "expect": "milkshakes" },
+    { "name": "milkshake_ar", "names": ["ميلك شيك"], "expect": "milkshakes" },
+    { "name": "milkshake_ar_joined", "names": ["ميلكشيك"], "expect": "milkshakes" },
+    { "name": "mojito", "names": ["Mojito", "موهيتو"], "expect": "mocktails" },
+    { "name": "mocktails", "names": ["Mocktails"], "expect": "mocktails" },
+    { "name": "soft_drinks_en", "names": ["Soft Drinks"], "expect": "soft_drinks" },
+    { "name": "soft_drinks_ar", "names": ["مشروبات غازية"], "expect": "soft_drinks" },
+    { "name": "soda", "names": ["Soda"], "expect": "soft_drinks" },
+    { "name": "cans_ar", "names": ["كانز"], "expect": "soft_drinks" },
+    { "name": "water_en", "names": ["Water"], "expect": "water" },
+    { "name": "water_ar", "names": ["مياه"], "expect": "water" },
+    { "name": "water_ar_taa_misspelling", "why": "a common misspelling with taa marbuta", "names": ["مياة"], "expect": "water" },
+    { "name": "mineral_water", "names": ["Mineral Water", "مياه معدنية"], "expect": "water" },
+    { "name": "energy_drinks", "names": ["Energy Drinks", "مشروبات الطاقة"], "expect": "energy_drinks" },
+    { "name": "yogurt", "names": ["Yoghurt", "زبادي"], "expect": "yogurt" },
+    { "name": "herbal_ar", "names": ["أعشاب"], "expect": "herbal" },
+    { "name": "herbal_drinks_ar", "why": "the herb outranks the generic 'drinks'", "names": ["مشروبات اعشاب"], "expect": "herbal" },
+    { "name": "herbal_tea", "why": "the phrase is herbal's, not tea's", "names": ["Herbal Tea"], "expect": "herbal" },
+    { "name": "drinks_en", "names": ["Drinks"], "expect": "drinks" },
+    { "name": "drinks_ar", "names": ["المشروبات"], "expect": "drinks" },
+    { "name": "beverages", "names": ["Beverages"], "expect": "drinks" },
+    { "name": "signature_drinks", "names": ["Signature Drinks"], "expect": "drinks" },
+    { "name": "drinks_generic_en_specific_ar", "why": "the more specific name decides", "names": ["Drinks", "مشروبات ساخنة"], "expect": "hot_drinks" },
+    { "name": "bakery_en", "names": ["Bakery"], "expect": "bakery" },
+    { "name": "pastries", "names": ["Pastries"], "expect": "bakery" },
+    { "name": "bakery_and_pastries", "why": "two words of one kind", "names": ["Bakery & Pastries"], "expect": "bakery" },
+    { "name": "bakery_ar", "names": ["مخبوزات"], "expect": "bakery" },
+    { "name": "croissant_ar", "names": ["كرواسون"], "expect": "croissants" },
+    { "name": "croissants_en", "names": ["Croissants"], "expect": "croissants" },
+    { "name": "desserts_en", "names": ["Desserts"], "expect": "desserts" },
+    { "name": "sweets_en", "names": ["Sweets"], "expect": "desserts" },
+    { "name": "desserts_ar", "names": ["حلويات"], "expect": "desserts" },
+    { "name": "desserts_ar_article", "names": ["الحلويات"], "expect": "desserts" },
+    { "name": "something_sweet", "why": "one unknown word beside one understood", "names": ["Something Sweet"], "expect": "desserts" },
+    { "name": "oriental_sweets", "names": ["Oriental Sweets", "حلويات شرقية"], "expect": "oriental_sweets" },
+    { "name": "western_desserts_ar", "why": "'western' is a filler", "names": ["حلويات غربية"], "expect": "desserts" },
+    { "name": "cakes", "names": ["Cakes", "كيك"], "expect": "cakes" },
+    { "name": "cheesecake", "names": ["Cheesecake"], "expect": "cakes" },
+    { "name": "cookies", "names": ["Cookies"], "expect": "cookies" },
+    { "name": "cookies_and_brownies", "names": ["Cookies & Brownies"], "expect": "cookies" },
+    { "name": "donuts", "names": ["Donuts", "دوناتس"], "expect": "donuts" },
+    { "name": "doughnuts", "names": ["Doughnuts"], "expect": "donuts" },
+    { "name": "waffles", "names": ["Waffles", "وافل"], "expect": "waffles" },
+    { "name": "pancakes_ar", "why": "'بان كيك' is pancakes, not cake", "names": ["بان كيك"], "expect": "pancakes" },
+    { "name": "pancakes_en", "names": ["Pancakes"], "expect": "pancakes" },
+    { "name": "crepes_accent", "names": ["Crêpes"], "expect": "crepes" },
+    { "name": "sweet_crepes_ar", "why": "'sweet' describes the crêpe", "names": ["كريب حلو"], "expect": "crepes" },
+    { "name": "savoury_crepes", "names": ["Savoury Crepes", "كريب حادق"], "expect": "crepes" },
+    { "name": "ice_cream_en", "names": ["Ice Cream"], "expect": "ice_cream" },
+    { "name": "ice_cream_hyphen", "names": ["Ice-Cream"], "expect": "ice_cream" },
+    { "name": "ice_cream_ar", "names": ["ايس كريم"], "expect": "ice_cream" },
+    { "name": "ice_cream_ar_madda", "names": ["آيس كريم"], "expect": "ice_cream" },
+    { "name": "gelato", "names": ["Gelato"], "expect": "ice_cream" },
+    { "name": "breakfast_en", "names": ["Breakfast"], "expect": "breakfast" },
+    { "name": "breakfast_ar", "names": ["فطار"], "expect": "breakfast" },
+    { "name": "breakfast_ar_formal", "names": ["إفطار"], "expect": "breakfast" },
+    { "name": "breakfast_meals_ar", "why": "the occasion outranks the generic 'meals'", "names": ["وجبات الفطار"], "expect": "breakfast" },
+    { "name": "sandwiches_en", "names": ["Sandwiches"], "expect": "sandwiches" },
+    { "name": "sandwiches_ar", "names": ["ساندوتشات"], "expect": "sandwiches" },
+    { "name": "sandwiches_ar_short", "names": ["سندوتشات"], "expect": "sandwiches" },
+    { "name": "sandwiches_ar_levant", "names": ["ساندويتشات"], "expect": "sandwiches" },
+    { "name": "chicken_sandwiches", "why": "the ingredient describes the sandwich", "names": ["Chicken Sandwiches", "ساندوتشات فراخ"], "expect": "sandwiches" },
+    { "name": "breakfast_sandwiches", "names": ["Breakfast Sandwiches"], "expect": "sandwiches" },
+    { "name": "hot_sandwiches", "names": ["Hot Sandwiches"], "expect": "sandwiches" },
+    { "name": "hot_dogs", "why": "a phrase, not the Hot section", "names": ["Hot Dogs"], "expect": "sandwiches" },
+    { "name": "shawarma_sandwiches", "why": "the named dish outranks its format", "names": ["Shawarma Sandwiches", "ساندوتشات شاورما"], "expect": "shawarma" },
+    { "name": "shawarma", "names": ["شاورما"], "expect": "shawarma" },
+    { "name": "burgers_en", "names": ["Burgers"], "expect": "burgers" },
+    { "name": "burgers_ar", "names": ["برجر"], "expect": "burgers" },
+    { "name": "burgers_ar_ghain", "names": ["برغر"], "expect": "burgers" },
+    { "name": "beef_burgers", "names": ["Beef Burgers"], "expect": "burgers" },
+    { "name": "smash_burgers", "names": ["Smash Burgers"], "expect": "burgers" },
+    { "name": "pizza", "names": ["Pizza", "بيتزا"], "expect": "pizza" },
+    { "name": "create_your_own_pizza", "names": ["Create Your Own Pizza"], "expect": "pizza" },
+    { "name": "pasta_en", "names": ["Pasta"], "expect": "pasta" },
+    { "name": "pasta_ar", "names": ["باستا"], "expect": "pasta" },
+    { "name": "pasta_ar_makarona", "names": ["مكرونة"], "expect": "pasta" },
+    { "name": "salads", "names": ["Salads", "سلطات"], "expect": "salads" },
+    { "name": "soups_en", "names": ["Soups"], "expect": "soups" },
+    { "name": "soup_ar", "names": ["شوربة"], "expect": "soups" },
+    { "name": "appetizers", "names": ["Appetizers", "مقبلات"], "expect": "appetizers" },
+    { "name": "starters", "names": ["Starters"], "expect": "appetizers" },
+    { "name": "hot_appetizers", "names": ["Hot Appetizers"], "expect": "appetizers" },
+    { "name": "fries", "names": ["Fries"], "expect": "fries" },
+    { "name": "french_fries", "names": ["French Fries", "بطاطس"], "expect": "fries" },
+    { "name": "sides", "names": ["Sides"], "expect": "fries" },
+    { "name": "main_dishes", "names": ["Main Dishes", "أطباق رئيسية"], "expect": "mains" },
+    { "name": "main_course", "names": ["Main Course"], "expect": "mains" },
+    { "name": "meals_en", "names": ["Meals"], "expect": "meals" },
+    { "name": "meals_ar", "names": ["وجبات"], "expect": "meals" },
+    { "name": "combos", "names": ["Combos", "كومبو"], "expect": "meals" },
+    { "name": "chicken", "names": ["Chicken", "فراخ"], "expect": "chicken" },
+    { "name": "chicken_meals", "names": ["Chicken Meals"], "expect": "chicken" },
+    { "name": "wings", "names": ["Wings"], "expect": "chicken" },
+    { "name": "grills", "names": ["Grills", "مشويات"], "expect": "grills" },
+    { "name": "steak", "why": "a steak is a grill; it never matches Tea", "names": ["Steak"], "expect": "grills" },
+    { "name": "seafood", "names": ["Seafood", "مأكولات بحرية"], "expect": "seafood" },
+    { "name": "feteer", "names": ["Feteer", "فطير"], "expect": "feteer" },
+    { "name": "foul_and_falafel", "names": ["فول وطعمية"], "expect": "foul_falafel" },
+    { "name": "falafel", "names": ["Falafel", "فلافل"], "expect": "foul_falafel" },
+    { "name": "tagines", "names": ["طواجن"], "expect": "tagines" },
+    { "name": "sushi", "names": ["Sushi", "سوشي"], "expect": "sushi" },
+    { "name": "kids_menu", "names": ["Kids Menu"], "expect": "kids" },
+    { "name": "kids_possessive", "why": "an apostrophe is dropped", "names": ["Kid's Meals"], "expect": "kids" },
+    { "name": "kids_meals_ar", "names": ["وجبات الأطفال"], "expect": "kids" },
+    { "name": "kids_ar_for", "why": "the 'لل' prefix is dropped", "names": ["للأطفال"], "expect": "kids" },
+    { "name": "healthy", "names": ["Healthy", "صحي"], "expect": "healthy" },
+    { "name": "fruit_salad", "why": "the phrase is fruit's, not salad's", "names": ["Fruit Salad", "سلطة فواكه"], "expect": "fruit" },
+    { "name": "snacks", "names": ["Snacks", "سناكس"], "expect": "snacks" },
+    { "name": "sauces", "names": ["Sauces", "صوصات"], "expect": "sauces" },
+    { "name": "sauces_and_dips", "names": ["Sauces & Dips"], "expect": "sauces" },
+    { "name": "extras_en", "names": ["Extras"], "expect": "extras" },
+    { "name": "extras_ar_hamza", "names": ["إضافات"], "expect": "extras" },
+    { "name": "extras_ar_bare", "names": ["اضافات"], "expect": "extras" },
+    { "name": "add_ons_hyphen", "names": ["Add-ons"], "expect": "extras" },
+    { "name": "addons_joined", "names": ["Addons"], "expect": "extras" },
+    { "name": "toppings", "names": ["Toppings"], "expect": "extras" },
+    { "name": "offers", "names": ["Offers", "عروض"], "expect": "offers" },
+    { "name": "deals", "names": ["Deals"], "expect": "offers" },
+    { "name": "beans_ar", "names": ["بن"], "expect": "coffee_beans" },
+    { "name": "beans_ar_article", "names": ["البن"], "expect": "coffee_beans" },
+    { "name": "coffee_beans", "why": "the phrase is the beans', not coffee's", "names": ["Coffee Beans"], "expect": "coffee_beans" },
+    { "name": "beans_en", "names": ["Beans"], "expect": "coffee_beans" },
+    { "name": "retail", "names": ["Retail"], "expect": "retail" },
+    { "name": "merchandise", "names": ["Merchandise"], "expect": "retail" },
+    { "name": "shisha_ar", "names": ["شيشة"], "expect": "shisha" },
+    { "name": "shisha_ar_haa", "names": ["شيشه"], "expect": "shisha" },
+    { "name": "shisha_en", "names": ["Shisha"], "expect": "shisha" },
+    { "name": "hookah", "names": ["Hookah"], "expect": "shisha" },
+    { "name": "skewer_is_not_shisha", "why": "'شيش' is a skewer, 'شيشة' a water pipe", "names": ["شيش"], "expect": "grills" },
+    { "name": "arabic_indic_digits", "why": "Arabic-Indic digits read as ASCII digits", "names": ["V٦٠"], "expect": "coffee" },
+
+    { "name": "none_empty", "names": [""], "expect": null },
+    { "name": "none_no_names", "names": [], "expect": null },
+    { "name": "none_punctuation_only", "names": ["--- !!!"], "expect": null },
+    { "name": "none_specials", "why": "a filler names nothing", "names": ["Specials"], "expect": null },
+    { "name": "none_new", "names": ["New", "جديد"], "expect": null },
+    { "name": "none_others", "names": ["Others", "أخرى"], "expect": null },
+    { "name": "none_best_sellers", "names": ["Best Sellers"], "expect": null },
+    { "name": "none_chefs_choice", "names": ["Chef's Choice"], "expect": null },
+    { "name": "none_unknown_word", "names": ["Xyzzy"], "expect": null },
+    { "name": "none_steakhouse_is_not_tea", "why": "whole words only: no 'tea' inside 'steakhouse'", "names": ["Steakhouse"], "expect": null },
+    { "name": "none_team_is_not_tea", "names": ["Team"], "expect": null },
+    { "name": "none_teapots_is_not_tea", "names": ["Teapots"], "expect": null },
+    { "name": "none_ice_alone", "why": "'ice' alone is neither ice cream nor iced drinks", "names": ["Ice"], "expect": null },
+    { "name": "none_cream_alone", "names": ["Cream"], "expect": null },
+    { "name": "none_chocolate_alone", "why": "a drink or a sweet: not said", "names": ["Chocolate"], "expect": null },
+    { "name": "none_milk", "names": ["Milk", "حليب"], "expect": null },
+    { "name": "none_too_many_unknown_words", "why": "one word understood of three", "names": ["Tea House Legends Wall"], "expect": null },
+    { "name": "none_generic_with_unknown_word", "why": "a generic word needs the whole name understood", "names": ["Hot Kitchen"], "expect": null },
+    { "name": "none_drinks_trolley", "names": ["Drinks Trolley"], "expect": null },
+    { "name": "none_extra_shots", "names": ["Extra Shots"], "expect": null },
+    { "name": "none_bento", "names": ["Bento"], "expect": null },
+    { "name": "none_arabic_unknown", "names": ["ورق عنب"], "expect": null },
+
+    { "name": "ambiguous_coffee_and_tea", "names": ["Coffee & Tea"], "expect": null, "ambiguous": ["coffee", "tea"] },
+    { "name": "ambiguous_coffee_and_tea_ar", "why": "the conjunction 'و' joins the next word", "names": ["قهوة وشاي"], "expect": null, "ambiguous": ["coffee", "tea"] },
+    { "name": "ambiguous_coffee_and_tea_word", "names": ["Tea and Coffee"], "expect": null, "ambiguous": ["coffee", "tea"] },
+    { "name": "ambiguous_juices_and_smoothies", "names": ["Juices & Smoothies", "عصائر وسموذي"], "expect": null, "ambiguous": ["juices", "smoothies"] },
+    { "name": "ambiguous_hot_and_cold", "names": ["Hot & Cold Drinks"], "expect": null, "ambiguous": ["cold_drinks", "hot_drinks"] },
+    { "name": "ambiguous_hot_and_cold_ar", "names": ["مشروبات ساخنة وباردة"], "expect": null, "ambiguous": ["cold_drinks", "hot_drinks"] },
+    { "name": "ambiguous_slash", "names": ["Pizza / Pasta"], "expect": null, "ambiguous": ["pasta", "pizza"] },
+    { "name": "ambiguous_comma_ar", "names": ["بيتزا، باستا"], "expect": null, "ambiguous": ["pasta", "pizza"] },
+    { "name": "ambiguous_dash", "names": ["Burgers - Sandwiches"], "expect": null, "ambiguous": ["burgers", "sandwiches"] },
+    { "name": "ambiguous_list_ignores_rank", "why": "a list names both, whatever their rank", "names": ["Meals & Sandwiches"], "expect": null, "ambiguous": ["meals", "sandwiches"] },
+    { "name": "ambiguous_two_dishes_no_conjunction", "names": ["Pizza Pasta"], "expect": null, "ambiguous": ["pasta", "pizza"] },
+    { "name": "ambiguous_ice_cream_cakes", "names": ["Ice Cream Cakes"], "expect": null, "ambiguous": ["cakes", "ice_cream"] },
+    { "name": "ambiguous_languages_disagree", "why": "the two names name two kinds", "names": ["Coffee", "شاي"], "expect": null, "ambiguous": ["coffee", "tea"] },
+    { "name": "ambiguous_one_language_is_a_list", "names": ["Hot Drinks", "مشروبات ساخنة وباردة"], "expect": null, "ambiguous": ["cold_drinks", "hot_drinks"] },
+    { "name": "ambiguous_two_generics", "names": ["Combo Offers"], "expect": null, "ambiguous": ["meals", "offers"] },
+    { "name": "ambiguous_coffee_machines", "why": "merchandise, or coffee: not said", "names": ["Coffee Machines"], "expect": null, "ambiguous": ["coffee", "retail"] },
+    { "name": "ambiguous_fish_and_chips", "names": ["Fish & Chips"], "expect": null, "ambiguous": ["seafood", "snacks"] },
+    { "name": "ambiguous_pasta_sauces", "names": ["Pasta Sauces"], "expect": null, "ambiguous": ["pasta", "sauces"] }
+  ],
+  "categories": [
+    {
+      "name": "name_answers_before_the_items",
+      "why": "a name that names one kind is never overruled by the items",
+      "names": ["Tea"],
+      "items": [["Latte"], ["Cappuccino"], ["Espresso"]],
+      "expect": { "key": "tea", "by": "name" }
+    },
+    {
+      "name": "second_chance_from_the_items",
+      "why": "the name says nothing; four of five items are coffee",
+      "names": ["Specials"],
+      "items": [["Latte", "لاتيه"], ["Cappuccino"], ["Americano"], ["Flat White"], ["Lemon Cake"]],
+      "expect": { "key": "coffee", "by": "items" }
+    },
+    {
+      "name": "second_chance_arabic_items",
+      "names": ["قسم ١"],
+      "items": [["لاتيه"], ["كابتشينو"], ["اسبريسو"], ["امريكانو"]],
+      "expect": { "key": "coffee", "by": "items" }
+    },
+    {
+      "name": "tie_break_between_the_named_kinds",
+      "why": "the name is a list of two kinds; eight of ten items are juices",
+      "names": ["Juices & Smoothies"],
+      "items": [["Orange Juice"], ["Mango Juice"], ["Guava Juice"], ["Lemon Juice"], ["Strawberry Juice"], ["Apple Juice"], ["Carrot Juice"], ["Kiwi Juice"], ["Mango Smoothie"], ["Berry Smoothie"]],
+      "expect": { "key": "juices", "by": "items" }
+    },
+    {
+      "name": "tie_break_counts_only_the_named_kinds",
+      "why": "the items are coffee, but the name named pizza and pasta",
+      "names": ["Pizza / Pasta"],
+      "items": [["Latte"], ["Cappuccino"], ["Espresso"]],
+      "expect": null
+    },
+    {
+      "name": "no_clear_majority",
+      "why": "half and half is not a clear majority",
+      "names": ["Coffee & Tea"],
+      "items": [["Latte"], ["Espresso"], ["Green Tea"], ["Black Tea"]],
+      "expect": null
+    },
+    {
+      "name": "majority_is_of_all_the_items",
+      "why": "two coffee items of five: the other three say nothing, and two fifths is no majority",
+      "names": ["Specials"],
+      "items": [["Latte"], ["Espresso"], ["House Blend No. 4"], ["Sunrise"], ["Midnight"]],
+      "expect": null
+    },
+    {
+      "name": "one_item_is_not_a_majority",
+      "why": "a single item is too little to go on",
+      "names": ["New"],
+      "items": [["Latte"]],
+      "expect": null
+    },
+    {
+      "name": "two_items_agreeing",
+      "names": ["New"],
+      "items": [["Margherita Pizza"], ["Pepperoni Pizza"]],
+      "expect": { "key": "pizza", "by": "items" }
+    },
+    {
+      "name": "three_of_five_is_a_clear_majority",
+      "why": "exactly three fifths",
+      "names": ["Hot Kitchen"],
+      "items": [["Chicken Soup"], ["Lentil Soup", "شوربة عدس"], ["Tomato Soup"], ["Garlic Bread Basket"], ["House Plate"]],
+      "expect": { "key": "soups", "by": "items" }
+    },
+    {
+      "name": "an_item_that_names_two_kinds_does_not_vote",
+      "why": "every item is a list of two kinds",
+      "names": ["Chef's Choice"],
+      "items": [["Pizza & Pasta"], ["Pasta & Pizza"], ["Pizza / Pasta"]],
+      "expect": null
+    },
+    {
+      "name": "no_items_no_second_chance",
+      "names": ["Specials"],
+      "items": [],
+      "expect": null
+    },
+    {
+      "name": "unknown_name_unknown_items",
+      "names": ["Zone A"],
+      "items": [["Sunrise"], ["Midnight"], ["Dune"]],
+      "expect": null
+    },
+    {
+      "name": "arabic_name_ambiguous_arabic_items_decide",
+      "names": ["قهوة وشاي"],
+      "items": [["شاي اخضر"], ["شاي كرك"], ["شاي بالنعناع"], ["قهوة تركي"]],
+      "expect": { "key": "tea", "by": "items" }
+    },
+    {
+      "name": "iced_section_from_its_items",
+      "names": ["Signature"],
+      "items": [["Iced Latte"], ["Iced Americano"], ["Iced Mocha"], ["Cold Brew"], ["Iced Tea"]],
+      "expect": { "key": "iced_coffee", "by": "items" }
+    }
+  ],
+  "resolve": [
+    {
+      "name": "catalog_pick_wins_over_everything",
+      "input": {
+        "override_key": "pizza", "has_upload": true, "names": ["Coffee"],
+        "items": [{ "id": "i1", "names": ["Latte"], "has_image": true }]
+      },
+      "expect": { "source": "override_catalog", "key": "pizza" }
+    },
+    {
+      "name": "upload_wins_over_the_automatic_gates",
+      "input": {
+        "override_key": null, "has_upload": true, "names": ["Coffee"],
+        "items": [{ "id": "i1", "names": ["Latte"], "has_image": true }]
+      },
+      "expect": { "source": "override_upload" }
+    },
+    {
+      "name": "unknown_catalog_pick_falls_to_the_upload",
+      "why": "a key this catalogue does not hold (a kind from a newer catalogue) is no pick",
+      "input": { "override_key": "unicorn", "has_upload": true, "names": ["Coffee"], "items": [] },
+      "expect": { "source": "override_upload" }
+    },
+    {
+      "name": "unknown_catalog_pick_falls_to_the_match",
+      "input": { "override_key": "unicorn", "has_upload": false, "names": ["Coffee"], "items": [] },
+      "expect": { "source": "matched", "key": "coffee", "matched_by": "name" }
+    },
+    {
+      "name": "matched_by_name",
+      "input": {
+        "override_key": null, "has_upload": false, "names": ["Hot Drinks", "مشروبات ساخنة"],
+        "items": [{ "id": "i1", "names": ["Latte"], "has_image": true }]
+      },
+      "expect": { "source": "matched", "key": "hot_drinks", "matched_by": "name" }
+    },
+    {
+      "name": "matched_by_items",
+      "input": {
+        "override_key": null, "has_upload": false, "names": ["Specials"],
+        "items": [
+          { "id": "i1", "names": ["Latte"], "has_image": true },
+          { "id": "i2", "names": ["Cappuccino"], "has_image": false },
+          { "id": "i3", "names": ["Espresso"], "has_image": false }
+        ]
+      },
+      "expect": { "source": "matched", "key": "coffee", "matched_by": "items" }
+    },
+    {
+      "name": "item_picture_when_nothing_matches",
+      "why": "the first item by base name that has a picture: Dune has none, Midnight has",
+      "input": {
+        "override_key": null, "has_upload": false, "names": ["Specials"],
+        "items": [
+          { "id": "i3", "names": ["Sunrise"], "has_image": true },
+          { "id": "i1", "names": ["Midnight"], "has_image": true },
+          { "id": "i2", "names": ["Dune"], "has_image": false }
+        ]
+      },
+      "expect": { "source": "item", "item_id": "i1" }
+    },
+    {
+      "name": "item_order_is_by_code_point",
+      "why": "names compare by Unicode code point: 'Zebra' sorts before 'apple'",
+      "input": {
+        "override_key": null, "has_upload": false, "names": ["Specials"],
+        "items": [
+          { "id": "a", "names": ["apple"], "has_image": true },
+          { "id": "z", "names": ["Zebra"], "has_image": true }
+        ]
+      },
+      "expect": { "source": "item", "item_id": "z" }
+    },
+    {
+      "name": "item_tie_breaks_on_id",
+      "input": {
+        "override_key": null, "has_upload": false, "names": ["Specials"],
+        "items": [
+          { "id": "b", "names": ["Dune"], "has_image": true },
+          { "id": "a", "names": ["Dune"], "has_image": true }
+        ]
+      },
+      "expect": { "source": "item", "item_id": "a" }
+    },
+    {
+      "name": "item_picture_for_an_ambiguous_name",
+      "input": {
+        "override_key": null, "has_upload": false, "names": ["Coffee & Tea"],
+        "items": [
+          { "id": "i1", "names": ["Latte"], "has_image": false },
+          { "id": "i2", "names": ["Green Tea"], "has_image": true }
+        ]
+      },
+      "expect": { "source": "item", "item_id": "i2" }
+    },
+    {
+      "name": "nothing_when_no_item_has_a_picture",
+      "input": {
+        "override_key": null, "has_upload": false, "names": ["Specials"],
+        "items": [{ "id": "i1", "names": ["Sunrise"], "has_image": false }]
+      },
+      "expect": { "source": "none" }
+    },
+    {
+      "name": "nothing_for_an_empty_unknown_category",
+      "input": { "override_key": null, "has_upload": false, "names": ["Zone A"], "items": [] },
+      "expect": { "source": "none" }
+    },
+    {
+      "name": "empty_catalog_pick_is_no_pick",
+      "input": { "override_key": "", "has_upload": false, "names": ["Pizza"], "items": [] },
+      "expect": { "source": "matched", "key": "pizza", "matched_by": "name" }
+    },
+    {
+      "name": "an_item_without_a_name_still_has_a_picture",
+      "why": "an item with no spelling sorts first (the empty name)",
+      "input": {
+        "override_key": null, "has_upload": false, "names": ["Zone A"],
+        "items": [
+          { "id": "i2", "names": ["Dune"], "has_image": true },
+          { "id": "i1", "names": [], "has_image": true }
+        ]
+      },
+      "expect": { "source": "item", "item_id": "i1" }
+    }
+  ]
+}
