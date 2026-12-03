@@ -3,6 +3,18 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.18.0 (2026-12-03) — A counted surplus is not flagged
+
+**What changes:** a result. `madar_inventory::count::is_variance_flagged` no longer flags a
+counted row that is ABOVE a positive book quantity, unless it is at least double the book
+(owner, 2026-12-03: a surplus is not a loss and should ask for no reason; double the book
+is a unit or typing mistake). Shortages, a book of 0 and a negative book are as before.
+
+- Server (finalize and the variance report), the web dashboard (wasm) and the Flutter
+  dashboard (bridge) all read this one function; each changes when it adopts the tag.
+- `vectors/count_vectors.json`: five existing surplus cases flip to `false`; eight new cases
+  pin the double-the-book edge, both thresholds 0 and 100, and a negative book.
+
 ## v0.17.0 (2026-12-03) — A menu category's picture
 
 **What changes:** nothing on a till or the server until they adopt the new module. Every
