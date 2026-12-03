@@ -3,7 +3,7 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
-## v0.17.0 (unreleased) — A menu category's picture
+## v0.17.0 (2026-12-03) — A menu category's picture
 
 **What changes:** nothing on a till or the server until they adopt the new module. Every
 existing function returns what it did; every existing vector is unchanged.
