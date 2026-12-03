@@ -316,7 +316,11 @@ mod tests {
             ..Default::default()
         };
         let sold = |s: &Selection| apply(&item, s).options[0].quantity;
-        assert_eq!(sold(&dialled(18, false)), 15, "rung now: held to the ceiling");
+        assert_eq!(
+            sold(&dialled(18, false)),
+            15,
+            "rung now: held to the ceiling"
+        );
         assert_eq!(sold(&dialled(18, true)), 18, "already made: as dialled");
         // Settling it again changes nothing, so the price rule agrees.
         let once = apply(&item, &dialled(18, true));

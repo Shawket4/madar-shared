@@ -3,7 +3,7 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
-## v0.19.1 (2026-12-04) — A sale already made keeps its dose
+## v0.19.2 (2026-12-04) — A sale already made keeps its dose
 
 **What changes:** nothing unless a caller sets `Selection.as_dialled`. Owner, 2026-12-04: when
 a ceiling changes while orders are queued offline, they must go through, and be flagged when
