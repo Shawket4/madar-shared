@@ -18,6 +18,8 @@ ignore = [
     # Listed here so the check keeps catching anything NEW.
     "RUSTSEC-2026-0543",
     "RUSTSEC-2026-0555",
+    # chrono-tz-build (chrono-tz's build script): the same family, same decision.
+    "RUSTSEC-2026-0559",
 ]
 
 [licenses]
