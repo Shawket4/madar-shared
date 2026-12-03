@@ -265,6 +265,214 @@
       "asked": null,
       "amount": 145,
       "why": "Small starts at 14.5"
+    },
+    {
+      "name": "size_ceiling_holds_a_dialled_amount",
+      "rule": {
+        "min": 0,
+        "max": 300,
+        "step": 5,
+        "default": 70,
+        "decimals": 1,
+        "by_size": [
+          {
+            "label": "Single",
+            "amount": 35,
+            "max": 150
+          },
+          {
+            "label": "Double",
+            "amount": 70
+          }
+        ]
+      },
+      "size": "Single",
+      "asked": 200,
+      "amount": 150,
+      "why": "a single takes up to 15.0; 20.0 is held to it"
+    },
+    {
+      "name": "size_ceiling_leaves_what_is_under_it",
+      "rule": {
+        "min": 0,
+        "max": 300,
+        "step": 5,
+        "default": 70,
+        "decimals": 1,
+        "by_size": [
+          {
+            "label": "Single",
+            "amount": 35,
+            "max": 150
+          },
+          {
+            "label": "Double",
+            "amount": 70
+          }
+        ]
+      },
+      "size": "Single",
+      "asked": 120,
+      "amount": 120,
+      "why": "12.0 is under the single's 15.0"
+    },
+    {
+      "name": "size_without_a_ceiling_uses_the_groups",
+      "rule": {
+        "min": 0,
+        "max": 300,
+        "step": 5,
+        "default": 70,
+        "decimals": 1,
+        "by_size": [
+          {
+            "label": "Single",
+            "amount": 35,
+            "max": 150
+          },
+          {
+            "label": "Double",
+            "amount": 70
+          }
+        ]
+      },
+      "size": "Double",
+      "asked": 400,
+      "amount": 300,
+      "why": "a double has no ceiling of its own: the group's 30.0"
+    },
+    {
+      "name": "size_ceiling_default_is_the_sizes_own",
+      "rule": {
+        "min": 0,
+        "max": 300,
+        "step": 5,
+        "default": 70,
+        "decimals": 1,
+        "by_size": [
+          {
+            "label": "Single",
+            "amount": 35,
+            "max": 150
+          },
+          {
+            "label": "Double",
+            "amount": 70
+          }
+        ]
+      },
+      "size": "Single",
+      "asked": null,
+      "amount": 35,
+      "why": "a single starts at 3.5"
+    },
+    {
+      "name": "no_size_named_uses_the_groups_ceiling",
+      "rule": {
+        "min": 0,
+        "max": 300,
+        "step": 5,
+        "default": 70,
+        "decimals": 1,
+        "by_size": [
+          {
+            "label": "Single",
+            "amount": 35,
+            "max": 150
+          },
+          {
+            "label": "Double",
+            "amount": 70
+          }
+        ]
+      },
+      "size": null,
+      "asked": 400,
+      "amount": 300,
+      "why": "no size, no size ceiling"
+    },
+    {
+      "name": "size_ceiling_above_the_groups_is_the_groups",
+      "rule": {
+        "min": 0,
+        "max": 300,
+        "step": 5,
+        "default": 70,
+        "decimals": 1,
+        "by_size": [
+          {
+            "label": "Single",
+            "amount": 35,
+            "max": 500
+          }
+        ]
+      },
+      "size": "Single",
+      "asked": 400,
+      "amount": 300,
+      "why": "a size can only narrow the range"
+    },
+    {
+      "name": "size_ceiling_under_its_start_holds_the_start",
+      "rule": {
+        "min": 0,
+        "max": 300,
+        "step": 5,
+        "default": 70,
+        "decimals": 1,
+        "by_size": [
+          {
+            "label": "Single",
+            "amount": 70,
+            "max": 50
+          }
+        ]
+      },
+      "size": "Single",
+      "asked": null,
+      "amount": 50,
+      "why": "the start is held to the ceiling too"
+    },
+    {
+      "name": "size_ceiling_off_the_step_snaps_down",
+      "rule": {
+        "min": 0,
+        "max": 300,
+        "step": 5,
+        "default": 70,
+        "decimals": 1,
+        "by_size": [
+          {
+            "label": "Single",
+            "amount": 35,
+            "max": 152
+          }
+        ]
+      },
+      "size": "Single",
+      "asked": 200,
+      "amount": 150,
+      "why": "held to 15.2, then down to the 0.5 step"
+    },
+    {
+      "name": "size_ceiling_below_the_least_is_the_least",
+      "rule": {
+        "min": 20,
+        "max": 300,
+        "step": 5,
+        "default": 70,
+        "by_size": [
+          {
+            "label": "Single",
+            "amount": 35,
+            "max": 10
+          }
+        ]
+      },
+      "size": "Single",
+      "asked": 200,
+      "amount": 20,
+      "why": "a ceiling under the least leaves only the least"
     }
   ],
   "charges": [

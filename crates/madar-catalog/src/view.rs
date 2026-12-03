@@ -145,12 +145,17 @@ fn one_step() -> i64 {
     1
 }
 
-/// One size's starting amount.
+/// One size's starting amount, and its own ceiling where it has one.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
 pub struct SizeAmount {
     pub label: String,
     pub amount: i64,
+    /// The most this size may be dialled to, where it is less than the
+    /// group's `max` (a single takes up to 15 g, a double up to 30). Absent:
+    /// the group's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max: Option<i64>,
 }
 
 /// One option of a choice group, priced for the branch.

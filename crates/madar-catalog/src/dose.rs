@@ -14,7 +14,8 @@
 //!
 //! - a sale that says NOTHING about the dose (an older till, an online order)
 //!   is made at the size's own amount, else the group's default;
-//! - a dialled amount is held to the group's range and step. **Zero is an
+//! - a dialled amount is held to the group's range and step, and to the
+//!   size's own ceiling where it has one ([`max_for`]). **Zero is an
 //!   answer**, not a missing one: where the range allows it, the drink is made
 //!   without, and nothing is deducted;
 //! - off the step, the amount snaps DOWN: a customer is never charged for, or
@@ -97,18 +98,47 @@ pub fn clamp(rule: &AmountView, asked: i64) -> i64 {
     rule.min + (held - rule.min) / step * step
 }
 
+/// The most a line of `size` may be dialled to: the size's own ceiling where
+/// it has one, never above the group's `max` and never below its `min`; else
+/// the group's `max`. A size can only narrow the range: a till that does not
+/// know about a size's ceiling still dials inside the group's, and the sale
+/// is then held to the size's here.
+pub fn max_for(rule: &AmountView, size: Option<&str>) -> i64 {
+    size_of(rule, size)
+        .and_then(|s| s.max)
+        .map_or(rule.max, |m| m.clamp(rule.min, rule.max.max(rule.min)))
+}
+
+/// [`clamp`] for a line of `size`: inside `min..=max_for(size)`.
+pub fn clamp_for(rule: &AmountView, size: Option<&str>, asked: i64) -> i64 {
+    let max = max_for(rule, size);
+    if max == rule.max {
+        return clamp(rule, asked);
+    }
+    if max <= rule.min {
+        return rule.min;
+    }
+    let step = rule.step.max(1);
+    let held = asked.clamp(rule.min, max);
+    rule.min + (held - rule.min) / step * step
+}
+
+fn size_of<'a>(rule: &'a AmountView, size: Option<&str>) -> Option<&'a crate::view::SizeAmount> {
+    size.and_then(|label| rule.by_size.iter().find(|s| s.label == label))
+}
+
 /// Where the dose starts for a line of `size`: the size's own amount, else the
-/// group's default, held to the rule.
+/// group's default, held to the size's range.
 pub fn default_for(rule: &AmountView, size: Option<&str>) -> i64 {
-    let own = size.and_then(|label| rule.by_size.iter().find(|s| s.label == label));
-    clamp(rule, own.map_or(rule.default, |s| s.amount))
+    let own = size_of(rule, size);
+    clamp_for(rule, size, own.map_or(rule.default, |s| s.amount))
 }
 
 /// What is sold for a dose: `asked` when the sale named one, else the
-/// default for the size.
+/// default for the size. Either way held to the size's range.
 pub fn amount(rule: &AmountView, size: Option<&str>, asked: Option<i64>) -> i64 {
     match asked {
-        Some(a) => clamp(rule, a),
+        Some(a) => clamp_for(rule, size, a),
         None => default_for(rule, size),
     }
 }
@@ -310,6 +340,7 @@ mod tests {
             by_size: vec![SizeAmount {
                 label: "Small".into(),
                 amount: 14,
+                max: None,
             }],
             decimals: 0,
         }

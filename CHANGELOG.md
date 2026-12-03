@@ -3,6 +3,18 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.19.0 (2026-12-04) — A size's own dose ceiling
+
+**What changes:** nothing until a size is given a ceiling. `madar_catalog::dose`: a size of a
+drink may carry its own `max` (`SizeAmount.max`), where it is less than the group's (owner,
+2026-12-04: one drink, a single dials up to 15 g and a double up to 30). `amount` and
+`default_for` hold the dose to it; `max_for` and `clamp_for` are what a dial asks. A size can
+only narrow the group's range: a ceiling above the group's `max` is the group's.
+
+- `SizeAmount.max` is optional and absent from JSON when unset: every stored view and every
+  existing vector reads as before.
+- `vectors/dose_vectors.json`: nine new cases.
+
 ## v0.18.0 (2026-12-03) — A counted surplus is not flagged
 
 **What changes:** a result. `madar_inventory::count::is_variance_flagged` no longer flags a
