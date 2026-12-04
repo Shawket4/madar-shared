@@ -99,6 +99,8 @@ function publicFiles(pkg, w) {
 
   cases(pkg, "menu_order_vectors", "category_order", menuOrder.categories,
     (c) => w.category_order(c.categories, c.locale).map((i) => c.categories[i].id), (c) => c.expected);
+  cases(pkg, "menu_order_vectors", "item_order", menuOrder.items,
+    (c) => w.item_order(c.items, c.categories, c.locale).map((i) => c.items[i].id), (c) => c.expected);
 
   cases(pkg, "loyalty_card_vectors", "loyalty_card", loyaltyCard.cards,
     (c) => w.loyalty_card(c.balance, c.next_reward_cost), (c) => c.expected);
@@ -144,6 +146,9 @@ function publicFiles(pkg, w) {
     assert.throws(() => w.loyalty_card(2.5, 5), /whole number/);
     assert.throws(() => w.category_order([{ id: "a", name: "A", display_order: 1.5 }], "en"), Error);
     assert.throws(() => w.category_order([{ name: "no id" }], "en"), Error);
+    assert.throws(() => w.item_order([{ name: "no id" }], [], "en"), Error);
+    assert.throws(() => w.item_order([{ id: "a", name: "A", category_id: 5 }], [], "en"), Error);
+    assert.throws(() => w.item_order([], [{ id: "c", name: "C", is_active: "no" }], "en"), Error);
   });
 }
 

@@ -1,23 +1,43 @@
-//! The menu's order: the order a category list is shown in.
+//! The menu's order: the order a category list is shown in, and the order
+//! the menu's items are shown in.
 //!
-//! **The POS's rule** (madar-core `menu::categories`, since the dashboard's
-//! drag-and-drop ordering): categories by `display_order` (lower first; a
-//! category without one is 0, as everything that predates ordering is),
-//! ties broken by the name the reader sees — resolved for their locale
+//! **Categories — the POS's rule** (madar-core `menu::categories`, since the
+//! dashboard's drag-and-drop ordering): categories by `display_order` (lower
+//! first; a category without one is 0, as everything that predates ordering
+//! is), ties broken by the name the reader sees — resolved for their locale
 //! ([`resolve_name`]) — compared by Unicode code point (Rust's `str` order,
 //! not a locale collation), and an equal name by `id`. The public menu
 //! (MadarRust `load_public_menu`) and the customer pages (madar-web
 //! `category_order`) follow it, so a shop's menu reads the same on the till,
 //! the QR menu and the online store.
 //!
-//! Menu items carry no order of their own (`display_order` was dropped from
-//! `menu_items` in 2026-06): every reader shows them in the order the server
-//! lists them.
+//! **Items — by category, then A to Z** (owner, 2026-12-04; "no matter what
+//! screen"). Menu items carry no position of their own (`display_order` was
+//! dropped from `menu_items` in 2026-06), so an item is ordered by
+//! ([`cmp_item`], [`item_order`]):
+//!
+//! 1. its category's place, by the category rule above: every item of the
+//!    first category, then every item of the second, and so on — the
+//!    manager's order, not the categories' names;
+//! 2. inside a category, the name the reader sees (resolved for their
+//!    locale), by Unicode code point, exactly as category names compare;
+//! 3. an equal name by `id`.
+//!
+//! An item whose category holds no place on the menu — it has none, or its
+//! category is not among the reader's categories (deleted), or is switched
+//! off (`is_active: false`) — comes after every item that has one; those
+//! items are ordered among themselves by name, then `id`, whatever category
+//! they name ([`Places`]).
+//!
+//! The server lists items in this order as a reader in English sees them
+//! (MadarRust `menu::order`), so a client that shows the server's order
+//! follows it; a client that shows translated names runs the rule itself
+//! (madar-core `menu::in_menu_order`, madar-web `item_order`).
 //!
 //! Pinned by the hand-computed `vectors/menu_order_vectors.json`.
 
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -209,6 +229,12 @@ pub struct Category {
     #[serde(default)]
     #[cfg_attr(feature = "tsify", tsify(optional))]
     pub display_order: Option<i32>,
+    /// `false` is a category switched off: it keeps its position among the
+    /// categories ([`category_order`] does not read this), but its items
+    /// hold no place under it ([`item_order`]). Missing or `null` is on.
+    #[serde(default)]
+    #[cfg_attr(feature = "tsify", tsify(optional))]
+    pub is_active: Option<bool>,
 }
 
 /// The positions of `categories` in the order a reader in `locale` sees
@@ -228,6 +254,145 @@ pub fn category_order(categories: &[Category], locale: &str) -> Vec<usize> {
     order
 }
 
+/// What one menu item is ordered by: its category's place and the name the
+/// reader sees (already resolved for their locale).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ItemKey<'a> {
+    /// The key of the item's category, when that category holds a place on
+    /// the menu ([`Places::of`]); `None` puts the item after every item
+    /// that has one.
+    pub category: Option<Key<'a>>,
+    pub name: &'a str,
+    pub id: &'a str,
+}
+
+/// The items' rule: the category's place by [`cmp`] (an item with none
+/// last), then the name by code point, then `id`.
+pub fn cmp_item(a: &ItemKey<'_>, b: &ItemKey<'_>) -> Ordering {
+    let place = match (&a.category, &b.category) {
+        (Some(x), Some(y)) => cmp(x, y),
+        (Some(_), None) => Ordering::Less,
+        (None, Some(_)) => Ordering::Greater,
+        (None, None) => Ordering::Equal,
+    };
+    place
+        .then_with(|| a.name.cmp(b.name))
+        .then_with(|| a.id.cmp(b.id))
+}
+
+/// The categories that hold a place on the menu, by id: the ones an item is
+/// ordered (and headed) under. A category that is switched off holds none,
+/// and a deleted one is not given at all.
+#[derive(Clone, Debug, Default)]
+pub struct Places<'a>(HashMap<&'a str, Key<'a>>);
+
+impl<'a> Places<'a> {
+    /// From each category's key and whether it is on (`is_active`). The
+    /// caller leaves deleted categories out, as it does from its own list.
+    pub fn new(categories: impl IntoIterator<Item = (Key<'a>, bool)>) -> Self {
+        Self(
+            categories
+                .into_iter()
+                .filter(|(_, on)| *on)
+                .map(|(k, _)| (k.id, k))
+                .collect(),
+        )
+    }
+
+    /// The place of an item in category `category_id`: `None` when it has no
+    /// category or its category holds no place.
+    pub fn of(&self, category_id: Option<&str>) -> Option<Key<'a>> {
+        self.0.get(category_id?).copied()
+    }
+}
+
+/// What a reader's own item row gives the rule: the id of its category (if
+/// any), the name the reader sees (already resolved for their locale) and
+/// its id.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ItemRow<'a> {
+    pub category_id: Option<&'a str>,
+    pub name: &'a str,
+    pub id: &'a str,
+}
+
+/// Sort `rows` by the items' rule: each row read by `row`, its category's
+/// place found in `places` (a reader that holds localized views has both;
+/// the POS core sorts its menu with this).
+pub fn sort_items<T>(rows: &mut [T], places: &Places<'_>, row: impl Fn(&T) -> ItemRow<'_>) {
+    rows.sort_by(|a, b| {
+        let (a, b) = (row(a), row(b));
+        cmp_item(
+            &ItemKey {
+                category: places.of(a.category_id),
+                name: a.name,
+                id: a.id,
+            },
+            &ItemKey {
+                category: places.of(b.category_id),
+                name: b.name,
+                id: b.id,
+            },
+        )
+    });
+}
+
+/// A menu item as the API sends it (`/menu-items`, the public menu): the
+/// fields the rule reads. Other fields are ignored.
+/// (In TypeScript: `OrderItem`.)
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(rename = "OrderItem"))]
+pub struct Item {
+    pub id: String,
+    pub name: String,
+    /// `{ "ar": "…", … }`; missing or `null` is none.
+    #[serde(default)]
+    #[cfg_attr(
+        feature = "tsify",
+        tsify(type = "Record<string, unknown> | null", optional)
+    )]
+    pub name_translations: Translations,
+    /// Missing or `null` is no category.
+    #[serde(default)]
+    #[cfg_attr(feature = "tsify", tsify(optional))]
+    pub category_id: Option<String>,
+}
+
+/// The positions of `items` in the order a reader in `locale` sees them:
+/// `item_order(is, cs, l)[0]` is the index of the first one shown. By
+/// category ([`category_order`]'s order of `categories`), then the name the
+/// reader sees, then `id`; an item whose category is not in `categories`, or
+/// is switched off there, after the rest. `categories` is the reader's
+/// category list, deleted ones left out.
+pub fn item_order(items: &[Item], categories: &[Category], locale: &str) -> Vec<usize> {
+    let category_names: Vec<String> = categories
+        .iter()
+        .map(|c| c.name_translations.resolve(&c.name, locale))
+        .collect();
+    let places = Places::new(categories.iter().zip(&category_names).map(|(c, name)| {
+        (
+            Key {
+                display_order: c.display_order.unwrap_or(0),
+                name,
+                id: &c.id,
+            },
+            c.is_active.unwrap_or(true),
+        )
+    }));
+    let names: Vec<String> = items
+        .iter()
+        .map(|i| i.name_translations.resolve(&i.name, locale))
+        .collect();
+    let key = |i: usize| ItemKey {
+        category: places.of(items[i].category_id.as_deref()),
+        name: &names[i],
+        id: &items[i].id,
+    };
+    let mut order: Vec<usize> = (0..items.len()).collect();
+    order.sort_by(|&a, &b| cmp_item(&key(a), &key(b)));
+    order
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -236,6 +401,17 @@ mod tests {
     struct Vectors {
         resolve: Vec<ResolveCase>,
         categories: Vec<OrderCase>,
+        items: Vec<ItemCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct ItemCase {
+        name: String,
+        locale: String,
+        categories: Vec<Category>,
+        items: Vec<Item>,
+        /// The items' ids, in the order shown.
+        expected: Vec<String>,
     }
 
     #[derive(Deserialize)]
@@ -355,5 +531,146 @@ mod tests {
     #[test]
     fn an_empty_list_is_empty() {
         assert!(category_order(&[], "en").is_empty());
+        assert!(item_order(&[], &[], "en").is_empty());
+    }
+
+    fn shown(c: &ItemCase, items: &[Item], categories: &[Category]) -> Vec<String> {
+        item_order(items, categories, &c.locale)
+            .into_iter()
+            .map(|i| items[i].id.clone())
+            .collect()
+    }
+
+    #[test]
+    fn every_item_case() {
+        let v = vectors();
+        assert!(v.items.len() >= 16);
+        for c in &v.items {
+            assert_eq!(shown(c, &c.items, &c.categories), c.expected, "{}", c.name);
+        }
+    }
+
+    #[test]
+    fn the_item_order_does_not_depend_on_the_input_order() {
+        for c in &vectors().items {
+            let mut items = c.items.clone();
+            items.reverse();
+            let mut categories = c.categories.clone();
+            categories.reverse();
+            assert_eq!(
+                shown(c, &items, &categories),
+                c.expected,
+                "{} (reversed)",
+                c.name
+            );
+            // And rotated, so no case passes on a lucky starting order.
+            if !items.is_empty() {
+                items.rotate_left(1);
+            }
+            assert_eq!(
+                shown(c, &items, &c.categories),
+                c.expected,
+                "{} (rotated)",
+                c.name
+            );
+        }
+    }
+
+    #[test]
+    fn sort_items_over_resolved_views_agrees_with_item_order() {
+        // A reader holding localized views (the POS core) builds `Places`
+        // from its category views and sorts its item views with
+        // `sort_items`; the answer is `item_order`'s.
+        for c in &vectors().items {
+            let categories: Vec<(i32, String, String, bool)> = c
+                .categories
+                .iter()
+                .map(|k| {
+                    (
+                        k.display_order.unwrap_or(0),
+                        k.name_translations.resolve(&k.name, &c.locale),
+                        k.id.clone(),
+                        k.is_active.unwrap_or(true),
+                    )
+                })
+                .collect();
+            let places = Places::new(categories.iter().map(|k| {
+                (
+                    Key {
+                        display_order: k.0,
+                        name: &k.1,
+                        id: &k.2,
+                    },
+                    k.3,
+                )
+            }));
+            let mut views: Vec<(Option<String>, String, String)> = c
+                .items
+                .iter()
+                .map(|i| {
+                    (
+                        i.category_id.clone(),
+                        i.name_translations.resolve(&i.name, &c.locale),
+                        i.id.clone(),
+                    )
+                })
+                .collect();
+            sort_items(&mut views, &places, |v| ItemRow {
+                category_id: v.0.as_deref(),
+                name: &v.1,
+                id: &v.2,
+            });
+            let got: Vec<&str> = views.iter().map(|v| v.2.as_str()).collect();
+            assert_eq!(got, c.expected, "{}", c.name);
+        }
+    }
+
+    #[test]
+    fn the_items_of_a_category_are_never_split() {
+        // Whatever the names: the items that hold a place come in runs of
+        // one category each, in `category_order`'s order, and the items
+        // with no place are one run at the end.
+        for c in &vectors().items {
+            let on: Vec<Category> = c
+                .categories
+                .iter()
+                .filter(|k| k.is_active.unwrap_or(true))
+                .cloned()
+                .collect();
+            let rank: HashMap<&str, usize> = category_order(&on, &c.locale)
+                .into_iter()
+                .enumerate()
+                .map(|(at, i)| (on[i].id.as_str(), at))
+                .collect();
+            let ranks: Vec<usize> = item_order(&c.items, &c.categories, &c.locale)
+                .into_iter()
+                .map(|i| {
+                    c.items[i]
+                        .category_id
+                        .as_deref()
+                        .and_then(|id| rank.get(id).copied())
+                        .unwrap_or(usize::MAX)
+                })
+                .collect();
+            assert!(ranks.windows(2).all(|w| w[0] <= w[1]), "{}", c.name);
+        }
+    }
+
+    #[test]
+    fn an_item_reads_as_the_api_sends_it() {
+        let i: Item =
+            serde_json::from_str(r#"{"id":"i","name":"Latte","base_price":4500}"#).unwrap();
+        assert_eq!(
+            (i.category_id, i.name_translations),
+            (None, Translations::default())
+        );
+        let i: Item = serde_json::from_str(
+            r#"{"id":"i","name":"Latte","category_id":null,"name_translations":null}"#,
+        )
+        .unwrap();
+        assert_eq!(i.category_id, None);
+        let c: Category =
+            serde_json::from_str(r#"{"id":"a","name":"A","is_active":null}"#).unwrap();
+        assert_eq!(c.is_active, None);
     }
 }
