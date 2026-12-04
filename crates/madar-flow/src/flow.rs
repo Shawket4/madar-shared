@@ -130,7 +130,7 @@ impl Kind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 #[serde(rename_all = "snake_case")]
-pub enum Action {
+pub enum FlowAction {
     /// The kitchen's last bump.
     Ready,
     /// The kitchen recalled a plate (an unbump).
@@ -148,7 +148,13 @@ pub enum Action {
     Cancel,
 }
 
-impl Action {
+/// [`FlowAction`] by the name every caller uses. The enum itself carries the
+/// longer name because the browser bundle's declarations take a type's name
+/// from the Rust type, and madar-inventory's transfer `Action` is declared in
+/// the same file: two types of one name do not typecheck.
+pub type Action = FlowAction;
+
+impl FlowAction {
     pub const ALL: [Action; 7] = [
         Action::Ready,
         Action::Unready,
@@ -246,6 +252,7 @@ pub struct Event {
     /// is the same event. It also breaks ties between two events at the same
     /// millisecond.
     pub id: String,
+    #[cfg_attr(feature = "tsify", tsify(type = "FlowAction"))]
     pub action: Action,
     /// When it HAPPENED, epoch milliseconds (the till's clock for a tap made
     /// offline), not when it arrived.

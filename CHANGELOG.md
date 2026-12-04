@@ -3,6 +3,14 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.20.1 (2026-12-04) — The order flow's action is `FlowAction` in the browser bundle
+
+**What changes:** nothing on the wire, and no caller changes: the enum is `FlowAction` in
+Rust with `madar_flow::flow::Action` (and `madar_flow::Action`) kept as an alias. v0.20.0's `full` bundle declared
+two TypeScript types named `Action` (the order flow's and the stock transfer's), so its
+`.d.ts` did not typecheck and no bundle was published for that tag. The order flow's is now
+declared as `FlowAction`. Consumers pin v0.20.1.
+
 ## v0.20.0 (2026-12-04) — Five features: serve split, menu order, pagination, order flow, combined categories
 
 One tag for five features built side by side. Each section below says what changes for each

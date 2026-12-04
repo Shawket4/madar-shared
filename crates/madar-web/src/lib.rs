@@ -1057,7 +1057,7 @@ mod full {
     /// What one tap on a unit does (`hand_over`), or `null` when a tap does
     /// nothing here: a finished unit, or an online order (it has its own
     /// screen).
-    #[wasm_bindgen(unchecked_return_type = "Action | null")]
+    #[wasm_bindgen(unchecked_return_type = "FlowAction | null")]
     pub fn flow_tap(
         kind: Ts<madar_flow::Kind>,
         step: Ts<madar_flow::Step>,
