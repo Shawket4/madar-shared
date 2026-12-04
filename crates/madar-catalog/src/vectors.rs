@@ -49,6 +49,11 @@ pub const MENU_ORDER: &str = include_str!("../vectors/menu_order_vectors.json");
 /// category's picture.
 pub const CATEGORY_IMAGE: &str = include_str!("../vectors/category_image_vectors.json");
 
+/// `combined_category_vectors.json` (hand-computed): [`crate::combined`] —
+/// which combined categories a branch lists and is offered, their order,
+/// what each contains, its picture and the till's category row.
+pub const COMBINED_CATEGORY: &str = include_str!("../vectors/combined_category_vectors.json");
+
 /// One case of `follow_vectors.json`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FollowVector {

@@ -254,6 +254,18 @@ function fullFiles(pkg, w) {
     (c) => w.till_plan_lines(c.totals, c.closing_cash_declared, c.closing_cash_system, c.cash_note, c.inputs, false),
     (c) => c.expected.Ok ?? c.expected.Err);
 
+  // Combined categories (POS only): the dashboard's lists and its "on the till" preview.
+  const combined = vectors("madar-catalog/vectors/combined_category_vectors.json");
+  cases(pkg, "combined_category_vectors", "combined_listed", combined.listed,
+    (c) => w.combined_listed(c.combined, c.branch, c.locale).map((l) => [c.combined[l.index].id, l.hidden]),
+    (c) => c.expected);
+  cases(pkg, "combined_category_vectors", "combined_shown", combined.shown,
+    (c) => w.combined_shown(c.combined, c.branch, c.categories, c.items, c.locale), (c) => c.expected);
+  cases(pkg, "combined_category_vectors", "category_row", combined.row,
+    (c) => w.category_row(c.combined.map((id) => ({ id, name: "", sections: [], picture: { source: "none", catalog_key: null, category_id: null } })), c.categories)
+      .map((e) => [e.kind, e.id]),
+    (c) => c.expected);
+
   // No vector file of their own: each answers as the crate's rule does on one case.
   test("the remaining exports answer", () => {
     assert.deepStrictEqual(w.unit_spec("KG"), ["mass", 1000]);
@@ -327,6 +339,13 @@ for (const pkg of ["public", "full"]) {
       assert.equal(w.bulk_validate, undefined);
       assert.equal(w.confirms_replace, undefined);
       assert.equal(w.card_validate, undefined);
+    });
+    // Combined categories are a POS shortcut: the customer pages' package
+    // carries none of the rule.
+    test(`${pkg} ${pkg === "full" ? "carries" : "leaves out"} the combined categories`, () => {
+      for (const f of ["combined_listed", "combined_shown", "category_row"]) {
+        assert.equal(typeof w[f], pkg === "full" ? "function" : "undefined", f);
+      }
     });
   });
 }

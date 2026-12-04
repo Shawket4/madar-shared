@@ -44,6 +44,12 @@
 //!   picture is resolved in (the shop's pick, its upload, the match, an
 //!   item's picture, nothing).
 //!
+//! - [`combined`] (v0.20): combined categories, the POS's selling shortcut —
+//!   which ones a branch's tills are offered (the organisation's, minus the
+//!   ones the branch hides, plus its own), their order, what each contains
+//!   under a heading per member category, when it is hidden, its picture,
+//!   and where they stand in the till's category row (first).
+//!
 //! Pinned by `vectors/catalog_vectors.json`, generated from the server's
 //! behaviour (MadarRust `tests/catalog_pricing_tests.rs`); the combo, deal
 //! and window rules by hand-computed `vectors/{combo,deal,sale_window}_vectors.json`,
@@ -51,6 +57,7 @@
 //! category pictures by hand-written `vectors/category_image_vectors.json`.
 
 pub mod category_image;
+pub mod combined;
 pub mod combo;
 pub mod deal;
 pub mod dose;

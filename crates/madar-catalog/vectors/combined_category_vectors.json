@@ -1,0 +1,2200 @@
+{
+  "about": "Combined categories (madar-catalog `combined`): which ones a branch lists and is offered, their order, what each contains and when it is hidden, its picture, and the till's category row. Hand-computed: every expectation is written out, none is taken from the code.",
+  "listed": [
+    {
+      "name": "the_organisations_setup_lists_only_its_own_in_the_managers_order",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-desserts",
+          "name": "Desserts",
+          "display_order": 1
+        },
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "display_order": 0
+        },
+        {
+          "id": "k-zamalek",
+          "name": "Zamalek specials",
+          "branch_id": "zamalek",
+          "display_order": 0
+        }
+      ],
+      "expected": [
+        [
+          "k-drinks",
+          false
+        ],
+        [
+          "k-desserts",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "a_missing_order_is_zero",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "a",
+          "name": "Second",
+          "display_order": 1
+        },
+        {
+          "id": "b",
+          "name": "First"
+        },
+        {
+          "id": "c",
+          "name": "Before all",
+          "display_order": -1
+        },
+        {
+          "id": "d",
+          "name": "Also first",
+          "display_order": null
+        }
+      ],
+      "expected": [
+        [
+          "c",
+          false
+        ],
+        [
+          "d",
+          false
+        ],
+        [
+          "b",
+          false
+        ],
+        [
+          "a",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "a_tie_goes_to_the_name_by_code_point",
+      "why": "an upper-case letter comes before every lower-case one",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "a",
+          "name": "drinks"
+        },
+        {
+          "id": "b",
+          "name": "Desserts"
+        },
+        {
+          "id": "c",
+          "name": "Zest"
+        }
+      ],
+      "expected": [
+        [
+          "b",
+          false
+        ],
+        [
+          "c",
+          false
+        ],
+        [
+          "a",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "an_arabic_reader_breaks_a_tie_by_the_arabic_name",
+      "why": "ح (U+062D) comes before م (U+0645). The Arabic names are swapped on purpose (Desserts reads مشروب, Drinks reads حلو), so the Arabic reader's order is the reverse of the English reader's in the next case",
+      "locale": "ar",
+      "branch": null,
+      "combined": [
+        {
+          "id": "a",
+          "name": "Desserts",
+          "name_translations": {
+            "ar": "مشروب"
+          }
+        },
+        {
+          "id": "b",
+          "name": "Drinks",
+          "name_translations": {
+            "ar": "حلو"
+          }
+        }
+      ],
+      "expected": [
+        [
+          "b",
+          false
+        ],
+        [
+          "a",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "the_same_two_for_an_english_reader",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "a",
+          "name": "Desserts",
+          "name_translations": {
+            "ar": "مشروب"
+          }
+        },
+        {
+          "id": "b",
+          "name": "Drinks",
+          "name_translations": {
+            "ar": "حلو"
+          }
+        }
+      ],
+      "expected": [
+        [
+          "a",
+          false
+        ],
+        [
+          "b",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "an_equal_name_goes_to_the_id",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "9",
+          "name": "Drinks"
+        },
+        {
+          "id": "10",
+          "name": "Drinks"
+        }
+      ],
+      "expected": [
+        [
+          "10",
+          false
+        ],
+        [
+          "9",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "a_branch_lists_the_organisations_then_its_own_and_never_another_branchs",
+      "why": "the branch's own come after the organisation's whatever their order numbers say",
+      "locale": "en",
+      "branch": "zamalek",
+      "combined": [
+        {
+          "id": "k-zamalek-2",
+          "name": "Zamalek late",
+          "branch_id": "zamalek",
+          "display_order": 1
+        },
+        {
+          "id": "k-desserts",
+          "name": "Desserts",
+          "display_order": 5
+        },
+        {
+          "id": "k-zamalek-1",
+          "name": "Zamalek specials",
+          "branch_id": "zamalek",
+          "display_order": 0
+        },
+        {
+          "id": "k-maadi",
+          "name": "Maadi specials",
+          "branch_id": "maadi",
+          "display_order": 0
+        },
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "display_order": 2
+        }
+      ],
+      "expected": [
+        [
+          "k-drinks",
+          false
+        ],
+        [
+          "k-desserts",
+          false
+        ],
+        [
+          "k-zamalek-1",
+          false
+        ],
+        [
+          "k-zamalek-2",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "a_branch_that_hides_one_still_lists_it_as_hidden",
+      "locale": "en",
+      "branch": "zamalek",
+      "combined": [
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "display_order": 0,
+          "hidden_branch_ids": [
+            "maadi",
+            "zamalek"
+          ]
+        },
+        {
+          "id": "k-desserts",
+          "name": "Desserts",
+          "display_order": 1,
+          "hidden_branch_ids": [
+            "maadi"
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "k-drinks",
+          true
+        ],
+        [
+          "k-desserts",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "the_organisations_setup_calls_nothing_hidden",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "display_order": 0,
+          "hidden_branch_ids": [
+            "maadi",
+            "zamalek"
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "k-drinks",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "a_branchs_own_is_never_hidden_at_it",
+      "why": "a hide names an organisation's combined category; on a branch's own it says nothing",
+      "locale": "en",
+      "branch": "zamalek",
+      "combined": [
+        {
+          "id": "k-own",
+          "name": "Own",
+          "branch_id": "zamalek",
+          "hidden_branch_ids": [
+            "zamalek"
+          ]
+        }
+      ],
+      "expected": [
+        [
+          "k-own",
+          false
+        ]
+      ]
+    }
+  ],
+  "shown": [
+    {
+      "name": "the_owners_example",
+      "why": "members in the manager's order, each one's items in the order the menu lists them; Drinks and Desserts are kinds of the catalogue of pictures",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-desserts",
+          "name": "Desserts",
+          "display_order": 1,
+          "category_ids": [
+            "cakes",
+            "pastry"
+          ]
+        },
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "name_translations": {
+            "ar": "مشروبات"
+          },
+          "display_order": 0,
+          "category_ids": [
+            "hot",
+            "iced",
+            "tea"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          }
+        },
+        {
+          "id": "iced",
+          "name": "Iced coffee",
+          "name_translations": {
+            "ar": "قهوة مثلجة"
+          }
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          }
+        },
+        {
+          "id": "cakes",
+          "name": "Cakes"
+        },
+        {
+          "id": "pastry",
+          "name": "Pastries"
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "sections": [
+            {
+              "category_id": "hot",
+              "name": "Hot coffee",
+              "item_ids": [
+                "latte",
+                "espresso"
+              ]
+            },
+            {
+              "category_id": "iced",
+              "name": "Iced coffee",
+              "item_ids": [
+                "iced-latte",
+                "cold-brew"
+              ]
+            },
+            {
+              "category_id": "tea",
+              "name": "Tea",
+              "item_ids": [
+                "mint-tea"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "matched",
+            "catalog_key": "drinks",
+            "category_id": null
+          }
+        },
+        {
+          "id": "k-desserts",
+          "name": "Desserts",
+          "sections": [
+            {
+              "category_id": "cakes",
+              "name": "Cakes",
+              "item_ids": [
+                "cheesecake"
+              ]
+            },
+            {
+              "category_id": "pastry",
+              "name": "Pastries",
+              "item_ids": [
+                "croissant"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "matched",
+            "catalog_key": "desserts",
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "an_arabic_reader_reads_its_name_and_the_headings_in_arabic",
+      "why": "Cakes has no Arabic name: its base name stands",
+      "locale": "ar-EG",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "name_translations": {
+            "ar": "مشروبات"
+          },
+          "display_order": 0,
+          "category_ids": [
+            "tea",
+            "cakes"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          }
+        },
+        {
+          "id": "iced",
+          "name": "Iced coffee",
+          "name_translations": {
+            "ar": "قهوة مثلجة"
+          }
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          }
+        },
+        {
+          "id": "cakes",
+          "name": "Cakes"
+        },
+        {
+          "id": "pastry",
+          "name": "Pastries"
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-drinks",
+          "name": "مشروبات",
+          "sections": [
+            {
+              "category_id": "tea",
+              "name": "شاي",
+              "item_ids": [
+                "mint-tea"
+              ]
+            },
+            {
+              "category_id": "cakes",
+              "name": "Cakes",
+              "item_ids": [
+                "cheesecake"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "matched",
+            "catalog_key": "drinks",
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "the_managers_order_of_members_not_the_menus",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "display_order": 0,
+          "category_ids": [
+            "tea",
+            "hot"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          },
+          "display_order": 0
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          },
+          "display_order": 1
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "sections": [
+            {
+              "category_id": "tea",
+              "name": "Tea",
+              "item_ids": [
+                "mint-tea"
+              ]
+            },
+            {
+              "category_id": "hot",
+              "name": "Hot coffee",
+              "item_ids": [
+                "latte",
+                "espresso"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "none",
+            "catalog_key": null,
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a_member_switched_off_deleted_or_unknown_drops_out",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "display_order": 0,
+          "category_ids": [
+            "hot",
+            "iced",
+            "gone",
+            "tea",
+            "cakes"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          }
+        },
+        {
+          "id": "iced",
+          "name": "Iced coffee",
+          "name_translations": {
+            "ar": "قهوة مثلجة"
+          },
+          "is_active": false
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          },
+          "deleted_at": "2026-12-01T10:00:00Z"
+        },
+        {
+          "id": "cakes",
+          "name": "Cakes",
+          "is_active": true,
+          "deleted_at": null
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "sections": [
+            {
+              "category_id": "hot",
+              "name": "Hot coffee",
+              "item_ids": [
+                "latte",
+                "espresso"
+              ]
+            },
+            {
+              "category_id": "cakes",
+              "name": "Cakes",
+              "item_ids": [
+                "cheesecake"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "none",
+            "catalog_key": null,
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a_member_with_nothing_to_sell_has_no_heading",
+      "why": "Tea's one item is switched off, Iced coffee's are not available here or deleted, Pastries has none",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "display_order": 0,
+          "category_ids": [
+            "tea",
+            "iced",
+            "pastry",
+            "hot"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          }
+        },
+        {
+          "id": "iced",
+          "name": "Iced coffee",
+          "name_translations": {
+            "ar": "قهوة مثلجة"
+          }
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          }
+        },
+        {
+          "id": "cakes",
+          "name": "Cakes"
+        },
+        {
+          "id": "pastry",
+          "name": "Pastries"
+        }
+      ],
+      "items": [
+        {
+          "id": "mint-tea",
+          "category_id": "tea",
+          "is_active": false
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced",
+          "available": false
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced",
+          "deleted_at": "2026-12-01T10:00:00Z"
+        },
+        {
+          "id": "latte",
+          "category_id": "hot",
+          "is_active": true,
+          "available": true,
+          "deleted_at": null
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot",
+          "available": false
+        },
+        {
+          "id": "loose",
+          "category_id": null
+        },
+        {
+          "id": "stray"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "sections": [
+            {
+              "category_id": "hot",
+              "name": "Hot coffee",
+              "item_ids": [
+                "latte"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "none",
+            "catalog_key": null,
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "one_with_nothing_to_sell_is_not_shown",
+      "why": "the first has no members, the second only a member with no items, the third only an unknown member",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-empty",
+          "name": "Empty",
+          "display_order": 0
+        },
+        {
+          "id": "k-bare",
+          "name": "Bare",
+          "display_order": 1,
+          "category_ids": [
+            "pastry"
+          ]
+        },
+        {
+          "id": "k-lost",
+          "name": "Lost",
+          "display_order": 2,
+          "category_ids": [
+            "gone"
+          ]
+        },
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "display_order": 3,
+          "category_ids": [
+            "hot"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          }
+        },
+        {
+          "id": "iced",
+          "name": "Iced coffee",
+          "name_translations": {
+            "ar": "قهوة مثلجة"
+          }
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          }
+        },
+        {
+          "id": "cakes",
+          "name": "Cakes"
+        },
+        {
+          "id": "pastry",
+          "name": "Pastries"
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "sections": [
+            {
+              "category_id": "hot",
+              "name": "Hot coffee",
+              "item_ids": [
+                "latte"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "none",
+            "catalog_key": null,
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a_branch_does_not_show_what_it_hides",
+      "locale": "en",
+      "branch": "zamalek",
+      "combined": [
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "name_translations": {
+            "ar": "مشروبات"
+          },
+          "display_order": 0,
+          "category_ids": [
+            "hot",
+            "iced",
+            "tea"
+          ],
+          "hidden_branch_ids": [
+            "zamalek"
+          ]
+        },
+        {
+          "id": "k-desserts",
+          "name": "Desserts",
+          "display_order": 1,
+          "category_ids": [
+            "cakes",
+            "pastry"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          }
+        },
+        {
+          "id": "iced",
+          "name": "Iced coffee",
+          "name_translations": {
+            "ar": "قهوة مثلجة"
+          }
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          }
+        },
+        {
+          "id": "cakes",
+          "name": "Cakes"
+        },
+        {
+          "id": "pastry",
+          "name": "Pastries"
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-desserts",
+          "name": "Desserts",
+          "sections": [
+            {
+              "category_id": "cakes",
+              "name": "Cakes",
+              "item_ids": [
+                "cheesecake"
+              ]
+            },
+            {
+              "category_id": "pastry",
+              "name": "Pastries",
+              "item_ids": [
+                "croissant"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "matched",
+            "catalog_key": "desserts",
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "another_branch_still_shows_it",
+      "locale": "en",
+      "branch": "maadi",
+      "combined": [
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "name_translations": {
+            "ar": "مشروبات"
+          },
+          "display_order": 0,
+          "category_ids": [
+            "tea"
+          ],
+          "hidden_branch_ids": [
+            "zamalek"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          }
+        },
+        {
+          "id": "iced",
+          "name": "Iced coffee",
+          "name_translations": {
+            "ar": "قهوة مثلجة"
+          }
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          }
+        },
+        {
+          "id": "cakes",
+          "name": "Cakes"
+        },
+        {
+          "id": "pastry",
+          "name": "Pastries"
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "sections": [
+            {
+              "category_id": "tea",
+              "name": "Tea",
+              "item_ids": [
+                "mint-tea"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "matched",
+            "catalog_key": "drinks",
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a_branchs_own_shows_at_that_branch_after_the_organisations",
+      "locale": "en",
+      "branch": "zamalek",
+      "combined": [
+        {
+          "id": "k-own",
+          "name": "Aaa",
+          "branch_id": "zamalek",
+          "display_order": 0,
+          "category_ids": [
+            "tea"
+          ]
+        },
+        {
+          "id": "k-other",
+          "name": "Bbb",
+          "branch_id": "maadi",
+          "display_order": 0,
+          "category_ids": [
+            "tea"
+          ]
+        },
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "display_order": 9,
+          "category_ids": [
+            "cakes"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          }
+        },
+        {
+          "id": "iced",
+          "name": "Iced coffee",
+          "name_translations": {
+            "ar": "قهوة مثلجة"
+          }
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          }
+        },
+        {
+          "id": "cakes",
+          "name": "Cakes"
+        },
+        {
+          "id": "pastry",
+          "name": "Pastries"
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "sections": [
+            {
+              "category_id": "cakes",
+              "name": "Cakes",
+              "item_ids": [
+                "cheesecake"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "none",
+            "catalog_key": null,
+            "category_id": null
+          }
+        },
+        {
+          "id": "k-own",
+          "name": "Aaa",
+          "sections": [
+            {
+              "category_id": "tea",
+              "name": "Tea",
+              "item_ids": [
+                "mint-tea"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "none",
+            "catalog_key": null,
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "with_no_branch_named_only_the_organisations_show",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-own",
+          "name": "Aaa",
+          "branch_id": "zamalek",
+          "category_ids": [
+            "tea"
+          ]
+        },
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "display_order": 0,
+          "category_ids": [
+            "cakes"
+          ],
+          "hidden_branch_ids": [
+            "zamalek"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          }
+        },
+        {
+          "id": "iced",
+          "name": "Iced coffee",
+          "name_translations": {
+            "ar": "قهوة مثلجة"
+          }
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          }
+        },
+        {
+          "id": "cakes",
+          "name": "Cakes"
+        },
+        {
+          "id": "pastry",
+          "name": "Pastries"
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "sections": [
+            {
+              "category_id": "cakes",
+              "name": "Cakes",
+              "item_ids": [
+                "cheesecake"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "none",
+            "catalog_key": null,
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a_category_may_be_in_more_than_one",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-1",
+          "name": "Aaa",
+          "display_order": 0,
+          "category_ids": [
+            "tea",
+            "cakes"
+          ]
+        },
+        {
+          "id": "k-2",
+          "name": "Bbb",
+          "display_order": 1,
+          "category_ids": [
+            "cakes",
+            "tea"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          }
+        },
+        {
+          "id": "iced",
+          "name": "Iced coffee",
+          "name_translations": {
+            "ar": "قهوة مثلجة"
+          }
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          }
+        },
+        {
+          "id": "cakes",
+          "name": "Cakes"
+        },
+        {
+          "id": "pastry",
+          "name": "Pastries"
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-1",
+          "name": "Aaa",
+          "sections": [
+            {
+              "category_id": "tea",
+              "name": "Tea",
+              "item_ids": [
+                "mint-tea"
+              ]
+            },
+            {
+              "category_id": "cakes",
+              "name": "Cakes",
+              "item_ids": [
+                "cheesecake"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "none",
+            "catalog_key": null,
+            "category_id": null
+          }
+        },
+        {
+          "id": "k-2",
+          "name": "Bbb",
+          "sections": [
+            {
+              "category_id": "cakes",
+              "name": "Cakes",
+              "item_ids": [
+                "cheesecake"
+              ]
+            },
+            {
+              "category_id": "tea",
+              "name": "Tea",
+              "item_ids": [
+                "mint-tea"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "none",
+            "catalog_key": null,
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a_member_named_twice_counts_once_where_it_first_stands",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "display_order": 0,
+          "category_ids": [
+            "tea",
+            "cakes",
+            "tea"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          }
+        },
+        {
+          "id": "iced",
+          "name": "Iced coffee",
+          "name_translations": {
+            "ar": "قهوة مثلجة"
+          }
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          }
+        },
+        {
+          "id": "cakes",
+          "name": "Cakes"
+        },
+        {
+          "id": "pastry",
+          "name": "Pastries"
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "sections": [
+            {
+              "category_id": "tea",
+              "name": "Tea",
+              "item_ids": [
+                "mint-tea"
+              ]
+            },
+            {
+              "category_id": "cakes",
+              "name": "Cakes",
+              "item_ids": [
+                "cheesecake"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "none",
+            "catalog_key": null,
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "the_managers_pick_of_a_picture_wins",
+      "why": "over what the name says (drinks) and over a member's picture",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "name_translations": {
+            "ar": "مشروبات"
+          },
+          "display_order": 0,
+          "category_ids": [
+            "tea"
+          ],
+          "image_catalog_key": "tea"
+        }
+      ],
+      "categories": [
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          },
+          "has_picture": true
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "sections": [
+            {
+              "category_id": "tea",
+              "name": "Tea",
+              "item_ids": [
+                "mint-tea"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "override_catalog",
+            "catalog_key": "tea",
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a_pick_this_catalogue_does_not_hold_is_no_pick",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "name_translations": {
+            "ar": "مشروبات"
+          },
+          "display_order": 0,
+          "category_ids": [
+            "tea"
+          ],
+          "image_catalog_key": "a_kind_from_next_year"
+        }
+      ],
+      "categories": [
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          },
+          "has_picture": true
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-drinks",
+          "name": "Drinks",
+          "sections": [
+            {
+              "category_id": "tea",
+              "name": "Tea",
+              "item_ids": [
+                "mint-tea"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "matched",
+            "catalog_key": "drinks",
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "the_arabic_name_alone_can_say_the_kind",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "display_order": 0,
+          "name_translations": {
+            "ar": "حلويات"
+          },
+          "category_ids": [
+            "tea"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          }
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "sections": [
+            {
+              "category_id": "tea",
+              "name": "Tea",
+              "item_ids": [
+                "mint-tea"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "matched",
+            "catalog_key": "desserts",
+            "category_id": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a_name_that_says_two_kinds_takes_the_first_shown_member_with_a_picture",
+      "why": "Coffee & Tea names two kinds. Hot coffee stands first but has no picture; Iced coffee has one but nothing to sell, so it is not shown; Tea is the first shown member with a picture",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-ct",
+          "name": "Coffee & Tea",
+          "category_ids": [
+            "hot",
+            "iced",
+            "tea",
+            "cakes"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          }
+        },
+        {
+          "id": "iced",
+          "name": "Iced coffee",
+          "name_translations": {
+            "ar": "قهوة مثلجة"
+          },
+          "has_picture": true
+        },
+        {
+          "id": "tea",
+          "name": "Tea",
+          "name_translations": {
+            "ar": "شاي"
+          },
+          "has_picture": true
+        },
+        {
+          "id": "cakes",
+          "name": "Cakes",
+          "has_picture": true
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-ct",
+          "name": "Coffee & Tea",
+          "sections": [
+            {
+              "category_id": "hot",
+              "name": "Hot coffee",
+              "item_ids": [
+                "latte"
+              ]
+            },
+            {
+              "category_id": "tea",
+              "name": "Tea",
+              "item_ids": [
+                "mint-tea"
+              ]
+            },
+            {
+              "category_id": "cakes",
+              "name": "Cakes",
+              "item_ids": [
+                "cheesecake"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "category",
+            "catalog_key": null,
+            "category_id": "tea"
+          }
+        }
+      ]
+    },
+    {
+      "name": "no_pick_no_match_and_no_member_with_a_picture_is_no_picture",
+      "locale": "en",
+      "branch": null,
+      "combined": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "display_order": 0,
+          "category_ids": [
+            "hot"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "id": "hot",
+          "name": "Hot coffee",
+          "name_translations": {
+            "ar": "قهوة ساخنة"
+          },
+          "has_picture": false
+        }
+      ],
+      "items": [
+        {
+          "id": "latte",
+          "category_id": "hot"
+        },
+        {
+          "id": "cheesecake",
+          "category_id": "cakes"
+        },
+        {
+          "id": "iced-latte",
+          "category_id": "iced"
+        },
+        {
+          "id": "espresso",
+          "category_id": "hot"
+        },
+        {
+          "id": "mint-tea",
+          "category_id": "tea"
+        },
+        {
+          "id": "croissant",
+          "category_id": "pastry"
+        },
+        {
+          "id": "cold-brew",
+          "category_id": "iced"
+        }
+      ],
+      "expected": [
+        {
+          "id": "k-plain",
+          "name": "Zzz",
+          "sections": [
+            {
+              "category_id": "hot",
+              "name": "Hot coffee",
+              "item_ids": [
+                "latte",
+                "espresso"
+              ]
+            }
+          ],
+          "picture": {
+            "source": "none",
+            "catalog_key": null,
+            "category_id": null
+          }
+        }
+      ]
+    }
+  ],
+  "row": [
+    {
+      "name": "combined_first_then_every_real_category",
+      "combined": [
+        "k-drinks",
+        "k-desserts"
+      ],
+      "categories": [
+        "hot",
+        "iced",
+        "tea",
+        "cakes",
+        "pastry"
+      ],
+      "expected": [
+        [
+          "combined",
+          "k-drinks"
+        ],
+        [
+          "combined",
+          "k-desserts"
+        ],
+        [
+          "category",
+          "hot"
+        ],
+        [
+          "category",
+          "iced"
+        ],
+        [
+          "category",
+          "tea"
+        ],
+        [
+          "category",
+          "cakes"
+        ],
+        [
+          "category",
+          "pastry"
+        ]
+      ]
+    },
+    {
+      "name": "no_combined_category_is_the_row_as_it_was",
+      "combined": [],
+      "categories": [
+        "hot",
+        "tea"
+      ],
+      "expected": [
+        [
+          "category",
+          "hot"
+        ],
+        [
+          "category",
+          "tea"
+        ]
+      ]
+    },
+    {
+      "name": "a_combined_category_takes_no_real_one_out_of_the_row",
+      "why": "the member categories keep their own entries",
+      "combined": [
+        "k-drinks"
+      ],
+      "categories": [
+        "tea"
+      ],
+      "expected": [
+        [
+          "combined",
+          "k-drinks"
+        ],
+        [
+          "category",
+          "tea"
+        ]
+      ]
+    },
+    {
+      "name": "no_categories_at_all",
+      "combined": [],
+      "categories": [],
+      "expected": []
+    }
+  ]
+}

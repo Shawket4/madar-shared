@@ -3,6 +3,31 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.20.0 (not tagged yet) — Combined categories, the POS's selling shortcut
+
+**What changes:** nothing until a caller reads it. `madar_catalog::combined` (new): the rules of
+combined categories, one extra entry of the till's category row that opens the items of several
+categories (owner, 2026-12-04: "Drinks" for Hot coffee, Iced coffee and Tea). POS only: the
+customer pages never read one, and `madar-web`'s `public` package exports none of it.
+
+- `listed` / `for_branch`: which ones a branch lists and is offered: the organisation's, minus
+  the ones hidden at that branch, plus the branch's own.
+- `cmp`: their order: the organisation's before a branch's own, then `display_order`, then the
+  name the reader sees by code point, then `id` (the category rule with the scope first).
+- `sections` / `shown`: what one contains: its member categories in the manager's order, each
+  under a heading (the category's name) with its items in the order the reader's menu lists
+  them; a member that is deleted, switched off, unknown or has nothing to sell drops out; one
+  with nothing left is not shown.
+- `picture`: the manager's catalogue pick, else the kind its own name matches, else the first
+  shown member category that has a picture, else none.
+- `row`: the till's category row: combined first, then every real category.
+- `madar-web` (`full` only): `combined_listed`, `combined_shown`, `category_row`.
+- Pinned by the hand-computed `vectors/combined_category_vectors.json` (10 listing cases, 17
+  layout cases, 4 row cases), run natively and through the wasm.
+
+The items inside a member category keep the order of the list the caller passes: the menu has
+no item order rule yet. When one lands in `order`, callers pass their items sorted by it.
+
 ## v0.19.3 (2026-12-04) — A sold dose says its standard
 
 **What changes:** nothing until a caller writes a dose's name with it. `dose::written`: the
