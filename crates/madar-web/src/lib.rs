@@ -1042,6 +1042,114 @@ mod full {
         madar_inventory::count::is_variance_flagged(book, counted, pct)
     }
 
+    // ── the order flow (madar-flow) ──────────────────────────────────────
+
+    /// A unit's state and history from every event it has, whatever order
+    /// they are given in (madar-flow `flow::fold`). Instants are epoch ms.
+    #[wasm_bindgen(unchecked_return_type = "Folded")]
+    pub fn flow_fold(
+        started_at: f64,
+        events: Vec<Ts<madar_flow::Event>>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_flow::flow::fold(int(started_at)?, &each(events)?))
+    }
+
+    /// What one tap on a unit does (`hand_over`), or `null` when a tap does
+    /// nothing here: a finished unit, or an online order (it has its own
+    /// screen).
+    #[wasm_bindgen(unchecked_return_type = "Action | null")]
+    pub fn flow_tap(
+        kind: Ts<madar_flow::Kind>,
+        step: Ts<madar_flow::Step>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_flow::flow::tap(kind.to_rust()?, step.to_rust()?))
+    }
+
+    /// Whether a list offers "reopen" on this unit now (handed over within
+    /// the last half hour; never an online order).
+    #[wasm_bindgen]
+    pub fn flow_may_reopen(
+        kind: Ts<madar_flow::Kind>,
+        state: Ts<madar_flow::State>,
+        now: f64,
+    ) -> Result<bool, JsError> {
+        Ok(madar_flow::flow::may_reopen(
+            kind.to_rust()?,
+            &state.to_rust()?,
+            int(now)?,
+        ))
+    }
+
+    /// An online order read as a flow unit, or `null` when it is not in the
+    /// flow (not accepted yet, or rejected).
+    #[wasm_bindgen(unchecked_return_type = "OnlineView | null")]
+    pub fn flow_from_online(order: Ts<madar_flow::map::OnlineOrder>) -> Result<JsValue, JsError> {
+        out(&madar_flow::map::from_online(&order.to_rust()?))
+    }
+
+    /// The late threshold in force, in minutes: the branch's own, or the
+    /// default when it has none.
+    #[wasm_bindgen]
+    pub fn flow_late_after_minutes(setting: Option<i32>) -> i32 {
+        madar_flow::late::late_after_minutes(setting)
+    }
+
+    /// What a branch may set its late threshold to: `[default, min, max]`
+    /// minutes.
+    #[wasm_bindgen(unchecked_return_type = "[number, number, number]")]
+    pub fn flow_late_bounds() -> Result<JsValue, JsError> {
+        out(&(
+            madar_flow::late::DEFAULT_LATE_AFTER_MINUTES,
+            madar_flow::late::MIN_LATE_AFTER_MINUTES,
+            madar_flow::late::MAX_LATE_AFTER_MINUTES,
+        ))
+    }
+
+    /// How long a unit has waited, in ms: to `done_at` when it has left the
+    /// queue, else to `now`.
+    #[wasm_bindgen]
+    pub fn flow_waited_ms(started_at: f64, done_at: Option<f64>, now: f64) -> Result<f64, JsError> {
+        let done = done_at.map(int::<i64>).transpose()?;
+        #[allow(
+            clippy::cast_precision_loss,
+            reason = "a wait in ms is far inside 2^53"
+        )]
+        Ok(madar_flow::late::waited_ms(int(started_at)?, done, int(now)?) as f64)
+    }
+
+    /// Whether a unit is late: waiting (or it took) longer than the branch's
+    /// threshold. A cancelled unit never is.
+    #[wasm_bindgen]
+    pub fn flow_is_late(
+        state: Ts<madar_flow::State>,
+        now: f64,
+        setting: Option<i32>,
+    ) -> Result<bool, JsError> {
+        Ok(madar_flow::late::is_late(
+            &state.to_rust()?,
+            int(now)?,
+            setting,
+        ))
+    }
+
+    /// The speed report over unit rows (madar-flow `speed::report`).
+    #[wasm_bindgen(unchecked_return_type = "Report")]
+    pub fn flow_speed_report(
+        rows: Vec<Ts<madar_flow::speed::Row>>,
+        branches: Vec<Ts<madar_flow::speed::Branch>>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_flow::speed::report(&each(rows)?, &each(branches)?))
+    }
+
+    /// The path of the public tracking page for a receipt's token.
+    #[wasm_bindgen]
+    pub fn flow_track_path(token: &str) -> Result<String, JsError> {
+        let token = token
+            .parse()
+            .map_err(|_| JsError::new("expected a UUID token"))?;
+        Ok(madar_flow::ids::track_path(token))
+    }
+
     // ── catalog, dashboard only ──────────────────────────────────────────
 
     /// The choice of `slot` that admits an item: its own item choice first,

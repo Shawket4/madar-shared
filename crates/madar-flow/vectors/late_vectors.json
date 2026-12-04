@@ -1,0 +1,159 @@
+{
+ "about": "madar-flow late::is_late and late::waited_ms. Hand-computed. The threshold is the branch's minutes (None or out of 1..=240: the default 10); strictly more than the threshold is late.",
+ "cases": [
+  {
+   "name": "default threshold, 9 min 59 s: not late",
+   "state": {
+    "step": "preparing",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": null,
+    "done_by": null
+   },
+   "now": 1796380799000,
+   "setting": null,
+   "late": false,
+   "waited_ms": 599000
+  },
+  {
+   "name": "default threshold, exactly 10 min: not late",
+   "state": {
+    "step": "preparing",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": null,
+    "done_by": null
+   },
+   "now": 1796380800000,
+   "setting": null,
+   "late": false,
+   "waited_ms": 600000
+  },
+  {
+   "name": "default threshold, 10 min and 1 ms: late",
+   "state": {
+    "step": "preparing",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": null,
+    "done_by": null
+   },
+   "now": 1796380800001,
+   "setting": null,
+   "late": true,
+   "waited_ms": 600001
+  },
+  {
+   "name": "branch threshold 5 min, ready and waiting 6 min: late",
+   "state": {
+    "step": "ready",
+    "started_at": 1796380200000,
+    "ready_at": 1796380320000,
+    "done_at": null,
+    "done_by": null
+   },
+   "now": 1796380560000,
+   "setting": 5,
+   "late": true,
+   "waited_ms": 360000
+  },
+  {
+   "name": "branch threshold 20 min, waiting 15 min: not late",
+   "state": {
+    "step": "preparing",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": null,
+    "done_by": null
+   },
+   "now": 1796381100000,
+   "setting": 20,
+   "late": false,
+   "waited_ms": 900000
+  },
+  {
+   "name": "handed over in 4 min: never late however much later it is read",
+   "state": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796380440000,
+    "done_by": "u"
+   },
+   "now": 1796410200000,
+   "setting": null,
+   "late": false,
+   "waited_ms": 240000
+  },
+  {
+   "name": "handed over after 12 min: ran late",
+   "state": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796380920000,
+    "done_by": "u"
+   },
+   "now": 1796410200000,
+   "setting": null,
+   "late": true,
+   "waited_ms": 720000
+  },
+  {
+   "name": "closed at till close after 3 hours: late",
+   "state": {
+    "step": "closed_at_till_close",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796391000000,
+    "done_by": null
+   },
+   "now": 1796410200000,
+   "setting": null,
+   "late": true,
+   "waited_ms": 10800000
+  },
+  {
+   "name": "cancelled: never late",
+   "state": {
+    "step": "cancelled",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796383200000,
+    "done_by": "u"
+   },
+   "now": 1796410200000,
+   "setting": null,
+   "late": false,
+   "waited_ms": 3000000
+  },
+  {
+   "name": "a setting out of range (0) reads as the default 10",
+   "state": {
+    "step": "preparing",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": null,
+    "done_by": null
+   },
+   "now": 1796380500000,
+   "setting": 0,
+   "late": false,
+   "waited_ms": 300000
+  },
+  {
+   "name": "a clock behind the start: waited zero, not late",
+   "state": {
+    "step": "preparing",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": null,
+    "done_by": null
+   },
+   "now": 1796379900000,
+   "setting": null,
+   "late": false,
+   "waited_ms": 0
+  }
+ ]
+}

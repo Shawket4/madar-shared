@@ -1,0 +1,262 @@
+{
+ "about": "madar-flow map::from_online. Hand-computed from the table in map.rs. T0 = 2026-12-04T10:30:00Z.",
+ "cases": [
+  {
+   "name": "received: nobody accepted it, not in the flow",
+   "order": {
+    "status": "received",
+    "created_at": 1796380200000,
+    "accepted_at": null,
+    "confirmed_at": null,
+    "preparing_at": null,
+    "ready_at": null,
+    "out_for_delivery_at": null,
+    "delivered_at": null,
+    "cancelled_at": null,
+    "delivered_by": null
+   },
+   "expected": null
+  },
+  {
+   "name": "rejected: never accepted, never in the flow",
+   "order": {
+    "status": "rejected",
+    "created_at": 1796380200000,
+    "accepted_at": null,
+    "confirmed_at": null,
+    "preparing_at": null,
+    "ready_at": null,
+    "out_for_delivery_at": null,
+    "delivered_at": null,
+    "cancelled_at": null,
+    "delivered_by": null
+   },
+   "expected": null
+  },
+  {
+   "name": "confirmed: preparing, counted from the acceptance",
+   "order": {
+    "status": "confirmed",
+    "created_at": 1796380200000,
+    "accepted_at": 1796380320000,
+    "confirmed_at": 1796380320000,
+    "preparing_at": null,
+    "ready_at": null,
+    "out_for_delivery_at": null,
+    "delivered_at": null,
+    "cancelled_at": null,
+    "delivered_by": null
+   },
+   "expected": {
+    "state": {
+     "step": "preparing",
+     "started_at": 1796380320000,
+     "ready_at": null,
+     "done_at": null,
+     "done_by": null
+    },
+    "on_the_way": false
+   }
+  },
+  {
+   "name": "preparing: still preparing, still counted from the acceptance",
+   "order": {
+    "status": "preparing",
+    "created_at": 1796380200000,
+    "accepted_at": 1796380320000,
+    "confirmed_at": null,
+    "preparing_at": 1796380440000,
+    "ready_at": null,
+    "out_for_delivery_at": null,
+    "delivered_at": null,
+    "cancelled_at": null,
+    "delivered_by": null
+   },
+   "expected": {
+    "state": {
+     "step": "preparing",
+     "started_at": 1796380320000,
+     "ready_at": null,
+     "done_at": null,
+     "done_by": null
+    },
+    "on_the_way": false
+   }
+  },
+  {
+   "name": "ready: ready",
+   "order": {
+    "status": "ready",
+    "created_at": 1796380200000,
+    "accepted_at": 1796380320000,
+    "confirmed_at": null,
+    "preparing_at": null,
+    "ready_at": 1796380920000,
+    "out_for_delivery_at": null,
+    "delivered_at": null,
+    "cancelled_at": null,
+    "delivered_by": null
+   },
+   "expected": {
+    "state": {
+     "step": "ready",
+     "started_at": 1796380320000,
+     "ready_at": 1796380920000,
+     "done_at": null,
+     "done_by": null
+    },
+    "on_the_way": false
+   }
+  },
+  {
+   "name": "out for delivery: ready, on the way",
+   "order": {
+    "status": "out_for_delivery",
+    "created_at": 1796380200000,
+    "accepted_at": 1796380320000,
+    "confirmed_at": null,
+    "preparing_at": null,
+    "ready_at": null,
+    "out_for_delivery_at": 1796381100000,
+    "delivered_at": null,
+    "cancelled_at": null,
+    "delivered_by": null
+   },
+   "expected": {
+    "state": {
+     "step": "ready",
+     "started_at": 1796380320000,
+     "ready_at": 1796381100000,
+     "done_at": null,
+     "done_by": null
+    },
+    "on_the_way": true
+   }
+  },
+  {
+   "name": "delivered: handed over by whoever charged it",
+   "order": {
+    "status": "delivered",
+    "created_at": 1796380200000,
+    "accepted_at": 1796380320000,
+    "confirmed_at": null,
+    "preparing_at": null,
+    "ready_at": null,
+    "out_for_delivery_at": null,
+    "delivered_at": 1796382000000,
+    "cancelled_at": null,
+    "delivered_by": "u-teller"
+   },
+   "expected": {
+    "state": {
+     "step": "handed_over",
+     "started_at": 1796380320000,
+     "ready_at": null,
+     "done_at": 1796382000000,
+     "done_by": "u-teller"
+    },
+    "on_the_way": false
+   }
+  },
+  {
+   "name": "cancelled after acceptance: cancelled",
+   "order": {
+    "status": "cancelled",
+    "created_at": 1796380200000,
+    "accepted_at": 1796380320000,
+    "confirmed_at": null,
+    "preparing_at": null,
+    "ready_at": null,
+    "out_for_delivery_at": null,
+    "delivered_at": null,
+    "cancelled_at": 1796380560000,
+    "delivered_by": null
+   },
+   "expected": {
+    "state": {
+     "step": "cancelled",
+     "started_at": 1796380320000,
+     "ready_at": null,
+     "done_at": 1796380560000,
+     "done_by": null
+    },
+    "on_the_way": false
+   }
+  },
+  {
+   "name": "an older row with no acceptance time counts from the step time it kept",
+   "order": {
+    "status": "ready",
+    "created_at": 1796380200000,
+    "accepted_at": null,
+    "confirmed_at": null,
+    "preparing_at": null,
+    "ready_at": 1796380920000,
+    "out_for_delivery_at": null,
+    "delivered_at": null,
+    "cancelled_at": null,
+    "delivered_by": null
+   },
+   "expected": {
+    "state": {
+     "step": "ready",
+     "started_at": 1796380920000,
+     "ready_at": 1796380920000,
+     "done_at": null,
+     "done_by": null
+    },
+    "on_the_way": false
+   }
+  },
+  {
+   "name": "a row with no time at all counts from when it was placed",
+   "order": {
+    "status": "preparing",
+    "created_at": 1796380200000,
+    "accepted_at": null,
+    "confirmed_at": null,
+    "preparing_at": null,
+    "ready_at": null,
+    "out_for_delivery_at": null,
+    "delivered_at": null,
+    "cancelled_at": null,
+    "delivered_by": null
+   },
+   "expected": {
+    "state": {
+     "step": "preparing",
+     "started_at": 1796380200000,
+     "ready_at": null,
+     "done_at": null,
+     "done_by": null
+    },
+    "on_the_way": false
+   }
+  },
+  {
+   "name": "charged straight from received (a pickup): accepted and handed over at once",
+   "order": {
+    "status": "delivered",
+    "created_at": 1796380200000,
+    "accepted_at": 1796380380000,
+    "confirmed_at": null,
+    "preparing_at": null,
+    "ready_at": null,
+    "out_for_delivery_at": null,
+    "delivered_at": 1796380380000,
+    "cancelled_at": null,
+    "delivered_by": "u-teller"
+   },
+   "expected": {
+    "state": {
+     "step": "handed_over",
+     "started_at": 1796380380000,
+     "ready_at": null,
+     "done_at": 1796380380000,
+     "done_by": "u-teller"
+    },
+    "on_the_way": false
+   }
+  }
+ ]
+}

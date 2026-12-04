@@ -81,6 +81,29 @@ menu shows it by category first, then alphabetically inside each category.
 `paging_resize`, `paging_go_to`, `paging_view`, `large_export_rows`, `is_large_export`; `public`
 exports none of them. `vectors/paging_vectors.json` is hand-computed.
 
+## Unreleased — The order flow (built 2026-12-04, not tagged)
+
+**What changes:** nothing until a consumer calls it. New crate **madar-flow**: every paid
+order is tracked until the customer has it (paid, preparing, ready, handed over; owner,
+2026-12-04).
+
+- `flow`: the steps, the events (`ready`, `unready`, `hand_over`, `close_all`, `reopen`,
+  `till_close`, `cancel`) and `fold`, which gives a unit's state from EVERY event it has in
+  the order they happened, whatever order they arrived in. `tap` (one tap hands over, ready
+  or not), `may_reopen` (undo for half an hour).
+- `map`: a kitchen ticket's `ready` / `firing` as `ready` / `unready`; an online order's own
+  steps read in the flow's words (`out_for_delivery` reads as ready, "on the way").
+- `late`: the branch's threshold (default 10 minutes, 1 to 240); strictly over it is late.
+- `speed`: the speed report (handed-over units timed start to hand over; late; closed at till
+  close and still open counted apart; cancelled left out) by branch, hour, person and kind.
+- `ids`: a unit's id and the receipt's tracking token, both derived from the till's own key.
+- Vectors: `madar-flow/vectors/{flow,online,late,speed}_vectors.json`, hand-computed.
+- **madar-sync**: wire type `order_flow` (a state type, never required) and replay op
+  `order_flow_event`; `vectors/replay_current.json` gains its envelope.
+- **madar-web** (`full`): `flow_fold`, `flow_tap`, `flow_may_reopen`, `flow_from_online`,
+  `flow_late_after_minutes`, `flow_late_bounds`, `flow_waited_ms`, `flow_is_late`,
+  `flow_speed_report`, `flow_track_path`. `public` is unchanged.
+
 ## v0.19.3 (2026-12-04) — A sold dose says its standard
 
 **What changes:** nothing until a caller writes a dose's name with it. `dose::written`: the

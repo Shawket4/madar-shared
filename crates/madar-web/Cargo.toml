@@ -39,6 +39,7 @@ full = [
     "dep:madar-inventory",
     "dep:madar-till",
     "dep:madar-paging",
+    "dep:madar-flow",
 ]
 # The self-serve menu import (madar-menu with its Foodics reader), a package of
 # its own: the dashboard loads it when the import dialog opens, so neither boot
@@ -68,6 +69,7 @@ madar-inventory = { path = "../madar-inventory", features = ["tsify"], optional 
 madar-till = { path = "../madar-till", optional = true }
 # How a paged list pages: the web dashboard's pager (never a customer page).
 madar-paging = { path = "../madar-paging", optional = true }
+madar-flow = { path = "../madar-flow", features = ["tsify"], optional = true }
 # The menu import, in the `menu` package only (node/vectors.test.mjs checks
 # `public` and `full` export none of it).
 madar-menu = { path = "../madar-menu", features = ["foodics", "tsify"], optional = true }

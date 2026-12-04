@@ -53,6 +53,7 @@ pub const OPS: &[&str] = &[
     "set_ticket_customer",
     "record_waste",
     "record_staff_drink",
+    "order_flow_event",
 ];
 
 /// Permanent aliases: `(old name, the op it means)` (POS v0.5.1 / v0.6.0).
@@ -225,6 +226,15 @@ pub enum ReplayOp {
         teller_id: Uuid,
         request: Value,
     },
+    /// One tap of the order flow (madar-flow): a hand over, an undo, or a
+    /// bill's "close all". `request` names the unit (or the bill), the action,
+    /// the event's own id and when it HAPPENED; the server stores it and folds,
+    /// and never refuses it for arriving late or out of order.
+    OrderFlowEvent {
+        teller_id: Uuid,
+        branch_id: Uuid,
+        request: Value,
+    },
 }
 
 impl ReplayOp {
@@ -260,6 +270,7 @@ impl ReplayOp {
             ReplayOp::SetTicketCustomer { .. } => "set_ticket_customer",
             ReplayOp::RecordWaste { .. } => "record_waste",
             ReplayOp::RecordStaffDrink { .. } => "record_staff_drink",
+            ReplayOp::OrderFlowEvent { .. } => "order_flow_event",
         }
     }
 }

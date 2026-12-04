@@ -356,6 +356,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "madar-flow"
+version = "0.6.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "madar-time",
+ "serde",
+ "serde_json",
+ "tsify",
+ "uuid",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "madar-ids"
 version = "0.6.0"
 dependencies = [
@@ -481,6 +495,7 @@ dependencies = [
  "madar-card",
  "madar-catalog",
  "madar-dawam",
+ "madar-flow",
  "madar-ids",
  "madar-inventory",
  "madar-loyalty",

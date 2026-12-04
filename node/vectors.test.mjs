@@ -4,7 +4,7 @@
 //
 // Build first (scripts/build-wasm.sh), then: node --test node/
 // Each package runs every file its exports cover; `full` covers all
-// twenty-six files the web dashboard boots with, `public` the customer pages'
+// thirty files the web dashboard boots with, `public` the customer pages'
 // ten, `menu` the menu import's one.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -282,6 +282,22 @@ function fullFiles(pkg, w) {
     (c) => w.paging_view(c[0], 10, c[1] * 10, 0, false, c[2]).window, (c) => c[3]);
   cases(pkg, "paging_vectors", "view", paging.view,
     (c) => w.paging_view(c.query.page, c.query.size, c.query.total, c.query.shown, c.query.has_more, c.query.slots), (c) => c.view);
+  // The order flow (madar-flow).
+  cases(pkg, "flow_vectors", "flow_fold", vectors("madar-flow/vectors/flow_vectors.json").cases,
+    (c) => {
+      const f = w.flow_fold(c.started_at, c.events);
+      return { state: f.state, applied: f.history.filter((e) => e.applied).map((e) => e.event.id) };
+    },
+    (c) => ({ state: c.expected, applied: c.applied }));
+  cases(pkg, "online_vectors", "flow_from_online", vectors("madar-flow/vectors/online_vectors.json").cases,
+    (c) => w.flow_from_online(c.order), (c) => c.expected);
+  const lateCases = vectors("madar-flow/vectors/late_vectors.json").cases;
+  cases(pkg, "late_vectors", "flow_is_late", lateCases,
+    (c) => w.flow_is_late(c.state, c.now, c.setting ?? undefined), (c) => c.late);
+  cases(pkg, "late_vectors", "flow_waited_ms", lateCases,
+    (c) => w.flow_waited_ms(c.state.started_at, c.state.done_at ?? undefined, c.now), (c) => c.waited_ms);
+  cases(pkg, "speed_vectors", "flow_speed_report", vectors("madar-flow/vectors/speed_vectors.json").cases,
+    (c) => w.flow_speed_report(c.rows, c.branches), (c) => c.expected);
 
   // No vector file of their own: each answers as the crate's rule does on one case.
   test("the remaining exports answer", () => {
