@@ -4,7 +4,7 @@
 //
 // Build first (scripts/build-wasm.sh), then: node --test node/
 // Each package runs every file its exports cover; `full` covers all
-// twenty-five files the web dashboard boots with, `public` the customer pages'
+// twenty-six files the web dashboard boots with, `public` the customer pages'
 // ten, `menu` the menu import's one.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -258,6 +258,30 @@ function fullFiles(pkg, w) {
   cases(pkg, "reconcile_vectors", "till_plan_lines", vectors("madar-till/vectors/reconcile_vectors.json"),
     (c) => w.till_plan_lines(c.totals, c.closing_cash_declared, c.closing_cash_system, c.cash_note, c.inputs, false),
     (c) => c.expected.Ok ?? c.expected.Err);
+
+  // The dashboards' pager (madar-paging): sizes, the resize, "go to page",
+  // and the whole view (a window is cut from a view's own answer).
+  const paging = vectors("madar-paging/vectors/paging_vectors.json");
+  test("paging_vectors sizes", () => {
+    assert.deepStrictEqual([...w.paging_sizes()], paging.sizes);
+    assert.equal(w.paging_default_size(), paging.default_size);
+    // What a URL or storage can hold that is no whole number is the default.
+    for (const junk of [NaN, 25.5, Infinity]) assert.equal(w.paging_normalize_size(junk), paging.default_size);
+  });
+  cases(pkg, "paging_vectors", "large_export", paging.large_export,
+    (c) => w.is_large_export(c[0]), (c) => c[1]);
+  test("paging_vectors large_export_rows", () => assert.equal(w.large_export_rows(), paging.large_export_rows));
+  cases(pkg, "paging_vectors", "normalize_size", paging.normalize_size,
+    (c) => w.paging_normalize_size(c[0]), (c) => c[1]);
+  cases(pkg, "paging_vectors", "resize", paging.resize,
+    (c) => w.paging_resize(c[0], c[1], c[2]), (c) => c[3]);
+  cases(pkg, "paging_vectors", "go_to", paging.go_to,
+    (c) => w.paging_go_to(c[0], c[1]) ?? null, (c) => c[2]);
+  cases(pkg, "paging_vectors", "window", paging.window,
+    // A list of exactly `count` pages at 10 a page, asked for `page`.
+    (c) => w.paging_view(c[0], 10, c[1] * 10, 0, false, c[2]).window, (c) => c[3]);
+  cases(pkg, "paging_vectors", "view", paging.view,
+    (c) => w.paging_view(c.query.page, c.query.size, c.query.total, c.query.shown, c.query.has_more, c.query.slots), (c) => c.view);
 
   // No vector file of their own: each answers as the crate's rule does on one case.
   test("the remaining exports answer", () => {
