@@ -61,6 +61,20 @@ pub struct Sale {
     pub sold_by: Option<String>,
     /// Who was signed in on the till (`orders.teller_id`).
     pub teller: Option<String>,
+    /// A sale split across the people who served it (`orders.serve_shares`,
+    /// `madar_money::serve`): what each took of the total and of the tip.
+    /// Empty for every other sale, which is `sold_by`'s, else `teller`'s.
+    pub shares: Vec<SaleShare>,
+}
+
+/// One person's part of a split sale.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SaleShare {
+    pub person: String,
+    /// Their part of the sale's total.
+    pub total: i64,
+    /// Their part of the tip.
+    pub tip: i64,
 }
 
 impl Sale {
@@ -282,31 +296,58 @@ pub struct Figures {
 }
 
 /// One person's share of a till's sold sales: the person picked at checkout,
-/// else whoever was signed in. The lines add up to `total_payments` and
-/// `total_tips`; the drawer itself is shared and is not split.
+/// else whoever was signed in. A sale split across people counts for each of
+/// them, with their own part of its money. The lines' totals and tips add up
+/// to `total_payments` and `total_tips`; the order counts add up to more than
+/// the till's sales once a sale is split. The drawer itself is shared and is
+/// not split.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PersonLine {
     /// `None`: a sale with nobody on it (an old row).
     pub person_id: Option<String>,
+    /// The sales this person served: a split sale is one for each of its
+    /// people.
     pub order_count: i64,
-    /// The sales' tenders, the payment summary's figure.
+    /// The sales' tenders, the payment summary's figure (a split sale: this
+    /// person's part of them).
     pub total: i64,
     pub tips: i64,
 }
 
 /// The sold sales by person, largest first (ties: a named person before
 /// nobody, then by id). Empty when no sale on the till has a picked person.
+///
+/// A split sale's tenders and tip are given out by what its shares state
+/// (`madar_money::serve::over`), so the lines add up to the report even where
+/// a row's shares and its tenders disagree by a rounding.
 pub fn by_person(sales: &[Sale]) -> Vec<PersonLine> {
-    if sales.iter().all(|o| o.sold_by.is_none()) {
+    if sales
+        .iter()
+        .all(|o| o.sold_by.is_none() && o.shares.is_empty())
+    {
         return Vec::new();
     }
     let mut people: BTreeMap<Option<&str>, (i64, i64, i64)> = BTreeMap::new();
     for o in sales.iter().filter(|o| o.sold()) {
-        let who = o.sold_by.as_deref().or(o.teller.as_deref());
-        let e = people.entry(who).or_insert((0, 0, 0));
-        e.0 += 1;
-        e.1 += o.legs.iter().map(|l| l.amount).sum::<i64>();
-        e.2 += o.tip;
+        let tendered: i64 = o.legs.iter().map(|l| l.amount).sum();
+        if o.shares.is_empty() {
+            let who = o.sold_by.as_deref().or(o.teller.as_deref());
+            let e = people.entry(who).or_insert((0, 0, 0));
+            e.0 += 1;
+            e.1 += tendered;
+            e.2 += o.tip;
+            continue;
+        }
+        let totals: Vec<i64> = o.shares.iter().map(|s| s.total).collect();
+        let tips: Vec<i64> = o.shares.iter().map(|s| s.tip).collect();
+        let totals = madar_money::serve::over(tendered, &totals);
+        let tips = madar_money::serve::over(o.tip, &tips);
+        for ((s, total), tip) in o.shares.iter().zip(totals).zip(tips) {
+            let e = people.entry(Some(s.person.as_str())).or_insert((0, 0, 0));
+            e.0 += 1;
+            e.1 += total;
+            e.2 += tip;
+        }
     }
     let mut lines: Vec<PersonLine> = people
         .into_iter()
@@ -695,6 +736,106 @@ mod tests {
             f.by_person.iter().map(|p| p.tips).sum::<i64>(),
             f.total_tips
         );
+    }
+
+    fn split(mut o: Sale, shares: &[(&str, i64, i64)]) -> Sale {
+        o.shares = shares
+            .iter()
+            .map(|(person, total, tip)| SaleShare {
+                person: (*person).to_string(),
+                total: *total,
+                tip: *tip,
+            })
+            .collect();
+        o
+    }
+
+    #[test]
+    fn a_split_sale_credits_each_person_their_own_part() {
+        let sales = [
+            // 9120 with a 500 tip: Ahmed's items 6840, Sara's 2280.
+            split(
+                sale("a", "completed", 9120, 500, Some("ahmed"), Some("t")),
+                &[("ahmed", 6840, 300), ("sara", 2280, 200)],
+            ),
+            sale("b", "completed", 1000, 0, Some("sara"), Some("t")),
+            sale("c", "completed", 400, 0, None, Some("t")),
+        ];
+        let f = fold(0, None, &sales, &[], &[], &[]);
+        assert_eq!(
+            f.by_person,
+            vec![
+                PersonLine {
+                    person_id: Some("ahmed".into()),
+                    order_count: 1,
+                    total: 6840,
+                    tips: 300,
+                },
+                PersonLine {
+                    person_id: Some("sara".into()),
+                    order_count: 2,
+                    total: 3280,
+                    tips: 200,
+                },
+                PersonLine {
+                    person_id: Some("t".into()),
+                    order_count: 1,
+                    total: 400,
+                    tips: 0,
+                },
+            ],
+            "the split sale is one order for each of its two people"
+        );
+        assert_eq!(
+            f.by_person.iter().map(|p| p.total).sum::<i64>(),
+            f.total_payments,
+            "the money still adds up"
+        );
+        assert_eq!(
+            f.by_person.iter().map(|p| p.tips).sum::<i64>(),
+            f.total_tips
+        );
+        assert_eq!(
+            f.by_person.iter().map(|p| p.order_count).sum::<i64>(),
+            4,
+            "three sales, four person-orders"
+        );
+    }
+
+    #[test]
+    fn a_split_sale_voided_or_refunded_credits_nobody() {
+        let sales = [
+            split(
+                sale("a", "voided", 9000, 0, Some("ahmed"), Some("t")),
+                &[("ahmed", 6000, 0), ("sara", 3000, 0)],
+            ),
+            split(
+                sale("b", "refunded", 3000, 0, Some("ahmed"), Some("t")),
+                &[("ahmed", 2000, 0), ("sara", 1000, 0)],
+            ),
+            sale("c", "completed", 500, 0, Some("sara"), Some("t")),
+        ];
+        assert_eq!(
+            by_person(&sales)
+                .iter()
+                .map(|p| (p.person_id.as_deref(), p.order_count, p.total))
+                .collect::<Vec<_>>(),
+            vec![(Some("sara"), 1, 500)]
+        );
+    }
+
+    #[test]
+    fn shares_that_disagree_with_the_tenders_still_add_up_to_them() {
+        // The row's shares say 1000 + 500, the drawer took 1501 and a 7 tip
+        // the shares never mention: the tenders and the tip are given out by
+        // what the shares state.
+        let sales = [split(
+            sale("a", "completed", 1501, 7, Some("ahmed"), Some("t")),
+            &[("ahmed", 1000, 0), ("sara", 500, 0)],
+        )];
+        let f = fold(0, None, &sales, &[], &[], &[]);
+        assert_eq!(f.by_person.iter().map(|p| p.total).sum::<i64>(), 1501);
+        assert_eq!(f.by_person.iter().map(|p| p.tips).sum::<i64>(), 7);
     }
 
     #[test]

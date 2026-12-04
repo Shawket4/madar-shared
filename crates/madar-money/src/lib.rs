@@ -23,6 +23,10 @@
 //! - [`alloc`] (v0.5): the one allocator — an amount over weights, the
 //!   shares summing to it exactly (a combo's price over its parts, a deal's
 //!   discount over a chunk's units).
+//! - [`serve`] (v0.20): who's serving, split across the items of a sale — a
+//!   person's units and their value, each order figure and the tip given out
+//!   over the people exactly, the lead person, the strict check and the
+//!   lenient repair.
 //! - [`vectors`]: the vector files, for consumer tests that pin their own
 //!   code (SQL, bill assembly) to the same bytes.
 //!
@@ -35,6 +39,7 @@ pub mod discount;
 pub mod line;
 pub mod loyalty;
 pub mod metrics;
+pub mod serve;
 pub mod staff_comp;
 pub mod staff_pool;
 pub mod tax;
