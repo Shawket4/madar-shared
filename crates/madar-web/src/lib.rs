@@ -544,6 +544,121 @@ mod full {
         ) as f64)
     }
 
+    // ── paged lists (madar-paging) ───────────────────────────────────────
+
+    /// A JS number as a whole one, leniently: a page or a size read from a
+    /// URL or from storage may be anything, and the rule answers for all of
+    /// it (NaN and fractions are 0, which no size is and page 1 replaces).
+    fn loose(x: f64) -> i64 {
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "x is whole and within 2^53, checked first: the cast is exact"
+        )]
+        if x.fract() == 0.0 && x.abs() <= 9_007_199_254_740_991.0 {
+            x as i64
+        } else {
+            0
+        }
+    }
+
+    /// The rows-per-page choices, the same on every list.
+    #[wasm_bindgen]
+    pub fn paging_sizes() -> Vec<u32> {
+        madar_paging::SIZES.to_vec()
+    }
+
+    /// Rows per page where nobody chose: 25.
+    #[wasm_bindgen]
+    pub fn paging_default_size() -> u32 {
+        madar_paging::DEFAULT_SIZE
+    }
+
+    /// A stored or requested size as an allowed one (anything else is the
+    /// default).
+    #[wasm_bindgen]
+    pub fn paging_normalize_size(requested: f64) -> u32 {
+        madar_paging::normalize_size(loose(requested))
+    }
+
+    /// The page that keeps the first visible row on screen when the size
+    /// changes.
+    #[wasm_bindgen]
+    pub fn paging_resize(page: f64, old_size: f64, new_size: f64) -> u32 {
+        madar_paging::page_after_resize(loose(page), loose(old_size), loose(new_size))
+    }
+
+    /// What was typed into "Go to page", clamped into `1..=last_page`;
+    /// `undefined` when it is not a whole number (rejected).
+    #[wasm_bindgen]
+    pub fn paging_go_to(typed: &str, last_page: u32) -> Option<u32> {
+        madar_paging::go_to(typed, last_page)
+    }
+
+    /// Everything a pager draws (madar-paging `View`). `window` holds page
+    /// numbers, and `0` for a gap.
+    #[derive(Serialize, Tsify)]
+    #[tsify(missing_as_null)]
+    pub struct PagingView {
+        pub page: u32,
+        pub size: u32,
+        pub page_count: Option<u32>,
+        pub last_page: u32,
+        pub from: u64,
+        pub to: u64,
+        pub total: Option<u64>,
+        pub has_prev: bool,
+        pub has_next: bool,
+        pub window: Vec<u32>,
+    }
+
+    /// The pager for a list. `total` is the row count of the whole filtered
+    /// list, or `null`/`undefined` when the list cannot know it; then `shown`
+    /// (rows on this page) and `has_more` (rows exist past it) stand in.
+    #[wasm_bindgen(unchecked_return_type = "PagingView")]
+    pub fn paging_view(
+        page: f64,
+        size: f64,
+        total: Option<f64>,
+        shown: u32,
+        has_more: bool,
+        slots: u32,
+    ) -> Result<JsValue, JsError> {
+        let v = madar_paging::view(&madar_paging::Query {
+            page: loose(page),
+            size: loose(size),
+            total: total.map(|t| u64::try_from(loose(t)).unwrap_or(0)),
+            shown,
+            has_more,
+            slots,
+        });
+        out(&PagingView {
+            page: v.page,
+            size: v.size,
+            page_count: v.page_count,
+            last_page: v.last_page,
+            from: v.from,
+            to: v.to,
+            total: v.total,
+            has_prev: v.has_prev,
+            has_next: v.has_next,
+            window: v.window.into_iter().map(u32::from).collect(),
+        })
+    }
+
+    /// The row count from which an export is large (the dashboards ask
+    /// before starting it).
+    #[wasm_bindgen]
+    pub fn large_export_rows() -> u32 {
+        u32::try_from(madar_paging::LARGE_EXPORT_ROWS).unwrap_or(u32::MAX)
+    }
+
+    /// Whether an export of `rows` rows is large: confirmed first, never
+    /// refused. A count that is no whole number is not.
+    #[wasm_bindgen]
+    pub fn is_large_export(rows: f64) -> bool {
+        madar_paging::is_large_export(u64::try_from(loose(rows)).unwrap_or(0))
+    }
+
     // ── units (madar-units) ──────────────────────────────────────────────
 
     /// A unit's `[family, factor to the family's canonical unit]`, or `null`.

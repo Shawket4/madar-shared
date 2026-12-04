@@ -416,6 +416,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "madar-paging"
+version = "0.6.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "madar-plan"
 version = "0.6.0"
 dependencies = [
@@ -478,6 +486,7 @@ dependencies = [
  "madar-loyalty",
  "madar-menu",
  "madar-money",
+ "madar-paging",
  "madar-plan",
  "madar-till",
  "madar-time",

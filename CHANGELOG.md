@@ -3,6 +3,32 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## Unreleased — One pagination rule for both dashboards
+
+**What changes:** nothing for the backend or the POS; neither reads it. A new crate,
+`madar-paging`, holds how a paged list pages (owner, 2026-12-04), for the web dashboard
+(through `madar-web`'s `full` package) and the Flutter dashboard (through its bridge):
+
+- rows per page are 10, 25, 50, 100 or 200, default 25; a size that is not one of the five is
+  the default (`normalize_size`);
+- pages are 1-based; an empty list is one empty page; a page out of range is clamped
+  (`page_count`, `clamp_page`);
+- changing the size keeps the first visible row on screen (`page_after_resize`);
+- the numbered window with gaps for a page, a page count and the cells available (`window`):
+  never fewer than 5 cells, and a gap always stands for two pages or more;
+- the pager as one answer (`view`): the range label's numbers, the two arrows, the window; an
+  empty list is 0–0 of 0; a list with no total pages by what is known (the pages so far, the
+  next when more rows exist) and has no "of";
+- "go to page" (`go_to`): a whole number is clamped into range (0 is page 1, past the end is
+  the last page), anything else is rejected; ASCII, Arabic-Indic and Eastern Arabic-Indic
+  digits read;
+- an export of `LARGE_EXPORT_ROWS` (10,000) rows or more is large (`is_large_export`): the
+  dashboards confirm before starting it and never refuse.
+
+`madar-web` `full` exports `paging_sizes`, `paging_default_size`, `paging_normalize_size`,
+`paging_resize`, `paging_go_to`, `paging_view`, `large_export_rows`, `is_large_export`; `public`
+exports none of them. `vectors/paging_vectors.json` is hand-computed.
+
 ## v0.19.3 (2026-12-04) — A sold dose says its standard
 
 **What changes:** nothing until a caller writes a dose's name with it. `dose::written`: the
