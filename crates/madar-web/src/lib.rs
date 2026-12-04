@@ -1166,6 +1166,61 @@ mod full {
             category_id.as_deref(),
         ))
     }
+
+    // ── combined categories (madar-catalog `combined`), dashboard only ──
+    // A POS-only selling shortcut: the customer pages never read one, so the
+    // `public` package exports none of this.
+
+    /// The combined categories a manager lists, in order: with no `branch`
+    /// the organisation's own; with one, the organisation's (each flagged
+    /// `hidden` when that branch hides it) and then the branch's own.
+    /// `index` is the position in `all`: read them back with
+    /// `listed.map((l) => all[l.index])`.
+    #[wasm_bindgen(unchecked_return_type = "CombinedListed[]")]
+    pub fn combined_listed(
+        all: Vec<Ts<madar_catalog::combined::Combined>>,
+        branch: Option<String>,
+        locale: &str,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::combined::listed(
+            &each(all)?,
+            branch.as_deref(),
+            locale,
+        ))
+    }
+
+    /// What the tills of `branch` (none: a branch with no setup of its own)
+    /// show for these combined categories, in order: each with its name for
+    /// a reader in `locale`, its member categories as headed sections (the
+    /// manager's order; a member that is off, deleted or has nothing to sell
+    /// is left out) and its picture. One with nothing to sell is not shown.
+    /// Pass the API's categories and items as they are.
+    #[wasm_bindgen(unchecked_return_type = "CombinedShown[]")]
+    pub fn combined_shown(
+        all: Vec<Ts<madar_catalog::combined::Combined>>,
+        branch: Option<String>,
+        categories: Vec<Ts<madar_catalog::combined::MenuCategory>>,
+        items: Vec<Ts<madar_catalog::combined::MenuItem>>,
+        locale: &str,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::combined::shown(
+            &each(all)?,
+            branch.as_deref(),
+            &each(categories)?,
+            &each(items)?,
+            locale,
+        ))
+    }
+
+    /// The till's category row: the shown combined categories first, then
+    /// every real category in the order given.
+    #[wasm_bindgen(unchecked_return_type = "CategoryRowEntry[]")]
+    pub fn category_row(
+        shown: Vec<Ts<madar_catalog::combined::Shown>>,
+        category_ids: Vec<String>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::combined::row(&each(shown)?, &category_ids))
+    }
 }
 
 #[cfg(feature = "menu")]
