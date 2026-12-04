@@ -41,7 +41,7 @@ pub const FOLLOW: &str = include_str!("../vectors/follow_vectors.json");
 pub const COMBO_MENU: &str = include_str!("../vectors/combo_menu_vectors.json");
 
 /// `menu_order_vectors.json` (hand-computed): [`crate::order`] — the name
-/// resolution and the categories' order.
+/// resolution, the categories' order and the items' order.
 pub const MENU_ORDER: &str = include_str!("../vectors/menu_order_vectors.json");
 
 /// `category_image_vectors.json` (hand-written): [`crate::category_image`] —

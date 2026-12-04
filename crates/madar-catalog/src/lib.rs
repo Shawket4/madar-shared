@@ -37,6 +37,9 @@
 //! - [`order`] (v0.7.2): the order a menu's categories are shown in — the
 //!   POS's rule (`display_order`, then the name the reader sees, then `id`),
 //!   which the public menu and the customer pages follow too.
+//!   Since v0.20, the order its items are shown in too: by category under
+//!   that rule, then the name the reader sees, then `id`
+//!   ([`order::item_order`]).
 //!
 //! - [`category_image`] (v0.17): a menu category's picture — the built-in
 //!   catalogue of category kinds and their art, the match of a category's

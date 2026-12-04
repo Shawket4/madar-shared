@@ -249,6 +249,27 @@ mod public {
         ))
     }
 
+    /// The positions of `items` in the order a reader in `locale` sees the
+    /// menu: by category (`category_order`'s order of `categories`), then
+    /// the name they read, by code point, then `id`. An item with no
+    /// category, or whose category is not in `categories` or is switched off
+    /// there (`is_active: false`), comes after the rest. Pass the API's items
+    /// and categories as they are (other fields are ignored; leave deleted
+    /// categories out) and read the items back with
+    /// `order.map((i) => items[i])`.
+    #[wasm_bindgen(unchecked_return_type = "number[]")]
+    pub fn item_order(
+        items: Vec<Ts<madar_catalog::order::Item>>,
+        categories: Vec<Ts<madar_catalog::order::Category>>,
+        locale: &str,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::order::item_order(
+            &each(items)?,
+            &each(categories)?,
+            locale,
+        ))
+    }
+
     // ── the loyalty card (madar-loyalty `card`) ──
 
     /// A member's card for a balance against the next reward's cost.

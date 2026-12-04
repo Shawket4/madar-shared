@@ -3,6 +3,29 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## Unreleased (next tag: v0.20.0) — The menu's items: by category, then A to Z
+
+**What changes:** nothing until a caller adopts it; every existing function returns what it
+did and every existing vector is unchanged. Owner, 2026-12-04: every screen that lists the
+menu shows it by category first, then alphabetically inside each category.
+
+- `madar_catalog::order` (new): the items' rule, next to the categories' rule.
+  - An item is ordered by the place of its category (the category rule: `display_order`,
+    the name the reader sees by code point, `id`), then its own name as the reader sees it
+    (resolved for their locale), by code point, then its `id`.
+  - An item whose category holds no place — it has none, its category is not among the
+    reader's categories (deleted), or is switched off (`is_active: false`) — comes after
+    every item that has one; those are ordered among themselves by name, then `id`.
+  - `ItemKey`, `cmp_item`, `Places`, `ItemRow` and `sort_items` for a reader that holds localized
+    views (the POS core); `Item` and `item_order(items, categories, locale)` for one that
+    holds the API's rows (the server, the browser).
+- `order::Category.is_active` (new, optional; missing or `null` is on). `category_order`
+  does not read it. **A caller that builds `order::Category` field by field adds it**
+  (MadarRust's public menu does).
+- madar-web `public` and `full`: `item_order(items, categories, locale)`, and the
+  `OrderItem` type; `OrderCategory` gains `is_active?`.
+- `vectors/menu_order_vectors.json`: a new `items` list, 22 hand-computed cases.
+
 ## v0.19.3 (2026-12-04) — A sold dose says its standard
 
 **What changes:** nothing until a caller writes a dose's name with it. `dose::written`: the
