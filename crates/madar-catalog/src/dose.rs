@@ -80,6 +80,44 @@ pub fn format(decimals: u8, ticks: i64) -> String {
     )
 }
 
+/// How a sold dose is written after its option's name, in `lang`: the amount
+/// with its unit, and what the size's standard is, so nobody reads the amount
+/// as something added on top of the drink (owner, 2026-12-04):
+///
+/// - at the standard for the size: `7.0 g (standard)`;
+/// - dialled away from it: `9.5 g (standard 7.0 g)`;
+/// - none: `0.0 g`.
+///
+/// The server writes it into the sale's add-on line and the till onto the
+/// cart line, the chit and a receipt printed offline: one copy, so they read
+/// alike. `lang` is a language tag; Arabic has its own word, every other
+/// language reads the English.
+pub fn written(rule: &AmountView, size: Option<&str>, ticks: i64, lang: &str) -> String {
+    let unit = rule
+        .unit
+        .as_deref()
+        .map(str::trim)
+        .filter(|u| !u.is_empty());
+    let amount = |t: i64| match unit {
+        Some(u) => format!("{} {u}", format(rule.decimals, t)),
+        None => format(rule.decimals, t),
+    };
+    if ticks == 0 {
+        return amount(0);
+    }
+    let word = if lang.to_ascii_lowercase().starts_with("ar") {
+        "المعتاد"
+    } else {
+        "standard"
+    };
+    let standard = default_for(rule, size);
+    if ticks == standard {
+        format!("{} ({word})", amount(ticks))
+    } else {
+        format!("{} ({word} {})", amount(ticks), amount(standard))
+    }
+}
+
 /// What a dose costs: the option's price is for ONE whole unit, so this is
 /// `price × amount`, rounded half up to a whole minor unit. A free dose is
 /// free at any amount.
@@ -344,6 +382,31 @@ mod tests {
         assert!(outside(&item, &silent).is_empty());
         assert_eq!(sold(&dialled(9_000_000, true)), MOST_TICKS);
         assert_eq!(sold(&dialled(-3, true)), 0);
+    }
+
+    #[test]
+    fn a_sold_dose_says_the_standard_beside_it() {
+        // 0 to 20 g, 16 unless the size says otherwise (Small 14).
+        let r = rule();
+        assert_eq!(written(&r, Some("Small"), 14, "en"), "14 g (standard)");
+        assert_eq!(written(&r, Some("Small"), 18, "en"), "18 g (standard 14 g)");
+        assert_eq!(written(&r, Some("Large"), 18, "en"), "18 g (standard 16 g)");
+        assert_eq!(written(&r, None, 16, "en-GB"), "16 g (standard)");
+        assert_eq!(written(&r, Some("Small"), 18, "ar"), "18 g (المعتاد 14 g)");
+        assert_eq!(written(&r, Some("Small"), 14, "ar-EG"), "14 g (المعتاد)");
+        assert_eq!(
+            written(&r, Some("Small"), 0, "en"),
+            "0 g",
+            "none is just none"
+        );
+        let tenths = AmountView {
+            decimals: 1,
+            unit: None,
+            default: 70,
+            max: 300,
+            ..rule()
+        };
+        assert_eq!(written(&tenths, None, 95, "en"), "9.5 (standard 7.0)");
     }
 
     #[test]

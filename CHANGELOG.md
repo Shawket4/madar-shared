@@ -3,6 +3,12 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.19.3 (2026-12-04) — A sold dose says its standard
+
+**What changes:** nothing until a caller writes a dose's name with it. `dose::written`: the
+words after a dose option's name, "9.5 g (standard 7.0 g)" or "7.0 g (standard)", in English
+or Arabic, so the amount is not read as something added on top (owner, 2026-12-04).
+
 ## v0.19.2 (2026-12-04) — A sale already made keeps its dose
 
 **What changes:** nothing unless a caller sets `Selection.as_dialled`. Owner, 2026-12-04: when
