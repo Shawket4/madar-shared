@@ -58,9 +58,13 @@ pub const MIN_SLOTS: u32 = 5;
 
 /// The row count from which an export is large: the dashboards confirm before
 /// starting it and suggest narrowing the filters; the person may always go
-/// ahead. A choice (owner's default, 2026-12-04), not a measurement of any
-/// one machine.
-pub const LARGE_EXPORT_ROWS: u64 = 10_000;
+/// ahead. Chosen from a measurement (2026-12-04, the web dashboard against a
+/// local backend, no network): the slowest lists to export (orders; tills,
+/// read 200 rows a request) take about 0.6 to 1 second per 1,000 rows, so
+/// 5,000 rows is where an export starts to take more than a few seconds
+/// (10,000 took 6 to 10 seconds). A choice the owner may change: this one
+/// number, and the vectors that pin it.
+pub const LARGE_EXPORT_ROWS: u64 = 5_000;
 
 /// Whether an export of `rows` rows is large ([`LARGE_EXPORT_ROWS`] or more).
 #[must_use]

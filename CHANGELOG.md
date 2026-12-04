@@ -22,7 +22,7 @@ says so here; everything else is a move.
 - "go to page" (`go_to`): a whole number is clamped into range (0 is page 1, past the end is
   the last page), anything else is rejected; ASCII, Arabic-Indic and Eastern Arabic-Indic
   digits read;
-- an export of `LARGE_EXPORT_ROWS` (10,000) rows or more is large (`is_large_export`): the
+- an export of `LARGE_EXPORT_ROWS` (5,000) rows or more is large (`is_large_export`): the
   dashboards confirm before starting it and never refuse.
 
 `madar-web` `full` exports `paging_sizes`, `paging_default_size`, `paging_normalize_size`,
