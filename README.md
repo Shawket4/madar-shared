@@ -17,6 +17,7 @@ copy, its vectors are its own tests, and both consumers pin the same tag.
 | `madar-authz` | The permission decision library: the capability registry (generated from `authz/spec/capabilities.toml`), `resolve`, `decide`, the anti-escalation guard, the signed-snapshot binding; the void facts (`acts::void_facts`: own = the order's teller, age in whole minutes) and the offline PIN verify (`pin`, argon2id, with one shared PHC test string). |
 | `madar-money` | Money: the tax engine and the sale-channel rule, the refund tax/service split, the staff pool decision, the staff-comp rule, the loyalty reward cover, POS-metrics `average_ticket`; a line's total, and the storefront cart's lines and subtotal (`line`, `cart_vectors.json`); bill assembly — staff comp, reward, discount, tax — over the lines or a subtotal a till stated (`price_bill`, `price_bill_on`, `price_subtotal`), a stored discount rule (`rule_of`), a table bill's preview, the tender / change / split rules (`bill`); the discount act a sale asks for, its basis points and figures (`discount`); a waste's value and which waste inputs may be recorded (`waste`); recipe cost — a line's cost, a recipe's total (complete or partial), the margin and the food-cost band (`cost`, pinned by `cost_vectors.json`); the one proportional allocator, whose shares sum to the amount exactly (`alloc::split`: a combo's price over its parts, a deal's discount over a chunk's units). |
 | `madar-till` | A till's drawer and Z report as a fold over rows (`report`), the drawer carryover picker (`carryover`), close reconciliation — `plan_lines`, `rollup_status`, the codes (`reconcile`). Both sides run the fold over rows they load (the backend since v0.4.0), pinned by the till vectors. |
+| `madar-flow` | The order flow (paid, preparing, ready, handed over): the fold over a unit's events (`flow`), what a kitchen ticket and an online order's steps mean in its words (`map`), the late rule (`late`), the speed report's figures (`speed`) and the ids a till derives offline (`ids`). Pinned by the flow, online, late and speed vectors. |
 | `madar-units` | Inventory units (`g`, `kg`, `ml`, `l`, `pcs`), their families and conversion, with the density bridge; a recipe line's stored quantity (yield and density, `recipe_base_qty`) and the usable amount it stands for (`usable_qty`), pinned by `recipe_qty_vectors.json`; the recipe editors' size scaling (`scale_qty`), pinned by `scale_vectors.json`. |
 | `madar-ids` | The canonical phone (also pinned for the backend's SQL `phone_canonical`), order-ref formats and reading a device code back out of one, the member card token. |
 | `madar-time` | Time-zone and business-day rules: the default zone and IANA-only zone parsing, an instant on a zone's wall clock (offset, RFC 3339, minutes of day), wall time to instant (DST gap and repeat rules), week start, business date, the `YYMMDD` stamp, local day bounds, and `testing` helpers so no test writes a fixed offset. |
@@ -234,7 +235,10 @@ the dashboards' copies of the same rules: `madar-money/vectors/cost_vectors.json
 `madar-money/vectors/cart_vectors.json` (`madar_money::vectors::CART`),
 `madar-catalog/vectors/combo_menu_vectors.json` (`madar_catalog::vectors::COMBO_MENU`),
 `madar-catalog/vectors/menu_order_vectors.json` (`madar_catalog::vectors::MENU_ORDER`),
-`madar-loyalty/vectors/loyalty_card_vectors.json` (`madar_loyalty::vectors::CARD`).
+`madar-loyalty/vectors/loyalty_card_vectors.json` (`madar_loyalty::vectors::CARD`). And for the order
+flow, run by the backend, the POS core and both dashboards alike:
+`madar-flow/vectors/{flow,online,late,speed}_vectors.json`
+(`madar_flow::vectors::{FLOW, ONLINE, LATE, SPEED}`).
 
 `madar-ids/vectors/phone_vectors.json` is hand-authored; the dashboard keeps an
 identical copy (`src/lib/phone_vectors.json`) for its TypeScript rule, pinned

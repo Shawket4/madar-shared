@@ -1,0 +1,429 @@
+{
+ "about": "madar-flow speed::report. Hand-computed (the arithmetic is in the generator's comments in the commit that added this file): times are whole seconds from start to hand over; avg is rounded down; median and p90 are nearest-rank; late is over the BRANCH's threshold (A: default 10 min, B: 5 min); the hour is the branch's own clock at the start (T0 = 2026-12-04T10:30:00Z = 12:30 Cairo = 13:30 Riyadh); cancelled rows are left out; by_person counts handed-over units only, most first, then by id, nobody-recorded last.",
+ "cases": [
+  {
+   "name": "two branches, two zones, every kind and every step",
+   "rows": [
+    {
+     "branch_id": "branch-a",
+     "kind": "counter",
+     "step": "handed_over",
+     "started_at": 1796380200000,
+     "ready_at": null,
+     "done_at": 1796380320000,
+     "done_by": "u-amr"
+    },
+    {
+     "branch_id": "branch-a",
+     "kind": "counter",
+     "step": "handed_over",
+     "started_at": 1796380500000,
+     "ready_at": null,
+     "done_at": 1796380740000,
+     "done_by": "u-amr"
+    },
+    {
+     "branch_id": "branch-a",
+     "kind": "counter",
+     "step": "handed_over",
+     "started_at": 1796380800000,
+     "ready_at": 1796381160000,
+     "done_at": 1796381520000,
+     "done_by": "u-sara"
+    },
+    {
+     "branch_id": "branch-a",
+     "kind": "round",
+     "step": "handed_over",
+     "started_at": 1796382600000,
+     "ready_at": 1796383080000,
+     "done_at": 1796383140000,
+     "done_by": "u-sara"
+    },
+    {
+     "branch_id": "branch-a",
+     "kind": "counter",
+     "step": "closed_at_till_close",
+     "started_at": 1796382900000,
+     "ready_at": null,
+     "done_at": 1796416200000,
+     "done_by": null
+    },
+    {
+     "branch_id": "branch-a",
+     "kind": "counter",
+     "step": "cancelled",
+     "started_at": 1796382960000,
+     "ready_at": null,
+     "done_at": 1796383020000,
+     "done_by": "u-amr"
+    },
+    {
+     "branch_id": "branch-a",
+     "kind": "counter",
+     "step": "preparing",
+     "started_at": 1796383200000,
+     "ready_at": null,
+     "done_at": null,
+     "done_by": null
+    },
+    {
+     "branch_id": "branch-b",
+     "kind": "online",
+     "step": "handed_over",
+     "started_at": 1796380200000,
+     "ready_at": null,
+     "done_at": 1796380560000,
+     "done_by": "u-omar"
+    },
+    {
+     "branch_id": "branch-b",
+     "kind": "counter",
+     "step": "handed_over",
+     "started_at": 1796382300000,
+     "ready_at": null,
+     "done_at": 1796382390000,
+     "done_by": null
+    }
+   ],
+   "branches": [
+    {
+     "branch_id": "branch-a",
+     "late_after_minutes": null,
+     "zone": "Africa/Cairo"
+    },
+    {
+     "branch_id": "branch-b",
+     "late_after_minutes": 5,
+     "zone": "Asia/Riyadh"
+    }
+   ],
+   "expected": {
+    "total": {
+     "handed_over": 6,
+     "avg_seconds": 345,
+     "median_seconds": 240,
+     "p90_seconds": 720,
+     "avg_ready_seconds": 420,
+     "late": 2,
+     "closed_at_till_close": 1,
+     "open": 1
+    },
+    "by_branch": [
+     {
+      "key": "branch-a",
+      "figures": {
+       "handed_over": 4,
+       "avg_seconds": 405,
+       "median_seconds": 240,
+       "p90_seconds": 720,
+       "avg_ready_seconds": 420,
+       "late": 1,
+       "closed_at_till_close": 1,
+       "open": 1
+      }
+     },
+     {
+      "key": "branch-b",
+      "figures": {
+       "handed_over": 2,
+       "avg_seconds": 225,
+       "median_seconds": 90,
+       "p90_seconds": 360,
+       "avg_ready_seconds": null,
+       "late": 1,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     }
+    ],
+    "by_hour": [
+     {
+      "hour": 12,
+      "figures": {
+       "handed_over": 3,
+       "avg_seconds": 360,
+       "median_seconds": 240,
+       "p90_seconds": 720,
+       "avg_ready_seconds": 360,
+       "late": 1,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     },
+     {
+      "hour": 13,
+      "figures": {
+       "handed_over": 2,
+       "avg_seconds": 450,
+       "median_seconds": 360,
+       "p90_seconds": 540,
+       "avg_ready_seconds": 480,
+       "late": 1,
+       "closed_at_till_close": 1,
+       "open": 1
+      }
+     },
+     {
+      "hour": 14,
+      "figures": {
+       "handed_over": 1,
+       "avg_seconds": 90,
+       "median_seconds": 90,
+       "p90_seconds": 90,
+       "avg_ready_seconds": null,
+       "late": 0,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     }
+    ],
+    "by_person": [
+     {
+      "key": "u-amr",
+      "figures": {
+       "handed_over": 2,
+       "avg_seconds": 180,
+       "median_seconds": 120,
+       "p90_seconds": 240,
+       "avg_ready_seconds": null,
+       "late": 0,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     },
+     {
+      "key": "u-sara",
+      "figures": {
+       "handed_over": 2,
+       "avg_seconds": 630,
+       "median_seconds": 540,
+       "p90_seconds": 720,
+       "avg_ready_seconds": 420,
+       "late": 1,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     },
+     {
+      "key": "u-omar",
+      "figures": {
+       "handed_over": 1,
+       "avg_seconds": 360,
+       "median_seconds": 360,
+       "p90_seconds": 360,
+       "avg_ready_seconds": null,
+       "late": 1,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     },
+     {
+      "key": null,
+      "figures": {
+       "handed_over": 1,
+       "avg_seconds": 90,
+       "median_seconds": 90,
+       "p90_seconds": 90,
+       "avg_ready_seconds": null,
+       "late": 0,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     }
+    ],
+    "by_kind": [
+     {
+      "kind": "counter",
+      "figures": {
+       "handed_over": 4,
+       "avg_seconds": 292,
+       "median_seconds": 120,
+       "p90_seconds": 720,
+       "avg_ready_seconds": 360,
+       "late": 1,
+       "closed_at_till_close": 1,
+       "open": 1
+      }
+     },
+     {
+      "kind": "round",
+      "figures": {
+       "handed_over": 1,
+       "avg_seconds": 540,
+       "median_seconds": 540,
+       "p90_seconds": 540,
+       "avg_ready_seconds": 480,
+       "late": 0,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     },
+     {
+      "kind": "online",
+      "figures": {
+       "handed_over": 1,
+       "avg_seconds": 360,
+       "median_seconds": 360,
+       "p90_seconds": 360,
+       "avg_ready_seconds": null,
+       "late": 1,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "nothing at all",
+   "rows": [],
+   "branches": [],
+   "expected": {
+    "total": {
+     "handed_over": 0,
+     "avg_seconds": null,
+     "median_seconds": null,
+     "p90_seconds": null,
+     "avg_ready_seconds": null,
+     "late": 0,
+     "closed_at_till_close": 0,
+     "open": 0
+    },
+    "by_branch": [],
+    "by_hour": [],
+    "by_person": [],
+    "by_kind": []
+   }
+  },
+  {
+   "name": "only cancelled units: an empty report",
+   "rows": [
+    {
+     "branch_id": "branch-a",
+     "kind": "counter",
+     "step": "cancelled",
+     "started_at": 1796380200000,
+     "ready_at": null,
+     "done_at": 1796380260000,
+     "done_by": "u"
+    }
+   ],
+   "branches": [
+    {
+     "branch_id": "branch-a",
+     "late_after_minutes": null,
+     "zone": "Africa/Cairo"
+    },
+    {
+     "branch_id": "branch-b",
+     "late_after_minutes": 5,
+     "zone": "Asia/Riyadh"
+    }
+   ],
+   "expected": {
+    "total": {
+     "handed_over": 0,
+     "avg_seconds": null,
+     "median_seconds": null,
+     "p90_seconds": null,
+     "avg_ready_seconds": null,
+     "late": 0,
+     "closed_at_till_close": 0,
+     "open": 0
+    },
+    "by_branch": [],
+    "by_hour": [],
+    "by_person": [],
+    "by_kind": []
+   }
+  },
+  {
+   "name": "a branch not listed uses the default threshold and zone",
+   "rows": [
+    {
+     "branch_id": "branch-x",
+     "kind": "counter",
+     "step": "handed_over",
+     "started_at": 1796380200000,
+     "ready_at": null,
+     "done_at": 1796380860000,
+     "done_by": "u"
+    }
+   ],
+   "branches": [],
+   "expected": {
+    "total": {
+     "handed_over": 1,
+     "avg_seconds": 660,
+     "median_seconds": 660,
+     "p90_seconds": 660,
+     "avg_ready_seconds": null,
+     "late": 1,
+     "closed_at_till_close": 0,
+     "open": 0
+    },
+    "by_branch": [
+     {
+      "key": "branch-x",
+      "figures": {
+       "handed_over": 1,
+       "avg_seconds": 660,
+       "median_seconds": 660,
+       "p90_seconds": 660,
+       "avg_ready_seconds": null,
+       "late": 1,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     }
+    ],
+    "by_hour": [
+     {
+      "hour": 12,
+      "figures": {
+       "handed_over": 1,
+       "avg_seconds": 660,
+       "median_seconds": 660,
+       "p90_seconds": 660,
+       "avg_ready_seconds": null,
+       "late": 1,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     }
+    ],
+    "by_person": [
+     {
+      "key": "u",
+      "figures": {
+       "handed_over": 1,
+       "avg_seconds": 660,
+       "median_seconds": 660,
+       "p90_seconds": 660,
+       "avg_ready_seconds": null,
+       "late": 1,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     }
+    ],
+    "by_kind": [
+     {
+      "kind": "counter",
+      "figures": {
+       "handed_over": 1,
+       "avg_seconds": 660,
+       "median_seconds": 660,
+       "p90_seconds": 660,
+       "avg_ready_seconds": null,
+       "late": 1,
+       "closed_at_till_close": 0,
+       "open": 0
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

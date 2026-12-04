@@ -1,0 +1,629 @@
+{
+ "about": "madar-flow flow::fold. Hand-computed: each `expected` is the state a person reads off the events, taken in the order they HAPPENED (at, then action rank cancel<ready<unready<hand_over=close_all<reopen<till_close, then id); `applied` lists the ids of the events that changed something, in that order. Instants are epoch ms (T0 = 2026-12-04T10:30:00Z).",
+ "cases": [
+  {
+   "name": "no kitchen screen: one tap hands a paid order over",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "e1",
+     "action": "hand_over",
+     "at": 1796380380000,
+     "by": "u-teller",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796380380000,
+    "done_by": "u-teller"
+   },
+   "applied": [
+    "e1"
+   ]
+  },
+  {
+   "name": "no event: a paid order is preparing on its own",
+   "started_at": 1796380200000,
+   "events": [],
+   "expected": {
+    "step": "preparing",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": null,
+    "done_by": null
+   },
+   "applied": []
+  },
+  {
+   "name": "kitchen screen: the last bump sets ready, the teller confirms the hand over",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "k1",
+     "action": "ready",
+     "at": 1796380440000,
+     "by": "u-cook",
+     "source": "kitchen"
+    },
+    {
+     "id": "e1",
+     "action": "hand_over",
+     "at": 1796380500000,
+     "by": "u-teller",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": 1796380440000,
+    "done_at": 1796380500000,
+    "done_by": "u-teller"
+   },
+   "applied": [
+    "k1",
+    "e1"
+   ]
+  },
+  {
+   "name": "the tap never waits for the kitchen: handed over while still preparing, the late bump changes nothing",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "e1",
+     "action": "hand_over",
+     "at": 1796380320000,
+     "by": "u-teller",
+     "source": "till"
+    },
+    {
+     "id": "k1",
+     "action": "ready",
+     "at": 1796380440000,
+     "by": "u-cook",
+     "source": "kitchen"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796380320000,
+    "done_by": "u-teller"
+   },
+   "applied": [
+    "e1"
+   ]
+  },
+  {
+   "name": "a recall puts a ready order back to preparing",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "k1",
+     "action": "ready",
+     "at": 1796380440000,
+     "by": "u-cook",
+     "source": "kitchen"
+    },
+    {
+     "id": "k2",
+     "action": "unready",
+     "at": 1796380500000,
+     "by": "u-cook",
+     "source": "kitchen"
+    }
+   ],
+   "expected": {
+    "step": "preparing",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": null,
+    "done_by": null
+   },
+   "applied": [
+    "k1",
+    "k2"
+   ]
+  },
+  {
+   "name": "undo: a mistaken tap is reopened, then handed over for real",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "e1",
+     "action": "hand_over",
+     "at": 1796380260000,
+     "by": "u-teller",
+     "source": "till"
+    },
+    {
+     "id": "e2",
+     "action": "reopen",
+     "at": 1796380264000,
+     "by": "u-teller",
+     "source": "till"
+    },
+    {
+     "id": "e3",
+     "action": "hand_over",
+     "at": 1796380560000,
+     "by": "u-other",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796380560000,
+    "done_by": "u-other"
+   },
+   "applied": [
+    "e1",
+    "e2",
+    "e3"
+   ]
+  },
+  {
+   "name": "undo after the kitchen finished returns to ready",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "k1",
+     "action": "ready",
+     "at": 1796380320000,
+     "by": "u-cook",
+     "source": "kitchen"
+    },
+    {
+     "id": "e1",
+     "action": "hand_over",
+     "at": 1796380380000,
+     "by": "u-teller",
+     "source": "till"
+    },
+    {
+     "id": "e2",
+     "action": "reopen",
+     "at": 1796380382000,
+     "by": "u-teller",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "ready",
+    "started_at": 1796380200000,
+    "ready_at": 1796380320000,
+    "done_at": null,
+    "done_by": null
+   },
+   "applied": [
+    "k1",
+    "e1",
+    "e2"
+   ]
+  },
+  {
+   "name": "replayed out of order: the events arrive newest first and fold the same",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "e3",
+     "action": "hand_over",
+     "at": 1796380560000,
+     "by": "u-other",
+     "source": "till"
+    },
+    {
+     "id": "e2",
+     "action": "reopen",
+     "at": 1796380264000,
+     "by": "u-teller",
+     "source": "till"
+    },
+    {
+     "id": "e1",
+     "action": "hand_over",
+     "at": 1796380260000,
+     "by": "u-teller",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796380560000,
+    "done_by": "u-other"
+   },
+   "applied": [
+    "e1",
+    "e2",
+    "e3"
+   ]
+  },
+  {
+   "name": "two tills tap the same order: the earlier tap is the hand over, the later one is kept and changes nothing",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "b1",
+     "action": "hand_over",
+     "at": 1796380320500,
+     "by": "u-till-b",
+     "source": "till"
+    },
+    {
+     "id": "a1",
+     "action": "hand_over",
+     "at": 1796380320000,
+     "by": "u-till-a",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796380320000,
+    "done_by": "u-till-a"
+   },
+   "applied": [
+    "a1"
+   ]
+  },
+  {
+   "name": "the same event replayed twice is one event",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "e1",
+     "action": "hand_over",
+     "at": 1796380260000,
+     "by": "u-teller",
+     "source": "till"
+    },
+    {
+     "id": "e1",
+     "action": "hand_over",
+     "at": 1796380260000,
+     "by": "u-teller",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796380260000,
+    "done_by": "u-teller"
+   },
+   "applied": [
+    "e1"
+   ]
+  },
+  {
+   "name": "leftover: still open when the last till closes is closed at till close, not handed over",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "t1",
+     "action": "till_close",
+     "at": 1796416200000,
+     "by": null,
+     "source": "system"
+    }
+   ],
+   "expected": {
+    "step": "closed_at_till_close",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796416200000,
+    "done_by": null
+   },
+   "applied": [
+    "t1"
+   ]
+  },
+  {
+   "name": "a ready leftover keeps its ready time when the till closes",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "k1",
+     "action": "ready",
+     "at": 1796380500000,
+     "by": "u-cook",
+     "source": "kitchen"
+    },
+    {
+     "id": "t1",
+     "action": "till_close",
+     "at": 1796416200000,
+     "by": null,
+     "source": "system"
+    }
+   ],
+   "expected": {
+    "step": "closed_at_till_close",
+    "started_at": 1796380200000,
+    "ready_at": 1796380500000,
+    "done_at": 1796416200000,
+    "done_by": null
+   },
+   "applied": [
+    "k1",
+    "t1"
+   ]
+  },
+  {
+   "name": "a tap made before the till close and replayed after it is still the hand over",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "t1",
+     "action": "till_close",
+     "at": 1796416200000,
+     "by": null,
+     "source": "system"
+    },
+    {
+     "id": "e1",
+     "action": "hand_over",
+     "at": 1796380620000,
+     "by": "u-teller",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796380620000,
+    "done_by": "u-teller"
+   },
+   "applied": [
+    "e1"
+   ]
+  },
+  {
+   "name": "yesterday's till close does not close an order rung today",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "t0",
+     "action": "till_close",
+     "at": 1796338200000,
+     "by": null,
+     "source": "system"
+    }
+   ],
+   "expected": {
+    "step": "preparing",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": null,
+    "done_by": null
+   },
+   "applied": []
+  },
+  {
+   "name": "a void cancels at once, whatever came before",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "k1",
+     "action": "ready",
+     "at": 1796380320000,
+     "by": "u-cook",
+     "source": "kitchen"
+    },
+    {
+     "id": "v1",
+     "action": "cancel",
+     "at": 1796380380000,
+     "by": "u-manager",
+     "source": "system"
+    }
+   ],
+   "expected": {
+    "step": "cancelled",
+    "started_at": 1796380200000,
+    "ready_at": 1796380320000,
+    "done_at": 1796380380000,
+    "done_by": "u-manager"
+   },
+   "applied": [
+    "k1",
+    "v1"
+   ]
+  },
+  {
+   "name": "a refund after the hand over still cancels, and nothing reopens it",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "e1",
+     "action": "hand_over",
+     "at": 1796380320000,
+     "by": "u-teller",
+     "source": "till"
+    },
+    {
+     "id": "v1",
+     "action": "cancel",
+     "at": 1796382000000,
+     "by": "u-manager",
+     "source": "system"
+    },
+    {
+     "id": "e2",
+     "action": "reopen",
+     "at": 1796382060000,
+     "by": "u-teller",
+     "source": "till"
+    },
+    {
+     "id": "e3",
+     "action": "hand_over",
+     "at": 1796382120000,
+     "by": "u-teller",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "cancelled",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796382000000,
+    "done_by": "u-manager"
+   },
+   "applied": [
+    "e1",
+    "v1"
+   ]
+  },
+  {
+   "name": "dine-in round: served to the table",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "k1",
+     "action": "ready",
+     "at": 1796380680000,
+     "by": "u-cook",
+     "source": "kitchen"
+    },
+    {
+     "id": "w1",
+     "action": "hand_over",
+     "at": 1796380740000,
+     "by": "u-waiter",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": 1796380680000,
+    "done_at": 1796380740000,
+    "done_by": "u-waiter"
+   },
+   "applied": [
+    "k1",
+    "w1"
+   ]
+  },
+  {
+   "name": "dine-in round after the charge: close all hands over what is still open",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "c1",
+     "action": "close_all",
+     "at": 1796382600000,
+     "by": "u-teller",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796382600000,
+    "done_by": "u-teller"
+   },
+   "applied": [
+    "c1"
+   ]
+  },
+  {
+   "name": "close all leaves a round already served as it was",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "w1",
+     "action": "hand_over",
+     "at": 1796380740000,
+     "by": "u-waiter",
+     "source": "till"
+    },
+    {
+     "id": "c1",
+     "action": "close_all",
+     "at": 1796382600000,
+     "by": "u-teller",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796380740000,
+    "done_by": "u-waiter"
+   },
+   "applied": [
+    "w1"
+   ]
+  },
+  {
+   "name": "a till clock running behind: the tap is recorded at the start, never before it",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "e1",
+     "action": "hand_over",
+     "at": 1796380110000,
+     "by": "u-teller",
+     "source": "till"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": null,
+    "done_at": 1796380200000,
+    "done_by": "u-teller"
+   },
+   "applied": [
+    "e1"
+   ]
+  },
+  {
+   "name": "same millisecond: the kitchen's ready comes before the tap",
+   "started_at": 1796380200000,
+   "events": [
+    {
+     "id": "e1",
+     "action": "hand_over",
+     "at": 1796380500000,
+     "by": "u-teller",
+     "source": "till"
+    },
+    {
+     "id": "k1",
+     "action": "ready",
+     "at": 1796380500000,
+     "by": "u-cook",
+     "source": "kitchen"
+    }
+   ],
+   "expected": {
+    "step": "handed_over",
+    "started_at": 1796380200000,
+    "ready_at": 1796380500000,
+    "done_at": 1796380500000,
+    "done_by": "u-teller"
+   },
+   "applied": [
+    "k1",
+    "e1"
+   ]
+  }
+ ]
+}
