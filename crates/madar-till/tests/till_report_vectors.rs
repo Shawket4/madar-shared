@@ -12,7 +12,9 @@
     reason = "a test: a malformed vector file should fail loudly"
 )]
 
-use madar_till::report::{self, Figures, Leg, Method, MovementRow, OrderRefund, Refund, Sale};
+use madar_till::report::{
+    self, Figures, Leg, Method, MovementRow, OrderRefund, Refund, Sale, SaleShare,
+};
 use serde_json::Value;
 
 fn s(v: &Value, k: &str) -> Option<String> {
@@ -106,6 +108,19 @@ fn figures_of(sc: &Value, till_id: &str) -> (Figures, Vec<String>) {
                 refunded_service_charge: taken.1,
                 sold_by: s(o, "sold_by"),
                 teller: s(o, "teller_id"),
+                // A sale split across its people (absent on every other row).
+                shares: o
+                    .get("serve_shares")
+                    .and_then(Value::as_array)
+                    .map(Vec::as_slice)
+                    .unwrap_or(&[])
+                    .iter()
+                    .map(|sh| SaleShare {
+                        person: s(sh, "person").unwrap_or_default(),
+                        total: i(sh, "total"),
+                        tip: i(sh, "tip"),
+                    })
+                    .collect(),
                 key,
             }
         })
