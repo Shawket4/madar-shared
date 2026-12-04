@@ -327,6 +327,7 @@ pub enum PictureSource {
     tsify(rename = "CombinedPicture")
 )]
 pub struct Picture {
+    #[cfg_attr(feature = "tsify", tsify(type = "CombinedPictureSource"))]
     pub source: PictureSource,
     /// The catalogue kind to draw (`override_catalog`, `matched`).
     pub catalog_key: Option<String>,
@@ -382,7 +383,9 @@ pub struct Shown {
     /// Its name as the reader sees it.
     pub name: String,
     /// What it opens: never empty.
+    #[cfg_attr(feature = "tsify", tsify(type = "CombinedSection[]"))]
     pub sections: Vec<Section>,
+    #[cfg_attr(feature = "tsify", tsify(type = "CombinedPicture"))]
     pub picture: Picture,
 }
 
@@ -435,6 +438,7 @@ pub enum EntryKind {
     tsify(rename = "CategoryRowEntry")
 )]
 pub struct Entry {
+    #[cfg_attr(feature = "tsify", tsify(type = "CategoryRowKind"))]
     pub kind: EntryKind,
     pub id: String,
 }
