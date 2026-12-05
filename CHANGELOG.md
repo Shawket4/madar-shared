@@ -3,7 +3,7 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
-## v0.20.2 (not tagged yet) — A stock count above a negative book is not flagged
+## v0.20.2 (2026-12-05) — A stock count above a negative book is not flagged
 
 **What changes:** a result. `madar_inventory::count::is_variance_flagged` now reads a book
 below 0 as a book of 0: it flags only a count below 0. Before, a negative book kept the
