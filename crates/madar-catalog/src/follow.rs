@@ -70,10 +70,14 @@ pub enum Followed {
 
 /// The families that follow on a line priced as `priced`: milk and coffee,
 /// then the family of every swap choice made on it (in pick order, once each)
-/// — whether or not the choice changed the cup.
+/// — whether or not the choice changed the cup. An option that takes an
+/// ingredient out puts nothing in the cup to follow, so its family is not added.
 pub fn families(priced: &PricedOptions) -> Vec<String> {
     let mut out: Vec<String> = ALWAYS.iter().map(|s| s.to_string()).collect();
     for p in &priced.options {
+        if p.removes.is_some() {
+            continue;
+        }
         if let Some(t) = &p.target {
             if !out.contains(&t.slug) {
                 out.push(t.slug.clone());

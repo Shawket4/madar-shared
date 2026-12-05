@@ -253,6 +253,12 @@ pub struct OptionView {
     /// The ingredient an explicit swap option names as its replacement.
     #[serde(default)]
     pub replaces: Option<IngredientRef>,
+    /// The ingredient picking this option takes out of the drink ("Without
+    /// cashews"): the item's own recipe lines of it are not deducted. Lines an
+    /// add-on brought stay. Any group effect may carry one. Absent for every
+    /// other option, and never serialized then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub removes: Option<IngredientRef>,
     /// Its ingredient lines, in the server's order (ingredient name, then id).
     #[serde(default)]
     pub ingredients: Vec<IngredientLine>,

@@ -9,7 +9,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::view::{CatalogView, IngredientLine, ItemView, OptionView};
+use crate::view::{CatalogView, IngredientLine, IngredientRef, ItemView, OptionView};
 
 /// A line as the till or the order payload states it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -146,6 +146,11 @@ pub struct PricedOption {
     /// The option a swap is charged over (the recipe's own choice).
     #[serde(default)]
     pub over: Option<Over>,
+    /// The recipe ingredient this option takes out ([`OptionView::removes`]):
+    /// the item's own lines of it are not deducted, before any swap runs.
+    /// Charged like any option. Absent for every other option.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub removes: Option<IngredientRef>,
 }
 
 /// The ingredient a swap puts in the cup.
@@ -447,6 +452,7 @@ pub fn price_options(
             replacement: None,
             over: None,
             dose: None,
+            removes: o.removes.clone(),
         };
         // A dose: one line, charged for the whole amount; none at zero.
         if let Some((_, decimals)) = dosed.iter().find(|(id, _)| *id == o.id) {
@@ -684,5 +690,113 @@ mod swap_family_tests {
         assert_eq!(t.family, "category:c2");
         // An explicit group without a category falls back to the type.
         assert!(swap_target(Some("extra"), Some("swaps"), None, Some("tea")).is_none());
+    }
+}
+
+#[cfg(test)]
+mod removes_tests {
+    use super::*;
+    use crate::view::{GroupView, RecipeLine};
+
+    fn cashews() -> IngredientRef {
+        IngredientRef {
+            id: "cashews".into(),
+            name: "Cashews".into(),
+            unit: "g".into(),
+        }
+    }
+
+    fn view() -> CatalogView {
+        let line = |ing: &str, cat: &str| RecipeLine {
+            size_label: "Single".into(),
+            category: Some(cat.into()),
+            ingredient_id: Some(ing.into()),
+        };
+        CatalogView {
+            item: ItemView {
+                id: "sash".into(),
+                sizes: vec![crate::view::SizeView {
+                    label: "Single".into(),
+                    price: Some(9000),
+                    is_active: true,
+                    branch_price: None,
+                }],
+                recipe: vec![line("cashews", "nuts"), line("bean", "coffee_bean")],
+                groups: vec![GroupView::default()],
+                ..Default::default()
+            },
+            options: vec![
+                OptionView {
+                    id: "without".into(),
+                    name: "Without cashews".into(),
+                    kind: "extra".into(),
+                    price: 0,
+                    effect: Some("adds".into()),
+                    removes: Some(cashews()),
+                    ..Default::default()
+                },
+                OptionView {
+                    id: "no-nuts".into(),
+                    name: "No nuts".into(),
+                    kind: "extra".into(),
+                    price: 100,
+                    effect: Some("swaps".into()),
+                    swap_category_id: Some("c-nuts".into()),
+                    swap_category_slug: Some("nuts".into()),
+                    removes: Some(cashews()),
+                    ..Default::default()
+                },
+            ],
+        }
+    }
+
+    fn priced(id: &str) -> PricedOption {
+        let sel = Selection {
+            size_label: Some("Single".into()),
+            options: vec![Pick {
+                id: id.into(),
+                quantity: 1,
+            }],
+            ..Default::default()
+        };
+        price_options(&view(), &sel).unwrap().options.remove(0)
+    }
+
+    #[test]
+    fn a_removing_option_says_what_it_takes_out_and_is_charged_its_price() {
+        let p = priced("without");
+        assert_eq!(p.removes, Some(cashews()));
+        assert_eq!(
+            (p.unit_price, p.is_swap, p.has_ingredients),
+            (0, false, false)
+        );
+        // In a swaps group with nothing to swap in: charged, swaps nothing.
+        let p = priced("no-nuts");
+        assert_eq!(p.removes, Some(cashews()));
+        assert_eq!(
+            (p.unit_price, p.is_swap, &p.replacement),
+            (100, false, &None)
+        );
+        assert_eq!(
+            crate::follow::families(&PricedOptions {
+                options: vec![p],
+                ..Default::default()
+            }),
+            ["milk", "coffee_bean"]
+        );
+    }
+
+    #[test]
+    fn an_option_without_removes_is_byte_for_byte_what_it_was() {
+        let o = OptionView {
+            id: "x".into(),
+            ..Default::default()
+        };
+        let json = serde_json::to_value(&o).unwrap();
+        assert!(json.get("removes").is_none());
+        let back: OptionView = serde_json::from_value(json).unwrap();
+        assert_eq!(back.removes, None);
+        let p = serde_json::to_value(PricedOption::default()).unwrap();
+        assert!(p.get("removes").is_none());
     }
 }
