@@ -769,6 +769,64 @@
         "swap_category_slug": "coffee_bean"
       },
       "primary_ingredient_id": "c0de0000-0000-4000-8000-000000000030"
+    },
+    {
+      "addon_type": "extra",
+      "default_price": 0,
+      "id": "c0de0000-0000-4000-8000-000000000066",
+      "ingredients": [],
+      "is_active": true,
+      "is_available": true,
+      "name": "No vanilla",
+      "name_translations": {},
+      "pricing": {
+        "effect": "adds",
+        "group_id": "c0de0000-0000-4000-8000-000000000046",
+        "id": "c0de0000-0000-4000-8000-000000000066",
+        "ingredients": [],
+        "kind": "extra",
+        "name": "No vanilla",
+        "price": 0,
+        "removes": {
+          "id": "c0de0000-0000-4000-8000-00000000002b",
+          "name": "Vanilla syrup",
+          "unit": "ml"
+        },
+        "replaces": null,
+        "sized": [],
+        "swap_category_id": null,
+        "swap_category_slug": null
+      },
+      "primary_ingredient_id": null
+    },
+    {
+      "addon_type": "extra",
+      "default_price": 100,
+      "id": "c0de0000-0000-4000-8000-000000000067",
+      "ingredients": [],
+      "is_active": true,
+      "is_available": true,
+      "name": "No espresso",
+      "name_translations": {},
+      "pricing": {
+        "effect": "adds",
+        "group_id": "c0de0000-0000-4000-8000-000000000046",
+        "id": "c0de0000-0000-4000-8000-000000000067",
+        "ingredients": [],
+        "kind": "extra",
+        "name": "No espresso",
+        "price": 100,
+        "removes": {
+          "id": "c0de0000-0000-4000-8000-000000000026",
+          "name": "Espresso bean",
+          "unit": "g"
+        },
+        "replaces": null,
+        "sized": [],
+        "swap_category_id": null,
+        "swap_category_slug": null
+      },
+      "primary_ingredient_id": null
     }
   ],
   "cases": [
@@ -2896,6 +2954,250 @@
         ],
         "size_label": "Large"
       }
+    },
+    {
+      "expected": {
+        "line": {
+          "notes": [],
+          "option_total": 0,
+          "optional_total": 0,
+          "optionals": [],
+          "options": [
+            {
+              "base_ingredient": null,
+              "has_ingredients": false,
+              "id": "c0de0000-0000-4000-8000-000000000066",
+              "is_base": false,
+              "is_swap": false,
+              "over": null,
+              "quantity": 1,
+              "removes": {
+                "id": "c0de0000-0000-4000-8000-00000000002b",
+                "name": "Vanilla syrup",
+                "unit": "ml"
+              },
+              "replacement": null,
+              "target": null,
+              "unit_price": 0
+            }
+          ],
+          "unit_price": 3500
+        }
+      },
+      "item": "vanilla_latte",
+      "name": "vlatte_no_vanilla",
+      "part": "line",
+      "selection": {
+        "optionals": [],
+        "options": [
+          {
+            "id": "c0de0000-0000-4000-8000-000000000066",
+            "quantity": 1
+          }
+        ],
+        "size_label": "Regular"
+      }
+    },
+    {
+      "expected": {
+        "line": {
+          "notes": [],
+          "option_total": 800,
+          "optional_total": 0,
+          "optionals": [],
+          "options": [
+            {
+              "base_ingredient": null,
+              "has_ingredients": false,
+              "id": "c0de0000-0000-4000-8000-000000000066",
+              "is_base": false,
+              "is_swap": false,
+              "over": null,
+              "quantity": 1,
+              "removes": {
+                "id": "c0de0000-0000-4000-8000-00000000002b",
+                "name": "Vanilla syrup",
+                "unit": "ml"
+              },
+              "replacement": null,
+              "target": null,
+              "unit_price": 0
+            },
+            {
+              "base_ingredient": "c0de0000-0000-4000-8000-000000000020",
+              "has_ingredients": false,
+              "id": "c0de0000-0000-4000-8000-000000000052",
+              "is_base": false,
+              "is_swap": true,
+              "over": {
+                "id": "c0de0000-0000-4000-8000-000000000050",
+                "name": "Whole milk",
+                "price": 0
+              },
+              "quantity": 1,
+              "replacement": {
+                "id": "c0de0000-0000-4000-8000-000000000021",
+                "name": "Oat milk",
+                "unit": "ml"
+              },
+              "target": {
+                "category_id": "c0de0000-0000-4000-8000-000000000010",
+                "family": "milk_type",
+                "slug": "milk"
+              },
+              "unit_price": 800
+            }
+          ],
+          "unit_price": 3500
+        }
+      },
+      "item": "vanilla_latte",
+      "name": "vlatte_no_vanilla_oat",
+      "part": "line",
+      "selection": {
+        "optionals": [],
+        "options": [
+          {
+            "id": "c0de0000-0000-4000-8000-000000000066",
+            "quantity": 1
+          },
+          {
+            "id": "c0de0000-0000-4000-8000-000000000052",
+            "quantity": 1
+          }
+        ],
+        "size_label": "Regular"
+      }
+    },
+    {
+      "expected": {
+        "line": {
+          "notes": [],
+          "option_total": 250,
+          "optional_total": 0,
+          "optionals": [],
+          "options": [
+            {
+              "base_ingredient": null,
+              "has_ingredients": false,
+              "id": "c0de0000-0000-4000-8000-000000000067",
+              "is_base": false,
+              "is_swap": false,
+              "over": null,
+              "quantity": 1,
+              "removes": {
+                "id": "c0de0000-0000-4000-8000-000000000026",
+                "name": "Espresso bean",
+                "unit": "g"
+              },
+              "replacement": null,
+              "target": null,
+              "unit_price": 100
+            },
+            {
+              "base_ingredient": null,
+              "has_ingredients": true,
+              "id": "c0de0000-0000-4000-8000-000000000061",
+              "is_base": false,
+              "is_swap": false,
+              "over": null,
+              "quantity": 1,
+              "replacement": null,
+              "target": null,
+              "unit_price": 150
+            }
+          ],
+          "unit_price": 3000
+        }
+      },
+      "item": "latte",
+      "name": "latte_no_espresso_keeps_the_extra_shot",
+      "part": "line",
+      "selection": {
+        "optionals": [],
+        "options": [
+          {
+            "id": "c0de0000-0000-4000-8000-000000000067",
+            "quantity": 1
+          },
+          {
+            "id": "c0de0000-0000-4000-8000-000000000061",
+            "quantity": 1
+          }
+        ],
+        "size_label": "Small"
+      }
+    },
+    {
+      "expected": {
+        "line": {
+          "notes": [],
+          "option_total": 400,
+          "optional_total": 0,
+          "optionals": [],
+          "options": [
+            {
+              "base_ingredient": null,
+              "has_ingredients": false,
+              "id": "c0de0000-0000-4000-8000-000000000067",
+              "is_base": false,
+              "is_swap": false,
+              "over": null,
+              "quantity": 1,
+              "removes": {
+                "id": "c0de0000-0000-4000-8000-000000000026",
+                "name": "Espresso bean",
+                "unit": "g"
+              },
+              "replacement": null,
+              "target": null,
+              "unit_price": 100
+            },
+            {
+              "base_ingredient": "c0de0000-0000-4000-8000-000000000026",
+              "has_ingredients": false,
+              "id": "c0de0000-0000-4000-8000-00000000005a",
+              "is_base": false,
+              "is_swap": true,
+              "over": {
+                "id": "c0de0000-0000-4000-8000-00000000005b",
+                "name": "Colombian espresso",
+                "price": 200
+              },
+              "quantity": 1,
+              "replacement": {
+                "id": "c0de0000-0000-4000-8000-000000000027",
+                "name": "Decaf bean",
+                "unit": "g"
+              },
+              "target": {
+                "category_id": "c0de0000-0000-4000-8000-000000000011",
+                "family": "coffee_type",
+                "slug": "coffee_bean"
+              },
+              "unit_price": 300
+            }
+          ],
+          "unit_price": 3000
+        }
+      },
+      "item": "latte",
+      "name": "latte_no_espresso_then_decaf_swaps_nothing",
+      "part": "line",
+      "selection": {
+        "optionals": [],
+        "options": [
+          {
+            "id": "c0de0000-0000-4000-8000-000000000067",
+            "quantity": 1
+          },
+          {
+            "id": "c0de0000-0000-4000-8000-00000000005a",
+            "quantity": 1
+          }
+        ],
+        "size_label": "Small"
+      }
     }
   ],
   "items": [
@@ -4897,6 +5199,42 @@
       "sized": [],
       "swap_category_id": "c0de0000-0000-4000-8000-000000000011",
       "swap_category_slug": "coffee_bean"
+    },
+    {
+      "effect": "adds",
+      "group_id": "c0de0000-0000-4000-8000-000000000046",
+      "id": "c0de0000-0000-4000-8000-000000000066",
+      "ingredients": [],
+      "kind": "extra",
+      "name": "No vanilla",
+      "price": 0,
+      "removes": {
+        "id": "c0de0000-0000-4000-8000-00000000002b",
+        "name": "Vanilla syrup",
+        "unit": "ml"
+      },
+      "replaces": null,
+      "sized": [],
+      "swap_category_id": null,
+      "swap_category_slug": null
+    },
+    {
+      "effect": "adds",
+      "group_id": "c0de0000-0000-4000-8000-000000000046",
+      "id": "c0de0000-0000-4000-8000-000000000067",
+      "ingredients": [],
+      "kind": "extra",
+      "name": "No espresso",
+      "price": 100,
+      "removes": {
+        "id": "c0de0000-0000-4000-8000-000000000026",
+        "name": "Espresso bean",
+        "unit": "g"
+      },
+      "replaces": null,
+      "sized": [],
+      "swap_category_id": null,
+      "swap_category_slug": null
     }
   ]
 }
