@@ -1,5 +1,5 @@
 {
-  "about": "madar_inventory::count::is_variance_flagged — hand-computed. b = milli(book), c = milli(counted) (thousandths, half away from zero), p = round(pct × 1000) (thousandths of a percent). Book 0: flagged iff c < 0 (stock from nothing is a surplus, v0.18.0). Book above 0 and counted above it (a surplus): flagged iff c ≥ 2b, whatever the threshold (owner, 2026-12-03: a surplus is not a loss, but double the book is a unit or typing mistake). Else flagged iff |c − b| × 100000 ≥ |b| × p, in integers. D1: MadarRust's finalize compared floats, so 1 → 0.9 at 10 % (9.999…%) was not flagged.",
+  "about": "madar_inventory::count::is_variance_flagged — hand-computed. b = milli(book), c = milli(counted) (thousandths, half away from zero), p = round(pct × 1000) (thousandths of a percent). Book 0 or below: flagged iff c < 0 (stock from nothing is a surplus, v0.18.0; a negative book is sales before the stock was entered, so it reads as none, v0.20.2, owner 2026-12-05). Book above 0 and counted above it (a surplus): flagged iff c ≥ 2b, whatever the threshold (owner, 2026-12-03: a surplus is not a loss, but double the book is a unit or typing mistake). Else (a shortage of a positive book) flagged iff |c − b| × 100000 ≥ b × p, in integers. D1: MadarRust's finalize compared floats, so 1 → 0.9 at 10 % (9.999…%) was not flagged.",
   "cases": [
     {"name": "d1_1_to_0_9_at_10", "book": 1, "counted": 0.9, "pct": 10, "expected": true},
     {"name": "d1_3_to_3_3_at_10", "book": 3, "counted": 3.3, "pct": 10, "expected": false, "why": "a surplus under double the book is not flagged (v0.18.0)"},
@@ -17,9 +17,9 @@
     {"name": "book_zero_counted_under_half_a_thousandth", "book": 0, "counted": 0.0004, "pct": 10, "expected": false, "why": "0 at 3 dp; the float rule (> 1e-9) flagged it"},
     {"name": "book_zero_counted_negative", "book": 0, "counted": -0.5, "pct": 10, "expected": true},
     {"name": "book_rounding_to_zero_is_zero", "book": 0.0004, "counted": 0, "pct": 10, "expected": false},
-    {"name": "negative_book_10_percent", "book": -2, "counted": -1.8, "pct": 10, "expected": true},
-    {"name": "negative_book_5_percent", "book": -2, "counted": -1.9, "pct": 10, "expected": false},
-    {"name": "negative_book_counted_zero", "book": -2, "counted": 0, "pct": 10, "expected": true},
+    {"name": "negative_book_counted_negative", "book": -2, "counted": -1.8, "pct": 10, "expected": true, "why": "a count is never negative"},
+    {"name": "negative_book_counted_negative_close", "book": -2, "counted": -1.9, "pct": 10, "expected": true, "why": "a count is never negative, however close to the book (v0.20.2)"},
+    {"name": "negative_book_counted_zero", "book": -2, "counted": 0, "pct": 10, "expected": false, "why": "a negative book reads as none (v0.20.2)"},
     {"name": "fractional_threshold_at", "book": 100, "counted": 97.5, "pct": 2.5, "expected": true},
     {"name": "fractional_threshold_inside", "book": 100, "counted": 97.6, "pct": 2.5, "expected": false},
     {"name": "threshold_rounded_to_thousandths_inside", "book": 100, "counted": 112.345, "pct": 12.3456, "expected": false, "why": "p = 12346: 12345 × 100000 < 100000 × 12346"},
@@ -31,7 +31,9 @@
     {"name": "surplus_at_threshold_zero", "book": 5, "counted": 5.001, "pct": 0, "expected": false},
     {"name": "surplus_double_at_threshold_zero", "book": 5, "counted": 10, "pct": 0, "expected": true},
     {"name": "shortage_still_at_threshold", "book": 3, "counted": 2.7, "pct": 10, "expected": true},
-    {"name": "negative_book_counted_positive", "book": -2, "counted": 1, "pct": 10, "expected": true, "why": "a negative book keeps the two-sided rule"},
+    {"name": "negative_book_counted_positive", "book": -2, "counted": 1, "pct": 10, "expected": false, "why": "a negative book reads as none (v0.20.2)"},
+    {"name": "negative_book_first_count_owner_case", "book": -1, "counted": 70, "pct": 10, "expected": false, "why": "owner 2026-12-05: 7Up, sold once before any stock was entered, counted 70"},
+    {"name": "negative_book_threshold_zero", "book": -1, "counted": 70, "pct": 0, "expected": false},
     {"name": "all_gone_at_100", "book": 10, "counted": 0, "pct": 100, "expected": true},
     {"name": "almost_all_gone_at_100", "book": 10, "counted": 0.001, "pct": 100, "expected": false}
   ]

@@ -3,6 +3,18 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.20.2 (not tagged yet) — A stock count above a negative book is not flagged
+
+**What changes:** a result. `madar_inventory::count::is_variance_flagged` now reads a book
+below 0 as a book of 0: it flags only a count below 0. Before, a negative book kept the
+two-sided percentage rule, so an item sold before any stock was entered (book −1) and then
+counted at 70 was flagged and needed a reason. Owner, 2026-12-05: that is a surplus like any
+first count. A positive book is unchanged (a shortage at the threshold, a surplus at double).
+
+- `count.rs`: `b ≤ 0` flags iff `c < 0`.
+- `count_vectors.json`: the four negative-book cases restated, the owner's case (−1 → 70) and
+  the same at threshold 0 added.
+
 ## v0.20.1 (2026-12-04) — The order flow's action is `FlowAction` in the browser bundle
 
 **What changes:** nothing on the wire, and no caller changes: the enum is `FlowAction` in
