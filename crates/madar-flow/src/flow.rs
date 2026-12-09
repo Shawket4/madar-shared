@@ -394,6 +394,26 @@ pub fn fold(started_at: i64, events: &[Event]) -> Folded {
     Folded { state, history }
 }
 
+/// The event that handed the unit over, while it stands handed over: the last
+/// `hand_over` or `close_all` that applied. `None` while the unit is open,
+/// after an undo, at the till close or cancelled.
+///
+/// A branch that asks "Who's serving?" at the handover stores who was named
+/// with this event, so the sale is credited by the handover that stands, not
+/// by one an undo took back.
+#[must_use]
+pub fn hand_over_event(folded: &Folded) -> Option<&Event> {
+    if folded.state.step != Step::HandedOver {
+        return None;
+    }
+    folded
+        .history
+        .iter()
+        .rev()
+        .find(|e| e.applied && matches!(e.event.action, Action::HandOver | Action::CloseAll))
+        .map(|e| &e.event)
+}
+
 /// What one tap on a unit does, or `None` when a tap does nothing here.
 ///
 /// An open counter sale or round is handed over, ready or not: the tap never
@@ -598,5 +618,60 @@ mod tests {
         assert!(may_reopen(Kind::Counter, &s, 1_000 + 30 * 60_000));
         assert!(!may_reopen(Kind::Counter, &s, 1_001 + 30 * 60_000));
         assert!(!may_reopen(Kind::Online, &s, 2_000));
+    }
+
+    #[test]
+    fn the_handover_that_stands_is_the_last_one_that_applied() {
+        let id = |f: &Folded| hand_over_event(f).map(|e| e.id.clone());
+        // Open: none.
+        assert_eq!(id(&fold(1_000, &[ev("r", Action::Ready, 2_000)])), None);
+        // One tap.
+        assert_eq!(
+            id(&fold(1_000, &[ev("a", Action::HandOver, 2_000)])),
+            Some("a".into())
+        );
+        // A second tap changes nothing: the first stands.
+        let f = fold(
+            1_000,
+            &[
+                ev("b", Action::HandOver, 3_000),
+                ev("a", Action::HandOver, 2_000),
+            ],
+        );
+        assert_eq!(id(&f), Some("a".into()));
+        // Undone, then handed over again: the second stands.
+        let f = fold(
+            1_000,
+            &[
+                ev("a", Action::HandOver, 2_000),
+                ev("u", Action::Reopen, 3_000),
+                ev("b", Action::HandOver, 4_000),
+            ],
+        );
+        assert_eq!(id(&f), Some("b".into()));
+        // Undone and left open: none.
+        let f = fold(
+            1_000,
+            &[
+                ev("a", Action::HandOver, 2_000),
+                ev("u", Action::Reopen, 3_000),
+            ],
+        );
+        assert_eq!(id(&f), None);
+        // The bill's close all counts.
+        assert_eq!(
+            id(&fold(1_000, &[ev("c", Action::CloseAll, 2_000)])),
+            Some("c".into())
+        );
+        // Closed at the till close, or cancelled: none.
+        assert_eq!(id(&fold(1_000, &[ev("t", Action::TillClose, 2_000)])), None);
+        let f = fold(
+            1_000,
+            &[
+                ev("a", Action::HandOver, 2_000),
+                ev("x", Action::Cancel, 3_000),
+            ],
+        );
+        assert_eq!(id(&f), None);
     }
 }
