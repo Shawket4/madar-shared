@@ -200,6 +200,159 @@ pub fn repair(
     })
 }
 
+// ── Named at the handover ─────────────────────────────────────
+//
+// A branch may ask "Who's serving?" when an order is handed over instead of
+// at Charge (owner, 2026-12-09). The sale is taken first, with nobody named;
+// each handover then names who served what it hands over (a counter sale's
+// one handover, or each round of a dine-in bill), and the sale's credit is
+// worked out again from every pick it has so far.
+
+/// One line of a sale whose people are named at the handover: the sale's
+/// "serve basis", stored with it so the credit can be worked out again.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BasisLine {
+    /// What names the line in a pick: a counter sale's position in its lines
+    /// (`"0"`, `"1"`, …), a dine-in bill's line id.
+    pub key: String,
+    /// The order-flow unit whose handover names this line's people: the
+    /// counter sale's unit, or its round's. `None`: no handover asks about it,
+    /// and it is whoever charged's.
+    #[serde(default)]
+    pub unit: Option<String>,
+    /// The line's units (a combo line: how many combos).
+    pub quantity: i64,
+    /// What the line adds to the subtotal, as in [`Line::value`].
+    pub value: Minor,
+}
+
+/// The lines of one pick that name people, by [`BasisLine::key`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PickLine {
+    pub key: String,
+    #[serde(default)]
+    pub served_by: Vec<Served>,
+}
+
+/// Who one handover named.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Pick {
+    /// "Who charged": the sale's own person, whoever took the money.
+    Charger,
+    /// One person served everything this handover hands over.
+    Person(String),
+    /// Split by item: who served each line (lines left out, and units left
+    /// without a person, are whoever charged's).
+    Lines(Vec<PickLine>),
+}
+
+/// The wire form of a [`Pick`] (a tap's `serve`, `order_flow_events.serve`):
+/// exactly one of the three fields.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PickWire {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charger: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub person: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lines: Option<Vec<PickLine>>,
+}
+
+impl Pick {
+    /// The lenient reading. `None` is no pick: a malformed one names nobody,
+    /// so its lines are whoever charged's. With more than one field set the
+    /// first of `charger`, `person`, `lines` wins.
+    #[must_use]
+    pub fn read(wire: &PickWire) -> Option<Pick> {
+        if wire.charger == Some(true) {
+            return Some(Pick::Charger);
+        }
+        if let Some(p) = wire
+            .person
+            .as_deref()
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+        {
+            return Some(Pick::Person(p.to_string()));
+        }
+        wire.lines.as_ref().map(|l| Pick::Lines(l.clone()))
+    }
+
+    #[must_use]
+    pub fn wire(&self) -> PickWire {
+        match self {
+            Pick::Charger => PickWire {
+                charger: Some(true),
+                ..PickWire::default()
+            },
+            Pick::Person(p) => PickWire {
+                person: Some(p.clone()),
+                ..PickWire::default()
+            },
+            Pick::Lines(l) => PickWire {
+                lines: Some(l.clone()),
+                ..PickWire::default()
+            },
+        }
+    }
+}
+
+/// The sale's lines with every unit given a person, from the picks of its
+/// handovers so far (`picks`, by unit id).
+///
+/// - A line whose unit has no pick (not handed over yet, closed at the till
+///   close, or no unit at all), or whose pick is [`Pick::Charger`], is
+///   `charger`'s.
+/// - [`Pick::Person`] gives every unit of the unit's lines to that person.
+/// - [`Pick::Lines`] gives each line what it names; a line named with more
+///   units than it has is read as not named.
+/// - Then [`repair`] with `charger` as the fallback: a share of a person
+///   `allowed` refuses, and every unit still without a person, go to
+///   `charger` (who is always allowed: they took the money).
+///
+/// Every unit of every line has a person afterwards: [`people`], [`lead`] and
+/// [`shares`] then work as for a split made at Charge. One person is a sale
+/// with one person.
+#[must_use]
+pub fn at_handover(
+    basis: &[BasisLine],
+    picks: &BTreeMap<String, Pick>,
+    allowed: &dyn Fn(&str) -> bool,
+    charger: &str,
+) -> Vec<Line> {
+    let lines: Vec<Line> = basis
+        .iter()
+        .map(|b| {
+            let named: Vec<Served> = match b.unit.as_ref().and_then(|u| picks.get(u)) {
+                None | Some(Pick::Charger) => Vec::new(),
+                Some(Pick::Person(p)) => vec![Served {
+                    person: p.clone(),
+                    units: b.quantity.max(0),
+                }],
+                Some(Pick::Lines(ls)) => ls
+                    .iter()
+                    .filter(|l| l.key == b.key)
+                    .flat_map(|l| l.served_by.iter().cloned())
+                    .collect(),
+            };
+            let given: i64 = named.iter().filter(|s| s.units >= 1).map(|s| s.units).sum();
+            Line {
+                quantity: b.quantity,
+                value: b.value,
+                served_by: if given > b.quantity.max(0) {
+                    Vec::new()
+                } else {
+                    named
+                },
+            }
+        })
+        .collect();
+    let allow = |p: &str| p == charger || allowed(p);
+    // Never `None`: no line is over-given (checked above) and there is a
+    // fallback for the rest.
+    repair(&lines, &allow, Some(charger)).map_or(lines, |r| r.lines)
+}
+
 /// One person of a split: their units and what those units are worth.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Person {
@@ -683,5 +836,163 @@ mod tests {
         assert_eq!(over(1500, &[1000, 500]), vec![1000, 500]);
         assert_eq!(over(1501, &[1000, 500]), vec![1001, 500]);
         assert_eq!(over(0, &[1000, 500]), vec![0, 0]);
+    }
+
+    fn basis(key: &str, unit: Option<&str>, quantity: i64, value: Minor) -> BasisLine {
+        BasisLine {
+            key: key.into(),
+            unit: unit.map(Into::into),
+            quantity,
+            value,
+        }
+    }
+
+    fn served(person: &str, units: i64) -> Served {
+        Served {
+            person: person.into(),
+            units,
+        }
+    }
+
+    fn picks(of: &[(&str, Pick)]) -> BTreeMap<String, Pick> {
+        of.iter()
+            .map(|(u, p)| ((*u).to_string(), p.clone()))
+            .collect()
+    }
+
+    const ANYONE: &dyn Fn(&str) -> bool = &|_| true;
+
+    #[test]
+    fn with_no_pick_yet_the_sale_is_whoever_charged() {
+        let b = [
+            basis("0", Some("u"), 2, 3000),
+            basis("1", Some("u"), 1, 1000),
+        ];
+        let lines = at_handover(&b, &BTreeMap::new(), ANYONE, "c");
+        assert!(whole(&lines));
+        let ppl = people(&lines);
+        assert_eq!(ppl.len(), 1);
+        assert_eq!(
+            (ppl[0].person.as_str(), ppl[0].units, ppl[0].value),
+            ("c", 3, 4000)
+        );
+        // "Who charged" reads the same.
+        let lines = at_handover(&b, &picks(&[("u", Pick::Charger)]), ANYONE, "c");
+        assert_eq!(people(&lines), ppl);
+    }
+
+    #[test]
+    fn one_person_takes_every_unit_of_their_handover() {
+        let b = [
+            basis("0", Some("u"), 2, 3000),
+            basis("1", Some("u"), 1, 1000),
+        ];
+        let lines = at_handover(&b, &picks(&[("u", Pick::Person("p".into()))]), ANYONE, "c");
+        let ppl = people(&lines);
+        assert_eq!(ppl.len(), 1);
+        assert_eq!((ppl[0].person.as_str(), ppl[0].value), ("p", 4000));
+        assert!(!is_split(&ppl));
+    }
+
+    #[test]
+    fn a_bill_is_credited_round_by_round() {
+        // Round 1 handed over by p, round 2 by q, round 3 not yet.
+        let b = [
+            basis("l1", Some("r1"), 2, 4000),
+            basis("l2", Some("r2"), 1, 1500),
+            basis("l3", Some("r3"), 1, 500),
+        ];
+        let p = picks(&[
+            ("r1", Pick::Person("p".into())),
+            ("r2", Pick::Person("q".into())),
+        ]);
+        let lines = at_handover(&b, &p, ANYONE, "c");
+        assert!(whole(&lines));
+        let ppl = people(&lines);
+        let by: Vec<(&str, Minor)> = ppl.iter().map(|x| (x.person.as_str(), x.value)).collect();
+        assert_eq!(by, vec![("c", 500), ("p", 4000), ("q", 1500)]);
+        assert_eq!(lead(&ppl).map(|x| x.person.as_str()), Some("p"));
+    }
+
+    #[test]
+    fn a_split_at_the_handover_names_units_and_the_rest_is_whoever_charged() {
+        let b = [
+            basis("0", Some("u"), 3, 3000),
+            basis("1", Some("u"), 1, 1000),
+        ];
+        let split = Pick::Lines(vec![PickLine {
+            key: "0".into(),
+            served_by: vec![served("p", 2)],
+        }]);
+        let lines = at_handover(&b, &picks(&[("u", split)]), ANYONE, "c");
+        assert!(whole(&lines));
+        assert_eq!(lines[0].served_by, vec![served("c", 1), served("p", 2)]);
+        assert_eq!(lines[1].served_by, vec![served("c", 1)]);
+    }
+
+    #[test]
+    fn a_line_named_with_too_many_units_is_not_named() {
+        let b = [
+            basis("0", Some("u"), 1, 1000),
+            basis("1", Some("u"), 1, 1000),
+        ];
+        let split = Pick::Lines(vec![
+            PickLine {
+                key: "0".into(),
+                served_by: vec![served("p", 5)],
+            },
+            PickLine {
+                key: "1".into(),
+                served_by: vec![served("q", 1)],
+            },
+        ]);
+        let lines = at_handover(&b, &picks(&[("u", split)]), ANYONE, "c");
+        assert_eq!(lines[0].served_by, vec![served("c", 1)]);
+        assert_eq!(lines[1].served_by, vec![served("q", 1)]);
+    }
+
+    #[test]
+    fn a_person_not_allowed_is_whoever_charged_and_the_charger_always_is() {
+        let b = [basis("0", Some("u"), 2, 2000)];
+        let only_q: &dyn Fn(&str) -> bool = &|p| p == "q";
+        let lines = at_handover(&b, &picks(&[("u", Pick::Person("x".into()))]), only_q, "c");
+        assert_eq!(lines[0].served_by, vec![served("c", 2)]);
+        let none: &dyn Fn(&str) -> bool = &|_| false;
+        let lines = at_handover(&b, &BTreeMap::new(), none, "c");
+        assert_eq!(lines[0].served_by, vec![served("c", 2)]);
+    }
+
+    #[test]
+    fn a_line_with_no_unit_is_whoever_charged() {
+        let b = [basis("0", None, 1, 1000), basis("1", Some("u"), 1, 1000)];
+        let lines = at_handover(&b, &picks(&[("u", Pick::Person("p".into()))]), ANYONE, "c");
+        assert_eq!(lines[0].served_by, vec![served("c", 1)]);
+        assert_eq!(lines[1].served_by, vec![served("p", 1)]);
+    }
+
+    #[test]
+    fn a_pick_reads_leniently_and_round_trips() {
+        let read = |j: &str| Pick::read(&serde_json::from_str::<PickWire>(j).unwrap());
+        assert_eq!(read(r#"{"charger": true}"#), Some(Pick::Charger));
+        assert_eq!(read(r#"{"person": " p "}"#), Some(Pick::Person("p".into())));
+        assert_eq!(read(r#"{"charger": false, "person": ""}"#), None);
+        assert_eq!(read(r#"{}"#), None);
+        assert_eq!(
+            read(r#"{"charger": true, "person": "p"}"#),
+            Some(Pick::Charger),
+            "the first field wins"
+        );
+        let split = Pick::Lines(vec![PickLine {
+            key: "0".into(),
+            served_by: vec![served("p", 1)],
+        }]);
+        for p in [Pick::Charger, Pick::Person("p".into()), split] {
+            let json = serde_json::to_string(&p.wire()).unwrap();
+            assert_eq!(read(&json), Some(p));
+        }
+        assert_eq!(
+            serde_json::to_string(&Pick::Person("p".into()).wire()).unwrap(),
+            r#"{"person":"p"}"#
+        );
     }
 }
