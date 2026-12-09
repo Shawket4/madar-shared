@@ -3,6 +3,25 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.22.0 (2026-12-09) — Who's serving can be named at the handover
+
+**What changes:** nothing for existing callers; two additions. A branch may ask "Who's serving?"
+when an order is handed over instead of at Charge (owner, 2026-12-09). The sale is taken with
+nobody named; each handover (a counter sale's one, or each round of a dine-in bill) names who
+served what it hands over, and the sale's credit is worked out again from every pick so far.
+
+- `madar_money::serve::at_handover(basis, picks, allowed, charger)`: the sale's lines with every
+  unit given a person. A line whose unit has no pick, or "who charged" (`Pick::Charger`), is the
+  charger's; `Pick::Person` takes every unit of its handover; `Pick::Lines` (split by item) names
+  units per line, and a line named with more units than it has is read as not named. Then
+  `repair` with the charger as fallback (the charger is always allowed). `people`, `lead` and
+  `shares` then work as for a split made at Charge.
+- `BasisLine` (key, unit, quantity, value): a sale's "serve basis", stored with it. `Pick`,
+  `PickLine`, `PickWire` (`{"charger": true}` | `{"person": id}` | `{"lines": [...]}`): the
+  pick's wire form, read leniently (`Pick::read`).
+- `madar_flow::flow::hand_over_event(&Folded)`: the last `hand_over` / `close_all` that applied,
+  while the unit stands handed over. An undone hand over no longer credits anyone.
+
 ## v0.21.0 (2026-12-06) — An option can take an ingredient out
 
 **What changes:** nothing for a view or a line without it. `madar_catalog::OptionView` and
