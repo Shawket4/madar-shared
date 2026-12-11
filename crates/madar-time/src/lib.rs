@@ -45,6 +45,7 @@ pub use time::{
     Date, Duration, Month, OffsetDateTime, PrimitiveDateTime, Time, UtcOffset, Weekday,
 };
 
+pub mod ext;
 pub mod ser;
 pub mod wire;
 mod zone;

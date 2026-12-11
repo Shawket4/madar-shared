@@ -26,6 +26,10 @@ wall-clock, week, shift, staff-pool and till vectors pass unchanged, and so do t
   a time; as an instant it is still the next second, as chrono meant), and years stop at 9999.
 - New: `madar_time::add_months` (chrono's `checked_add_months`), `to_rfc3339_in_opts`,
   `in_zone`, `local_datetime`.
+- `madar_time::ext::{InstantExt, DateExt, TimeExt, NaiveExt}`: chrono's methods by their new
+  names (`rfc3339()`, `rfc3339_z()`, `unix_millis()`, `utc_date()`, `ymd()`, `hms()`,
+  `strftime()`, …), each the `wire` function. Never use the `time` types' own `Display`: it
+  writes `9:07:55.0` where chrono wrote `09:07:55`.
 - **utoipa 6** for the crates' optional OpenAPI schemas (madar-dawam, madar-inventory,
   madar-menu, madar-card). Instant fields declare `format: date-time` themselves.
 - The wasm is smaller: `full` 1,380 → 751 KB, `public` 379 → 275 KB; the `.d.ts` files are
