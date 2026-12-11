@@ -11,16 +11,9 @@ all-features = true
 # unsound crate, a yanked version. Ignore one only with a reason here.
 version = 2
 yanked = "deny"
-ignore = [
-    # 2026-12-02: chrono and chrono-tz were marked "unmaintained". Not a
-    # vulnerability. The zone rule (madar-time) is built on them in every repo,
-    # so replacing them is its own piece of work, to be decided by the owner.
-    # Listed here so the check keeps catching anything NEW.
-    "RUSTSEC-2026-0543",
-    "RUSTSEC-2026-0555",
-    # chrono-tz-build (chrono-tz's build script): the same family, same decision.
-    "RUSTSEC-2026-0559",
-]
+# Nothing ignored: chrono and chrono-tz (RUSTSEC-2026-0543/0555/0559) left the
+# tree on 2026-12-11 (madar-time on `time` + jiff).
+ignore = []
 
 [licenses]
 version = 2

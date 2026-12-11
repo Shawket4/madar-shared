@@ -19,8 +19,6 @@ workspace = true
 # shared crate must not switch features on in either consumer.
 rust_decimal = { version = "1", default-features = false }
 serde = { version = "1", features = ["derive"] }
-chrono = { version = "0.4", default-features = false, features = ["std"] }
-chrono-tz = "0.10"
 # The business date is madar-time's (one copy, same tag).
 madar-time = { path = "../madar-time", version = "0.6.0" }
 # The discount act is judged by madar-authz (one copy, same tag).

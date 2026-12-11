@@ -21,7 +21,6 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::flow::{Kind, Step};
@@ -187,7 +186,8 @@ fn nearest_rank(sorted: &[i64], percent: usize) -> Option<i64> {
 #[must_use]
 pub fn hour_of(zone: Option<&str>, at: i64) -> u32 {
     let tz = madar_time::zone_or_default(zone).tz;
-    let at: DateTime<Utc> = DateTime::from_timestamp_millis(at).unwrap_or_default();
+    let at =
+        madar_time::wire::from_unix_millis(at).unwrap_or(madar_time::OffsetDateTime::UNIX_EPOCH);
     madar_time::minutes_of_day(tz, at) / 60
 }
 

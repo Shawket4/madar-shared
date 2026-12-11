@@ -13,8 +13,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-# No `clock`: nothing here reads the time. Instants arrive as RFC 3339.
-chrono = { version = "0.4", default-features = false, features = ["std"] }
+# Instants arrive as RFC 3339, read as madar-time reads them (no clock).
+madar-time = { path = "../madar-time", version = "0.6.0" }
 serde = { version = "1", features = ["derive"] }
 # The refund tax/service split is madar-money's (one copy, same tag).
 madar-money = { path = "../madar-money", version = "0.6.0" }

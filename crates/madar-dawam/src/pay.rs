@@ -1,20 +1,20 @@
 //! The pay period.
 
-use chrono::{Datelike, Duration, Months, NaiveDate};
+use madar_time::{add_months, Date, Duration};
 
 /// The pay window holding `day`: from `start_day` of one month to the day
 /// before it in the next. `start_day` is clamped to 1–28; 1 is the calendar
 /// month. MadarRust `staff/dawam/pay.rs` `period_window`; madar-core
 /// `dawam.rs` `period_around`.
-pub fn period_window(day: NaiveDate, start_day: i64) -> (NaiveDate, NaiveDate) {
-    let start_day = u32::try_from(start_day.clamp(1, 28)).unwrap_or(1);
-    let this = NaiveDate::from_ymd_opt(day.year(), day.month(), start_day).expect("day <= 28");
+pub fn period_window(day: Date, start_day: i64) -> (Date, Date) {
+    let start_day = u8::try_from(start_day.clamp(1, 28)).unwrap_or(1);
+    let this = Date::from_calendar_date(day.year(), day.month(), start_day).expect("day <= 28");
     let start = if day >= this {
         this
     } else {
-        this.checked_sub_months(Months::new(1)).expect("in range")
+        add_months(this, -1).expect("in range")
     };
-    let end = start.checked_add_months(Months::new(1)).expect("in range") - Duration::days(1);
+    let end = add_months(start, 1).expect("in range") - Duration::days(1);
     (start, end)
 }
 

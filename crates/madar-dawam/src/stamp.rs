@@ -7,7 +7,7 @@
 //! signature is HMAC-SHA256 and is made and checked on the server only; this
 //! module only shapes and reads it.
 
-use chrono::{DateTime, Utc};
+use madar_time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
 
 /// The response header every staff-app response carries.
@@ -24,7 +24,9 @@ pub const ANCHOR_VERSION: &str = "v1";
 pub struct OfflineStamp {
     /// The last server time the phone saw. Only a guide: a valid `anchor`
     /// replaces it, and without one the punch is marked unverified.
-    pub server_time: DateTime<Utc>,
+    #[serde(with = "madar_time::ser::instant")]
+    #[cfg_attr(feature = "utoipa", schema(value_type = String, format = DateTime))]
+    pub server_time: OffsetDateTime,
     /// Time-since-boot elapsed from `server_time` to the event, in ms.
     pub elapsed_ms: i64,
     /// The phone restarted after `server_time`, so `elapsed_ms` means nothing.
@@ -32,8 +34,9 @@ pub struct OfflineStamp {
     pub rebooted: bool,
     /// The GPS fix's own satellite time, when the platform gives one (Android's
     /// GNSS provider; iOS gives none).
-    #[serde(default)]
-    pub gps_time: Option<DateTime<Utc>>,
+    #[serde(default, with = "madar_time::ser::instant_opt")]
+    #[cfg_attr(feature = "utoipa", schema(value_type = Option<String>, format = DateTime))]
+    pub gps_time: Option<OffsetDateTime>,
     /// The `X-Dawam-Time` value of the last response the phone saw (signed).
     #[serde(default)]
     pub anchor: Option<String>,

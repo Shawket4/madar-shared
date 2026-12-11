@@ -28,8 +28,6 @@ public = [
     "dep:madar-ids",
     "dep:rust_decimal",
     "dep:madar-time",
-    "dep:chrono",
-    "dep:chrono-tz",
 ]
 # The web dashboard: every rule it computes. A superset of `public`.
 full = [
@@ -77,8 +75,3 @@ madar-menu = { path = "../madar-menu", features = ["foodics", "tsify"], optional
 madar-card = { path = "../madar-card", features = ["tsify"], optional = true }
 
 rust_decimal = { version = "1", default-features = false, optional = true }
-chrono = { version = "0.4", default-features = false, features = ["std"], optional = true }
-# `filter-by-regex`: the `public` build keeps only the zones in
-# scripts/tz-filter.txt (CHRONO_TZ_TIMEZONE_FILTER); `full` sets no filter and
-# keeps every zone.
-chrono-tz = { version = "0.10", features = ["filter-by-regex"], optional = true }

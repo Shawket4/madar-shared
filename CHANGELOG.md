@@ -3,6 +3,35 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.23.0 (unreleased) — chrono and chrono-tz are gone; utoipa 6
+
+**What changes:** the types, not the results. chrono and chrono-tz were marked unmaintained
+(RUSTSEC-2026-0543/0555/0559); the owner chose `time` for instants and dates, and jiff's tz
+database for zones (2026-12-11). Every rule gives the same answers: the day-bound, business-date,
+wall-clock, week, shift, staff-pool and till vectors pass unchanged, and so do the wasm's 111.
+
+- **Types.** An instant is `time::OffsetDateTime` (always UTC once read), a date `time::Date`,
+  a wall time `time::Time`, a wall date-time `time::PrimitiveDateTime`; madar-time re-exports
+  them (`madar_time::{OffsetDateTime, Date, Time, PrimitiveDateTime, Duration, Month, Weekday}`).
+- **Zones.** `madar_time::Tz` replaces `chrono_tz::Tz`: a `Copy` handle over the tz database jiff
+  ships (jiff-tzdb, tzdata 2026f), cut by madar-time's build script. The same 597 names parse,
+  exactly and case-sensitively (`Factory` does not, as before). `MADAR_TZ_FILTER` replaces
+  `CHRONO_TZ_TIMEZONE_FILTER` for the public wasm.
+- **The wire, unchanged byte for byte.** `madar_time::wire` writes and reads instants, dates and
+  times exactly as chrono 0.4.45 did (`rfc3339`, `rfc3339_z`, `rfc3339_opts`, `display_utc`,
+  `rfc2822`, `strftime`, `parse_instant`, `parse_rfc3339`, `parse_date`, `parse_time`, …), and
+  `madar_time::ser::{instant, at_offset, date, time, naive}` (and `_opt`) are the serde adapters
+  every struct field uses. Pinned by `vectors/chrono_wire_vectors.json`, recorded from chrono
+  itself. Two deliberate differences: a leap second is no time of day (`23:59:60` is refused as
+  a time; as an instant it is still the next second, as chrono meant), and years stop at 9999.
+- New: `madar_time::add_months` (chrono's `checked_add_months`), `to_rfc3339_in_opts`,
+  `in_zone`, `local_datetime`.
+- **utoipa 6** for the crates' optional OpenAPI schemas (madar-dawam, madar-inventory,
+  madar-menu, madar-card). Instant fields declare `format: date-time` themselves.
+- The wasm is smaller: `full` 1,380 → 751 KB, `public` 379 → 275 KB; the `.d.ts` files are
+  unchanged.
+- deny.toml ignores nothing.
+
 ## v0.22.0 (2026-12-09) — Who's serving can be named at the handover
 
 **What changes:** nothing for existing callers; two additions. A branch may ask "Who's serving?"
