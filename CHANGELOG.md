@@ -3,7 +3,7 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
-## v0.23.0 (unreleased) — chrono and chrono-tz are gone; utoipa 6
+## v0.23.0 (2026-12-11) — chrono and chrono-tz are gone; utoipa 6
 
 **What changes:** the types, not the results. chrono and chrono-tz were marked unmaintained
 (RUSTSEC-2026-0543/0555/0559); the owner chose `time` for instants and dates, and jiff's tz
