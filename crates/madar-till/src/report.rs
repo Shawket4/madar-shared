@@ -22,7 +22,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use chrono::{DateTime, FixedOffset};
+use madar_time::OffsetDateTime;
 
 /// One tender of a sale (`order_payments`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -177,8 +177,8 @@ pub fn movements(rows: Vec<MovementRow>) -> Vec<Movement> {
         })
         .collect();
     out.sort_by(|a, b| {
-        let ta = DateTime::parse_from_rfc3339(&a.created_at).ok();
-        let tb = DateTime::parse_from_rfc3339(&b.created_at).ok();
+        let ta = madar_time::wire::parse_rfc3339(&a.created_at);
+        let tb = madar_time::wire::parse_rfc3339(&b.created_at);
         ta.cmp(&tb).then_with(|| a.id.cmp(&b.id))
     });
     out
@@ -500,10 +500,10 @@ pub fn is_blank_method(method: &str) -> bool {
 /// `created_at` sorting LAST as Postgres sorts a NULL.
 #[must_use]
 pub fn fallback_cash_method(methods: &[Method]) -> Option<&Method> {
-    let at = |m: &Method| -> Option<DateTime<FixedOffset>> {
+    let at = |m: &Method| -> Option<OffsetDateTime> {
         m.created_at
             .as_deref()
-            .and_then(|t| DateTime::parse_from_rfc3339(t).ok())
+            .and_then(madar_time::wire::parse_rfc3339)
     };
     let mut cash: Vec<&Method> = methods.iter().filter(|m| m.is_cash).collect();
     cash.sort_by(|a, b| {

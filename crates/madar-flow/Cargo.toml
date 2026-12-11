@@ -14,9 +14,6 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-# No `clock`: nothing here reads the time. Instants arrive as epoch milliseconds.
-chrono = { version = "0.4", default-features = false, features = ["std"] }
-chrono-tz = "0.10"
 serde = { version = "1", features = ["derive"] }
 uuid = { version = "1", default-features = false, features = ["v5"] }
 # The hour a unit started in, in its branch's zone (the one zone rule).

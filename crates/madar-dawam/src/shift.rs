@@ -16,20 +16,19 @@
 //! - a time that never happens (the spring-forward gap) moves forward by the
 //!   gap: it is read at the offset in force before the jump.
 
-use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime, Utc};
-use chrono_tz::Tz;
+use madar_time::{Date, OffsetDateTime, PrimitiveDateTime, Time, Tz};
 
 /// A wall-clock time in `tz` as an instant, the way Postgres's `timestamp AT
 /// TIME ZONE tz` places it: madar-time's [`madar_time::try_wall_instant`] with
 /// the LATER reading of a time that happens twice.
 #[must_use]
-pub fn wall_instant(tz: Tz, wall: NaiveDateTime) -> Option<DateTime<Utc>> {
+pub fn wall_instant(tz: Tz, wall: PrimitiveDateTime) -> Option<OffsetDateTime> {
     madar_time::try_wall_instant(tz, wall, madar_time::Repeated::Later)
 }
 
 /// Whether a shift from `start` to `end` crosses midnight: its end does not
 /// come after its start (`end <= start`, a 24-hour shift included).
-pub fn overnight(start: NaiveTime, end: NaiveTime) -> bool {
+pub fn overnight(start: Time, end: Time) -> bool {
     end <= start
 }
 
@@ -37,18 +36,18 @@ pub fn overnight(start: NaiveTime, end: NaiveTime) -> bool {
 /// the end on the next date when the shift is [`overnight`].
 pub fn instants(
     tz: Tz,
-    date: NaiveDate,
-    start: NaiveTime,
-    end: NaiveTime,
-) -> Option<(DateTime<Utc>, DateTime<Utc>)> {
+    date: Date,
+    start: Time,
+    end: Time,
+) -> Option<(OffsetDateTime, OffsetDateTime)> {
     let end_date = if overnight(start, end) {
-        date.succ_opt()?
+        date.next_day()?
     } else {
         date
     };
     Some((
-        wall_instant(tz, date.and_time(start))?,
-        wall_instant(tz, end_date.and_time(end))?,
+        wall_instant(tz, PrimitiveDateTime::new(date, start))?,
+        wall_instant(tz, PrimitiveDateTime::new(end_date, end))?,
     ))
 }
 
@@ -65,7 +64,7 @@ pub mod vectors {
 
     use std::path::PathBuf;
 
-    use chrono::{DateTime, NaiveDate, NaiveTime, Utc};
+    use madar_time::{Date, OffsetDateTime, Time};
     use serde::{Deserialize, Serialize};
 
     use super::instants;
@@ -73,11 +72,16 @@ pub mod vectors {
     #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
     pub struct ShiftVector {
         pub zone: String,
-        pub date: NaiveDate,
-        pub start: NaiveTime,
-        pub end: NaiveTime,
-        pub start_at: DateTime<Utc>,
-        pub end_at: DateTime<Utc>,
+        #[serde(with = "madar_time::ser::date")]
+        pub date: Date,
+        #[serde(with = "madar_time::ser::time")]
+        pub start: Time,
+        #[serde(with = "madar_time::ser::time")]
+        pub end: Time,
+        #[serde(with = "madar_time::ser::instant")]
+        pub start_at: OffsetDateTime,
+        #[serde(with = "madar_time::ser::instant")]
+        pub end_at: OffsetDateTime,
     }
 
     pub fn fixture_path() -> PathBuf {
@@ -118,12 +122,12 @@ pub mod vectors {
         ];
         let mut out = Vec::new();
         for (zone, dates) in days {
-            let tz: chrono_tz::Tz = zone.parse().unwrap();
+            let tz: madar_time::Tz = zone.parse().unwrap();
             for d in *dates {
-                let date: NaiveDate = d.parse().unwrap();
+                let date = madar_time::wire::parse_date(d).unwrap();
                 for (s, e) in times {
-                    let start: NaiveTime = format!("{s}:00").parse().unwrap();
-                    let end: NaiveTime = format!("{e}:00").parse().unwrap();
+                    let start = madar_time::wire::parse_time(s).unwrap();
+                    let end = madar_time::wire::parse_time(e).unwrap();
                     let (start_at, end_at) = instants(tz, date, start, end).unwrap();
                     out.push(ShiftVector {
                         zone: zone.to_string(),
@@ -161,18 +165,13 @@ pub mod vectors {
         /// DW1's two cases, as the discovery found them.
         #[test]
         fn cairo_dst_days_are_placed_as_postgres_places_them() {
-            let tz: chrono_tz::Tz = "Africa/Cairo".parse().unwrap();
+            let tz: madar_time::Tz = "Africa/Cairo".parse().unwrap();
             let at = |d: &str, t: &str| {
-                super::super::wall_instant(tz, format!("{d}T{t}:00").parse().unwrap()).unwrap()
+                let wall = madar_time::wire::parse_naive(&format!("{d}T{t}:00")).unwrap();
+                madar_time::wire::rfc3339(super::super::wall_instant(tz, wall).unwrap())
             };
-            assert_eq!(
-                at("2026-04-24", "00:30").to_rfc3339(),
-                "2026-04-23T22:30:00+00:00"
-            );
-            assert_eq!(
-                at("2026-10-29", "23:30").to_rfc3339(),
-                "2026-10-29T21:30:00+00:00"
-            );
+            assert_eq!(at("2026-04-24", "00:30"), "2026-04-23T22:30:00+00:00");
+            assert_eq!(at("2026-10-29", "23:30"), "2026-10-29T21:30:00+00:00");
         }
     }
 }

@@ -11,7 +11,7 @@
 //! `void_ask`); madar-core `approvals.rs` `order_facts` computes the same
 //! facts from its ledger with this.
 
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 
 use crate::{Cap, Request};
 
@@ -37,8 +37,8 @@ impl VoidAsk {
 pub fn void_facts<T: PartialEq + ?Sized>(
     order_teller: &T,
     actor: &T,
-    created_at: DateTime<Utc>,
-    at: DateTime<Utc>,
+    created_at: OffsetDateTime,
+    at: OffsetDateTime,
 ) -> VoidAsk {
     VoidAsk {
         own: order_teller == actor,
@@ -47,16 +47,16 @@ pub fn void_facts<T: PartialEq + ?Sized>(
 }
 
 /// Whole minutes from `created_at` to `at`, never negative.
-pub fn age_minutes(created_at: DateTime<Utc>, at: DateTime<Utc>) -> i64 {
-    (at - created_at).num_minutes().max(0)
+pub fn age_minutes(created_at: OffsetDateTime, at: OffsetDateTime) -> i64 {
+    (at - created_at).whole_minutes().max(0)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn t(s: &str) -> DateTime<Utc> {
-        s.parse().unwrap()
+    fn t(s: &str) -> OffsetDateTime {
+        madar_time::wire::parse_instant(s).unwrap()
     }
 
     #[test]

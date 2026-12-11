@@ -80,20 +80,19 @@ where
 }
 
 #[cfg(feature = "public")]
-fn zone(name: &str) -> Result<chrono_tz::Tz, JsError> {
+fn zone(name: &str) -> Result<madar_time::Tz, JsError> {
     madar_time::parse_zone(name)
         .ok_or_else(|| JsError::new("unknown time zone, or one this build leaves out"))
 }
 
 #[cfg(feature = "public")]
-fn ymd(d: chrono::NaiveDate) -> String {
-    use chrono::Datelike;
-    format!("{:04}-{:02}-{:02}", d.year(), d.month(), d.day())
+fn ymd(d: madar_time::Date) -> String {
+    format!("{:04}-{:02}-{:02}", d.year(), u8::from(d.month()), d.day())
 }
 
 #[cfg(feature = "public")]
-fn instant(ms: f64) -> Result<chrono::DateTime<chrono::Utc>, JsError> {
-    chrono::DateTime::from_timestamp_millis(int(ms)?)
+fn instant(ms: f64) -> Result<madar_time::OffsetDateTime, JsError> {
+    madar_time::wire::from_unix_millis(int(ms)?)
         .ok_or_else(|| JsError::new("epoch milliseconds out of range"))
 }
 
@@ -334,7 +333,6 @@ mod public {
 
 #[cfg(feature = "full")]
 mod full {
-    use chrono::NaiveDate;
     use madar_catalog::combo::SlotView;
     use madar_inventory::replenish::Input as ReplenishInput;
     use madar_inventory::transfer::{Action, Side, TransferStatus};
@@ -346,15 +344,23 @@ mod full {
 
     use super::*;
 
-    /// `YYYY-MM-DD`, read by hand: chrono's text parser would add to the
-    /// download for one format.
-    fn date(s: &str) -> Result<NaiveDate, JsError> {
+    /// `YYYY-MM-DD`, read by hand, as it always was here (any number of
+    /// digits per field).
+    fn date(s: &str) -> Result<madar_time::Date, JsError> {
         let mut p = s.splitn(3, '-');
         let mut num = || p.next().and_then(|x| x.parse::<u32>().ok());
         let (y, m, d) = (num(), num(), num());
         y.zip(m)
             .zip(d)
-            .and_then(|((y, m), d)| NaiveDate::from_ymd_opt(i32::try_from(y).ok()?, m, d))
+            .and_then(|((y, m), d)| {
+                let month = madar_time::Month::try_from(u8::try_from(m).ok()?).ok()?;
+                madar_time::Date::from_calendar_date(
+                    i32::try_from(y).ok()?,
+                    month,
+                    u8::try_from(d).ok()?,
+                )
+                .ok()
+            })
             .ok_or_else(|| JsError::new("expected a YYYY-MM-DD date"))
     }
 
@@ -365,7 +371,10 @@ mod full {
     #[wasm_bindgen(unchecked_return_type = "[number, number]")]
     pub fn day_bounds(tz: &str, date: &str) -> Result<JsValue, JsError> {
         let (a, b) = madar_time::day_bounds(zone(tz)?, self::date(date)?);
-        out(&(a.timestamp_millis(), b.timestamp_millis()))
+        out(&(
+            madar_time::wire::unix_millis(a),
+            madar_time::wire::unix_millis(b),
+        ))
     }
 
     /// The Saturday the week holding `date` starts on.
@@ -399,7 +408,7 @@ mod full {
     #[wasm_bindgen]
     pub fn local_instant(tz: &str, date: &str, hour: f64, minute: f64) -> Result<f64, JsError> {
         let at = madar_time::local_instant(zone(tz)?, self::date(date)?, int(hour)?, int(minute)?);
-        Ok(at.timestamp_millis() as f64)
+        Ok(madar_time::wire::unix_millis(at) as f64)
     }
 
     // ── Dawam pay (madar-dawam) ──────────────────────────────────────────

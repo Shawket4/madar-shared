@@ -129,7 +129,7 @@ and `dist/SHA256SUMS`. The recipe, each step measured (SHARED_RULES_PLAN.md
 Step 3): the pinned nightly (`nightly-2026-06-16`, rustc `01dfd7924`, checked by
 commit) with `-Z build-std=std,panic_abort -Z build-std-features=optimize_for_size`
 and `-Cpanic=immediate-abort`; the `wasm` profile (opt-level `z`, fat LTO, one
-codegen unit; native builds never use it); chrono-tz cut to the zone filter in `public` only;
+codegen unit; native builds never use it); madar-time's zone table cut to the zone filter in `public` only;
 `wasm-bindgen --target web` (CLI 0.2.129, the crate's exact pin); `wasm-opt -Oz
 --converge --strip-debug --strip-producers`. Brotli, wasm + glue: `public`
 about 76 KB, `full` about 165 KB (every time zone). The crate also builds on stable (`cargo build

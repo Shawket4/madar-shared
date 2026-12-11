@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use chrono::NaiveDate;
+use madar_time::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::{geofence, pay, stamp};
@@ -31,10 +31,13 @@ pub struct FenceVector {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PeriodVector {
-    pub day: NaiveDate,
+    #[serde(with = "madar_time::ser::date")]
+    pub day: Date,
     pub start_day: i64,
-    pub start: NaiveDate,
-    pub end: NaiveDate,
+    #[serde(with = "madar_time::ser::date")]
+    pub start: Date,
+    #[serde(with = "madar_time::ser::date")]
+    pub end: Date,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -106,7 +109,7 @@ pub fn generate() -> Vectors {
         "2028-02-29",
     ];
     for day in days {
-        let day: NaiveDate = day.parse().unwrap();
+        let day = madar_time::wire::parse_date(day).unwrap();
         for start_day in [-3, 0, 1, 15, 26, 28, 29, 31] {
             let (start, end) = pay::period_window(day, start_day);
             periods.push(PeriodVector {
