@@ -54,6 +54,8 @@ pub const OPS: &[&str] = &[
     "record_waste",
     "record_staff_drink",
     "order_flow_event",
+    "drawer_opened",
+    "record_discard",
 ];
 
 /// Permanent aliases: `(old name, the op it means)` (POS v0.5.1 / v0.6.0).
@@ -95,6 +97,11 @@ pub enum ReplayOp {
     VoidOrder {
         teller_id: Uuid,
         order_id: Uuid,
+        /// The till that rang it (MadarRust review round 3, R3-S3): a LAN
+        /// peer relaying the op keeps it, so the approval that till took
+        /// still holds.
+        #[serde(default)]
+        device_id: Option<Uuid>,
         request: Value,
     },
     RefundOrder {
@@ -136,17 +143,32 @@ pub enum ReplayOp {
     SettleOpenTicket {
         teller_id: Uuid,
         ticket_id: Uuid,
+        /// The till that rang it (MadarRust review round 3, R3-S3): a LAN
+        /// peer relaying the op keeps it, so the approval that till took
+        /// still holds.
+        #[serde(default)]
+        device_id: Option<Uuid>,
         request: Value,
     },
     VoidOpenTicket {
         teller_id: Uuid,
         ticket_id: Uuid,
+        /// The till that rang it (MadarRust review round 3, R3-S3): a LAN
+        /// peer relaying the op keeps it, so the approval that till took
+        /// still holds.
+        #[serde(default)]
+        device_id: Option<Uuid>,
         request: Value,
     },
     VoidTicketLine {
         teller_id: Uuid,
         ticket_id: Uuid,
         item_id: Uuid,
+        /// The till that rang it (MadarRust review round 3, R3-S3): a LAN
+        /// peer relaying the op keeps it, so the approval that till took
+        /// still holds.
+        #[serde(default)]
+        device_id: Option<Uuid>,
         request: Value,
     },
     BumpKitchenItem {
@@ -235,6 +257,31 @@ pub enum ReplayOp {
         branch_id: Uuid,
         request: Value,
     },
+    /// The till's own "Open drawer" button (sweep 2026-12-11): who opened the
+    /// cash drawer, when, on which till and device. A fact the server never
+    /// refuses; the id inside `request` is client-minted, so a re-flush is
+    /// one row.
+    DrawerOpened {
+        teller_id: Uuid,
+        till_id: Uuid,
+        #[serde(default)]
+        device_id: Option<Uuid>,
+        request: Value,
+    },
+    /// The record of a refused (dead) op thrown away on the till (sweep
+    /// 2026-12-11, CORE-W2-3): what it was, its amount, who threw it away,
+    /// and the manager's `approval` they had. The server keeps it for the
+    /// owner's review queue and never refuses it.
+    RecordDiscard {
+        teller_id: Uuid,
+        branch_id: Uuid,
+        /// The till that rang it (MadarRust review round 3, R3-S3): a LAN
+        /// peer relaying the op keeps it, so the approval that till took
+        /// still holds.
+        #[serde(default)]
+        device_id: Option<Uuid>,
+        request: Value,
+    },
 }
 
 impl ReplayOp {
@@ -271,13 +318,16 @@ impl ReplayOp {
             ReplayOp::RecordWaste { .. } => "record_waste",
             ReplayOp::RecordStaffDrink { .. } => "record_staff_drink",
             ReplayOp::OrderFlowEvent { .. } => "order_flow_event",
+            ReplayOp::DrawerOpened { .. } => "drawer_opened",
+            ReplayOp::RecordDiscard { .. } => "record_discard",
         }
     }
 }
 
 /// The manager's approval an envelope carries, if any (the server reads it
 /// beside the op: `void_order`, `refund_order`, `spot_report_view`,
-/// `settle_open_ticket`, `record_waste`, `record_staff_drink`).
+/// `settle_open_ticket`, `void_open_ticket`, `void_ticket_line`,
+/// `record_waste`, `record_staff_drink`, `record_discard`).
 #[must_use]
 pub fn approval_of(envelope: &Value) -> Option<&Value> {
     envelope.get("approval").filter(|a| !a.is_null())
@@ -302,6 +352,30 @@ mod tests {
         }
         let missing: Vec<&&str> = OPS.iter().filter(|o| !seen.contains(**o)).collect();
         assert!(missing.is_empty(), "the fixture lacks {missing:?}");
+    }
+
+    /// The till's "Open drawer" record and the record of a refused op it
+    /// threw away (sweep 2026-12-11, till trust), as madar-core's
+    /// `replay_envelope` builds them: the server has read both since that
+    /// sweep, so they are ops of the current server like any other.
+    #[test]
+    fn the_drawer_and_discard_records_are_current_ops() {
+        let t = "00000000-0000-4000-8000-000000000001";
+        let drawer = serde_json::json!({
+            "op": "drawer_opened", "teller_id": t, "till_id": t, "device_id": t,
+            "request": { "id": t, "opened_at": "2026-09-24T09:00:00Z" }
+        });
+        let discard = serde_json::json!({
+            "op": "record_discard", "teller_id": t, "branch_id": t, "device_id": t,
+            "request": { "id": t, "op_type": "create_order", "amount_minor": 1000 },
+            "approval": { "token": "x" }
+        });
+        for (env, op) in [(drawer, "drawer_opened"), (discard, "record_discard")] {
+            let parsed: ReplayOp =
+                serde_json::from_value(env).unwrap_or_else(|e| panic!("{op}: {e}"));
+            assert_eq!(parsed.op(), op);
+            assert!(OPS.contains(&op), "{op} is not in OPS");
+        }
     }
 
     #[test]
