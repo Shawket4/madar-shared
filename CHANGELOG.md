@@ -3,6 +3,17 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## Unreleased (fix/sweep-p1, 2026-12-12) — one rule for a person's name
+
+**What changes:** a new rule, no existing result. `madar_ids::person_name` holds the form a person's
+name is stored in (`tidy`: trimmed, every run of Unicode white space made one space, invisible
+direction and zero-width marks dropped, case kept) and the key a person is found by (`key`: `tidy`,
+then lower case). The backend's PIN sign-in by name, its per-account throttle key and the till's
+offline sign-in compare `key` on BOTH sides; the backend stores new and edited names `tidy`.
+Pinned by `vectors/person_name_vectors.json` (trailing, leading and double spaces, NBSP and the
+other Unicode spaces, Arabic, mixed case). Fixes the live bug where a stored `"Ali "` could never
+sign in by name.
+
 ## v0.23.0 (2026-12-11) — chrono and chrono-tz are gone; utoipa 6
 
 **What changes:** the types, not the results. chrono and chrono-tz were marked unmaintained
