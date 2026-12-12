@@ -35,6 +35,9 @@
 //! - [`wire`] / [`ser`]: how an instant, a date or a time is written and read,
 //!   byte for byte as chrono did (pinned by
 //!   `vectors/chrono_wire_vectors.json`).
+//! - [`compat`]: the chrono calls `wire` and `ext` do not name (a date from
+//!   its parts, a wall time that happens once, API text at its own offset),
+//!   each with chrono's answer; both consumers' `time_compat` re-export it.
 //! - [`testing`]: wall-clock instants for tests and fixtures, so no test
 //!   writes a fixed offset.
 //!
@@ -45,6 +48,7 @@ pub use time::{
     Date, Duration, Month, OffsetDateTime, PrimitiveDateTime, Time, UtcOffset, Weekday,
 };
 
+pub mod compat;
 pub mod ext;
 pub mod ser;
 pub mod wire;
