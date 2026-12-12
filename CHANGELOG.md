@@ -3,6 +3,29 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## Unreleased (v0.24.0): sweep chores
+
+**What changes:** nothing a rule answers. Two replay ops join the shared list, the compat helpers
+move here from the consumers, and one capability label gets new words.
+
+- **madar-sync.** `drawer_opened` (the till's "Open drawer" record) and `record_discard` (the
+  record of a refused op thrown away) join `replay::OPS` and `ReplayOp`. The server has read both
+  since the 2026-12-11 till-trust sweep. The approval-carrying variants (`void_order`,
+  `settle_open_ticket`, `void_open_ticket`, `void_ticket_line`, `record_discard`) carry the
+  optional `device_id` the server reads. `vectors/replay_current.json` is regenerated from the
+  till (madar-core `replay_fixture`).
+- **madar-time `compat`.** The chrono helpers both consumers wrote locally during the move:
+  `ymd`, `hms`, `utc_ymd_hms`, `wall_instant_once`, `zoned`, `ymds`, `date_vec`, `PathDate`,
+  `unix_micros`, `OwnOffset::rfc3339_own`, `api_instant`, `api_ymd`, `serde_text`, `rebase_text`,
+  `query_display` and `to_utc`. They have the same answers, pinned by the vectors recorded from
+  chrono.
+- **madar-time doc.** `local_instant`'s note on booking slots now describes CUST-B1: the slots
+  read open and close with `try_wall_instant(Earliest)`.
+- **authz.** `delivery.settings.edit` reads "Edit delivery zones, fees and hours, and booking
+  settings" (AR "تعديل مناطق التوصيل والرسوم والمواعيد وإعدادات الحجز"). It also guards booking
+  settings since CUST-B8. Only the words change: the id, key, tier and defaults stay the same.
+  Both spec hashes move.
+
 ## v0.23.0 (2026-12-11) — chrono and chrono-tz are gone; utoipa 6
 
 **What changes:** the types, not the results. chrono and chrono-tz were marked unmaintained
