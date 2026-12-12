@@ -4,7 +4,7 @@
 use crate::{CapMeta, GroupMeta, Kinds, LimitKey, Limits, Risk, RoleKind, TemplateMeta, Tier};
 
 pub const SPEC_VERSION: u32 = 2;
-pub const SPEC_HASH: &str = "93caa08047f38279";
+pub const SPEC_HASH: &str = "43524700faad24f4";
 pub const WORDS: usize = 4;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -349,7 +349,7 @@ pub static CAPS: &[CapMeta] = &[
     CapMeta { cap: Cap::LegacyDeliveryOrdersDelete, key: "legacy.delivery_orders.delete", legacy: Some(("delivery_orders", "delete")), group: "delivery", tier: Tier::Legacy, risk: Risk::Normal, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Delivery orders: delete (legacy)", ar: "طلبات التوصيل: حذف (قديم)", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::DeliverySettingsCreate, key: "delivery.settings.create", legacy: Some(("delivery_settings", "create")), group: "delivery", tier: Tier::Advanced, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Add delivery zones", ar: "إضافة مناطق التوصيل", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::DeliverySettingsRead, key: "delivery.settings.read", legacy: Some(("delivery_settings", "read")), group: "delivery", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See delivery settings", ar: "عرض إعدادات التوصيل", hint_en: None, hint_ar: None },
-    CapMeta { cap: Cap::DeliverySettingsEdit, key: "delivery.settings.edit", legacy: Some(("delivery_settings", "update")), group: "delivery", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Edit delivery zones, fees and hours", ar: "تعديل مناطق التوصيل والرسوم والمواعيد", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::DeliverySettingsEdit, key: "delivery.settings.edit", legacy: Some(("delivery_settings", "update")), group: "delivery", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Edit delivery zones, fees and hours, and booking settings", ar: "تعديل مناطق التوصيل والرسوم والمواعيد وإعدادات الحجز", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::DeliverySettingsDelete, key: "delivery.settings.delete", legacy: Some(("delivery_settings", "delete")), group: "delivery", tier: Tier::Advanced, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Remove delivery zones", ar: "حذف مناطق التوصيل", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::HrStaffCreate, key: "hr.staff.create", legacy: Some(("staff", "create")), group: "hr", tier: Tier::Advanced, risk: Risk::Pii, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Add HR records", ar: "إضافة ملفات الموظفين", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::HrStaffRead, key: "hr.staff.read", legacy: Some(("staff", "read")), group: "hr", tier: Tier::Configurable, risk: Risk::Pii, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See HR records", ar: "عرض ملفات الموظفين", hint_en: None, hint_ar: None },

@@ -6,7 +6,7 @@ use madar_authz::Cap;
 use crate::{FeatureMeta, PlanLimits, PlanMeta};
 
 pub const SPEC_VERSION: u32 = 1;
-pub const SPEC_HASH: &str = "758878bbb36654dd";
+pub const SPEC_HASH: &str = "ffa604f0a3a20840";
 
 /// A thing a plan switches on: a set of capabilities plus the surfaces that
 /// have no capability of their own.
