@@ -86,6 +86,26 @@ pub fn format(decimals: u8, ticks: i64) -> String {
     )
 }
 
+/// The rule's unit word in `lang`: its Arabic word for Arabic where the shop
+/// gave one, else its own word (every language), else none.
+pub fn unit_in<'a>(rule: &'a AmountView, lang: &str) -> Option<&'a str> {
+    let own = rule
+        .unit
+        .as_deref()
+        .map(str::trim)
+        .filter(|u| !u.is_empty());
+    let arabic = rule
+        .unit_ar
+        .as_deref()
+        .map(str::trim)
+        .filter(|u| !u.is_empty());
+    if lang.to_ascii_lowercase().starts_with("ar") {
+        arabic.or(own)
+    } else {
+        own
+    }
+}
+
 /// How a sold dose is written after its option's name, in `lang`: the amount
 /// with its unit, and what the size's standard is, so nobody reads the amount
 /// as something added on top of the drink (owner, 2026-12-04):
@@ -96,14 +116,10 @@ pub fn format(decimals: u8, ticks: i64) -> String {
 ///
 /// The server writes it into the sale's add-on line and the till onto the
 /// cart line, the chit and a receipt printed offline: one copy, so they read
-/// alike. `lang` is a language tag; Arabic has its own word, every other
-/// language reads the English.
+/// alike. `lang` is a language tag; Arabic has its own word (and the unit
+/// its Arabic word, [`unit_in`]), every other language reads the English.
 pub fn written(rule: &AmountView, size: Option<&str>, ticks: i64, lang: &str) -> String {
-    let unit = rule
-        .unit
-        .as_deref()
-        .map(str::trim)
-        .filter(|u| !u.is_empty());
+    let unit = unit_in(rule, lang);
     let amount = |t: i64| match unit {
         Some(u) => format!("{} {u}", format(rule.decimals, t)),
         None => format(rule.decimals, t),
@@ -171,11 +187,7 @@ pub fn line_name(
     if rule.stops.is_empty() && !rule.optional {
         return format!("{option_name} {}", written(rule, size, ticks, lang));
     }
-    let unit = rule
-        .unit
-        .as_deref()
-        .map(str::trim)
-        .filter(|u| !u.is_empty());
+    let unit = unit_in(rule, lang);
     let amount = match unit {
         Some(u) => format!("{} {u}", format_short(rule.decimals, ticks)),
         None => format_short(rule.decimals, ticks),
@@ -241,6 +253,7 @@ pub fn sugar_preset() -> AmountView {
         max: 40,
         step: 5,
         unit: Some("tsp".into()),
+        unit_ar: Some("معلقة".into()),
         default: 0,
         by_size: Vec::new(),
         decimals: 1,
@@ -673,6 +686,7 @@ mod tests {
             decimals: 0,
             optional: false,
             stops: Vec::new(),
+            unit_ar: None,
         }
     }
 
@@ -774,20 +788,44 @@ mod tests {
             "Sugar: Ala el-riha (0.5 tsp)"
         );
         assert_eq!(line_name("Sugar", &r, None, 0, "en"), "Sugar: Sada (0 tsp)");
-        assert_eq!(line_name("سكر", &r, None, 20, "ar"), "سكر: زيادة (2 tsp)");
-        assert_eq!(line_name("سكر", &r, None, 0, "ar-EG"), "سكر: سادة (0 tsp)");
+        assert_eq!(line_name("سكر", &r, None, 20, "ar"), "سكر: زيادة (2 معلقة)");
+        assert_eq!(
+            line_name("سكر", &r, None, 0, "ar-EG"),
+            "سكر: سادة (0 معلقة)"
+        );
         assert_eq!(
             line_name("Sugar", &r, None, 15, "en"),
             "Sugar: 1.5 tsp",
             "off a stop"
         );
         assert_eq!(line_name("Sugar", &r, None, 40, "fr"), "Sugar: 4 tsp");
-        // A stop with no Arabic name reads its own in Arabic too.
+        // A stop with no Arabic name reads its own in Arabic too; a unit with
+        // no Arabic word reads its own word.
         let mut plain = sugar();
         plain.stops[2].label_ar = None;
         assert_eq!(
             line_name("سكر", &plain, None, 10, "ar"),
+            "سكر: Mazboot (1 معلقة)"
+        );
+        plain.unit_ar = Some("  ".into());
+        assert_eq!(
+            line_name("سكر", &plain, None, 10, "ar"),
             "سكر: Mazboot (1 tsp)"
+        );
+        assert_eq!(unit_in(&sugar(), "en"), Some("tsp"));
+        assert_eq!(unit_in(&sugar(), "ar"), Some("معلقة"));
+        // A plain dose with an Arabic unit reads it in Arabic only.
+        let grams = AmountView {
+            unit_ar: Some("جم".into()),
+            ..rule()
+        };
+        assert_eq!(
+            written(&grams, Some("Small"), 18, "ar"),
+            "18 جم (المعتاد 14 جم)"
+        );
+        assert_eq!(
+            written(&grams, Some("Small"), 18, "en"),
+            "18 g (standard 14 g)"
         );
         // Optional with no stops: the amount alone, nothing "standard".
         plain.stops.clear();
@@ -874,7 +912,10 @@ mod tests {
         assert_eq!(back, sugar());
         // A dose made before stops serializes exactly as before.
         let old = serde_json::to_string(&rule()).unwrap();
-        assert!(!old.contains("optional") && !old.contains("stops"), "{old}");
+        assert!(
+            !old.contains("optional") && !old.contains("stops") && !old.contains("unit_ar"),
+            "{old}"
+        );
     }
 
     fn option(id: &str, active: bool) -> GroupOption {

@@ -20,7 +20,10 @@ unchanged, and its line still reads `Coffee 9.5 g (standard 7.0 g)`.
 - `dose::line_name(option, rule, size, ticks, lang)`: the whole name of a sold dose, one copy for
   the server's sale line and the till's slip. With stops or optional: `Sugar: Mazboot (1 tsp)`
   on a stop, `Sugar: 1.5 tsp` off one; otherwise today's `written` wording.
-- `dose::sugar_preset()`: the built-in Egyptian sugar levels (Sada 0, Ala el-riha 0.5,
+- `AmountView.unit_ar` (omitted when absent): the unit's Arabic word ("معلقة"). An Arabic line reads it
+  (`dose::unit_in`), in `line_name` and `written` alike; without one the unit word is read in every
+  language, as before ("سكر: مظبوط (1 معلقة)").
+- `dose::sugar_preset()`: the built-in Egyptian sugar levels ("tsp" / "معلقة") (Sada 0, Ala el-riha 0.5,
   Mazboot 1, Ziyada 2 tsp; 0 to 4 tsp in halves, optional, opening at 0). A preset the
   dashboards offer, never a fallback.
 - `dose_vectors.json`: new `optional` and `named` arrays.

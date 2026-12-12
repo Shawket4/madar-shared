@@ -130,6 +130,11 @@ pub struct AmountView {
     /// what one unit DEDUCTS is the option's own recipe.
     #[serde(default)]
     pub unit: Option<String>,
+    /// The unit's Arabic word ("معلقة"), where the shop gave one: an Arabic
+    /// line reads it in place of [`Self::unit`]; without one, [`Self::unit`]
+    /// is read in every language, as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit_ar: Option<String>,
     /// Where the dial starts when the size names no amount of its own.
     #[serde(default)]
     pub default: i64,
