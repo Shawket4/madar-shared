@@ -375,8 +375,11 @@ pub fn local_parts(tz: Tz, at: OffsetDateTime) -> LocalParts {
 ///   30-minute step it keeps later times later, and it is what the web's
 ///   `TZDate` and Postgres (`madar_dawam::shift::wall_instant`) do.
 ///
-/// The backend's booking slots (`bookings::availability::slot_starts`)
-/// instead skip a day whose opening time is in a gap or happens twice.
+/// The backend's booking slots (`bookings::availability::slot_starts`) read
+/// their opening and closing times the same way, with [`try_wall_instant`]
+/// and [`Repeated::Earliest`], so a DST day keeps its slots (sweep
+/// 2026-12-12, CUST-B1). A slot whose wall-clock label repeats an earlier
+/// slot's on the fall-back night is listed once.
 pub fn local_instant(tz: Tz, date: Date, hour: u32, minute: u32) -> OffsetDateTime {
     let midnight = PrimitiveDateTime::new(date, Time::MIDNIGHT);
     // ponytail: minutes past the calendar's end read as the date's midnight.
