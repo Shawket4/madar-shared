@@ -3,7 +3,20 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
-## Unreleased (fix/sweep-p3) — named stops on the dose dial; an optional dose
+## v0.24.0 (2026-12-12): Release A, one rule for a person's name; named stops on the dose dial
+
+### madar-ids: `person_name` (sign-in by name)
+
+**What changes:** a new rule, no existing result. `madar_ids::person_name` holds the form a person's
+name is stored in (`tidy`: trimmed, every run of Unicode white space made one space, invisible
+direction and zero-width marks dropped, case kept) and the key a person is found by (`key`: `tidy`,
+then lower case). The backend's PIN sign-in by name, its per-account throttle key and the till's
+offline sign-in compare `key` on BOTH sides; the backend stores new and edited names `tidy`.
+Pinned by `vectors/person_name_vectors.json` (trailing, leading and double spaces, NBSP and the
+other Unicode spaces, Arabic, mixed case). Fixes the live bug where a stored `"Ali "` could never
+sign in by name.
+
+### madar-catalog dose: an optional dose, named stops, an Arabic unit word
 
 **What changes:** a dose rule may now be OPTIONAL and may name STOPS. Every dose made before
 (neither set) gives exactly the answers it gave: the dose, charge and format vectors pass
