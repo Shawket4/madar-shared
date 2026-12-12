@@ -139,6 +139,35 @@ pub struct AmountView {
     /// How many decimal places an amount has: 0 (whole) or 1 (to a tenth).
     #[serde(default)]
     pub decimals: u8,
+    /// The dose is OPTIONAL (sugar in a Turkish coffee): a line that says
+    /// nothing about it sells NONE, not the default (the default is only
+    /// where the dial opens), and a line that dials an amount sells it, zero
+    /// included, so an asked-for "none" is on the chit. False for every dose
+    /// made before it existed: nothing said is the default, zero is no line.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
+    /// Named amounts on the dial ("Mazboot", 1 tsp), least first: chips that
+    /// jump the wheel, and the name a sold amount is written with. The
+    /// effective list for the branch and the item: the server resolves the
+    /// drink's own, else the branch's, else the group's; the till and the
+    /// storefront read it as it comes. Every stop is inside the range and on
+    /// the step ([`crate::dose::fits`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stops: Vec<DoseStop>,
+}
+
+/// One named amount on a dose dial.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
+pub struct DoseStop {
+    /// What the stop is called ("Mazboot"): English, and every language
+    /// without a word of its own.
+    pub label: String,
+    /// Its Arabic name ("مظبوط"), where the shop gave one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label_ar: Option<String>,
+    /// The amount, in the rule's ticks like every number of it.
+    pub amount: i64,
 }
 
 fn one_step() -> i64 {

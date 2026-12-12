@@ -1,5 +1,5 @@
 {
-  "about": "Hand-written dose cases (the coffee dose a teller dials per drink). `rule` is a dose group's amount rule; `size` the line's size label (null: none); `asked` what the sale carried for the dose option: null means it said NOTHING about it (an older till, an online order), a number means the teller dialled it. `amount` is what is sold and deducted. Every number is in TICKS (the amount × 10^decimals); a rule with no `decimals` doses in whole units. `charge` cases: the option's price is per whole unit. Every answer was written by hand against its why.",
+  "about": "Hand-written dose cases (the coffee dose a teller dials per drink). `rule` is a dose group's amount rule; `size` the line's size label (null: none); `asked` what the sale carried for the dose option: null means it said NOTHING about it (an older till, an online order), a number means the teller dialled it. `amount` is what is sold and deducted. Every number is in TICKS (the amount × 10^decimals); a rule with no `decimals` doses in whole units. `charge` cases: the option's price is per whole unit. Every answer was written by hand against its why. `optional` cases: an optional dose's `sold` is null when nothing was said (no line at all) and the held amount otherwise, zero included. `named` cases: a sold dose's whole name on the line (`line_name`).",
   "cases": [
     {
       "name": "dialled_inside_the_range",
@@ -523,6 +523,479 @@
       "decimals": 1,
       "charge": 0,
       "why": "zero"
+    }
+  ],
+  "optional": [
+    {
+      "name": "optional_nothing_said_sells_none",
+      "rule": {
+        "min": 0,
+        "max": 40,
+        "step": 5,
+        "unit": "tsp",
+        "default": 0,
+        "decimals": 1,
+        "optional": true,
+        "stops": [
+          {
+            "label": "Sada",
+            "label_ar": "سادة",
+            "amount": 0
+          },
+          {
+            "label": "Ala el-riha",
+            "label_ar": "ع الريحة",
+            "amount": 5
+          },
+          {
+            "label": "Mazboot",
+            "label_ar": "مظبوط",
+            "amount": 10
+          },
+          {
+            "label": "Ziyada",
+            "label_ar": "زيادة",
+            "amount": 20
+          }
+        ]
+      },
+      "size": null,
+      "asked": null,
+      "sold": null,
+      "why": "untouched sugar is no sugar line, not the default"
+    },
+    {
+      "name": "optional_with_a_default_still_sells_none",
+      "rule": {
+        "min": 0,
+        "max": 40,
+        "step": 5,
+        "unit": "tsp",
+        "default": 10,
+        "decimals": 1,
+        "optional": true,
+        "stops": [
+          {
+            "label": "Sada",
+            "label_ar": "سادة",
+            "amount": 0
+          },
+          {
+            "label": "Ala el-riha",
+            "label_ar": "ع الريحة",
+            "amount": 5
+          },
+          {
+            "label": "Mazboot",
+            "label_ar": "مظبوط",
+            "amount": 10
+          },
+          {
+            "label": "Ziyada",
+            "label_ar": "زيادة",
+            "amount": 20
+          }
+        ]
+      },
+      "size": null,
+      "asked": null,
+      "sold": null,
+      "why": "the default is only where the dial opens"
+    },
+    {
+      "name": "optional_zero_is_asked_for",
+      "rule": {
+        "min": 0,
+        "max": 40,
+        "step": 5,
+        "unit": "tsp",
+        "default": 0,
+        "decimals": 1,
+        "optional": true,
+        "stops": [
+          {
+            "label": "Sada",
+            "label_ar": "سادة",
+            "amount": 0
+          },
+          {
+            "label": "Ala el-riha",
+            "label_ar": "ع الريحة",
+            "amount": 5
+          },
+          {
+            "label": "Mazboot",
+            "label_ar": "مظبوط",
+            "amount": 10
+          },
+          {
+            "label": "Ziyada",
+            "label_ar": "زيادة",
+            "amount": 20
+          }
+        ]
+      },
+      "size": null,
+      "asked": 0,
+      "sold": 0,
+      "why": "Sada was asked for"
+    },
+    {
+      "name": "optional_dialled_is_held",
+      "rule": {
+        "min": 0,
+        "max": 40,
+        "step": 5,
+        "unit": "tsp",
+        "default": 0,
+        "decimals": 1,
+        "optional": true,
+        "stops": [
+          {
+            "label": "Sada",
+            "label_ar": "سادة",
+            "amount": 0
+          },
+          {
+            "label": "Ala el-riha",
+            "label_ar": "ع الريحة",
+            "amount": 5
+          },
+          {
+            "label": "Mazboot",
+            "label_ar": "مظبوط",
+            "amount": 10
+          },
+          {
+            "label": "Ziyada",
+            "label_ar": "زيادة",
+            "amount": 20
+          }
+        ]
+      },
+      "size": null,
+      "asked": 47,
+      "sold": 40,
+      "why": "held to 4 tsp"
+    },
+    {
+      "name": "optional_off_step_snaps_down",
+      "rule": {
+        "min": 0,
+        "max": 40,
+        "step": 5,
+        "unit": "tsp",
+        "default": 0,
+        "decimals": 1,
+        "optional": true,
+        "stops": [
+          {
+            "label": "Sada",
+            "label_ar": "سادة",
+            "amount": 0
+          },
+          {
+            "label": "Ala el-riha",
+            "label_ar": "ع الريحة",
+            "amount": 5
+          },
+          {
+            "label": "Mazboot",
+            "label_ar": "مظبوط",
+            "amount": 10
+          },
+          {
+            "label": "Ziyada",
+            "label_ar": "زيادة",
+            "amount": 20
+          }
+        ]
+      },
+      "size": null,
+      "asked": 13,
+      "sold": 10,
+      "why": "halves only, snapping down"
+    },
+    {
+      "name": "not_optional_nothing_said_is_the_default",
+      "rule": {
+        "min": 0,
+        "max": 20,
+        "step": 1,
+        "default": 16
+      },
+      "size": null,
+      "asked": null,
+      "sold": 16,
+      "why": "every dose made before optional: unchanged"
+    }
+  ],
+  "named": [
+    {
+      "name": "at_a_stop",
+      "rule": {
+        "min": 0,
+        "max": 40,
+        "step": 5,
+        "unit": "tsp",
+        "default": 0,
+        "decimals": 1,
+        "optional": true,
+        "stops": [
+          {
+            "label": "Sada",
+            "label_ar": "سادة",
+            "amount": 0
+          },
+          {
+            "label": "Ala el-riha",
+            "label_ar": "ع الريحة",
+            "amount": 5
+          },
+          {
+            "label": "Mazboot",
+            "label_ar": "مظبوط",
+            "amount": 10
+          },
+          {
+            "label": "Ziyada",
+            "label_ar": "زيادة",
+            "amount": 20
+          }
+        ]
+      },
+      "size": null,
+      "ticks": 10,
+      "lang": "en",
+      "option": "Sugar",
+      "text": "Sugar: Mazboot (1 tsp)"
+    },
+    {
+      "name": "at_a_half_stop",
+      "rule": {
+        "min": 0,
+        "max": 40,
+        "step": 5,
+        "unit": "tsp",
+        "default": 0,
+        "decimals": 1,
+        "optional": true,
+        "stops": [
+          {
+            "label": "Sada",
+            "label_ar": "سادة",
+            "amount": 0
+          },
+          {
+            "label": "Ala el-riha",
+            "label_ar": "ع الريحة",
+            "amount": 5
+          },
+          {
+            "label": "Mazboot",
+            "label_ar": "مظبوط",
+            "amount": 10
+          },
+          {
+            "label": "Ziyada",
+            "label_ar": "زيادة",
+            "amount": 20
+          }
+        ]
+      },
+      "size": null,
+      "ticks": 5,
+      "lang": "en",
+      "option": "Sugar",
+      "text": "Sugar: Ala el-riha (0.5 tsp)"
+    },
+    {
+      "name": "at_zero",
+      "rule": {
+        "min": 0,
+        "max": 40,
+        "step": 5,
+        "unit": "tsp",
+        "default": 0,
+        "decimals": 1,
+        "optional": true,
+        "stops": [
+          {
+            "label": "Sada",
+            "label_ar": "سادة",
+            "amount": 0
+          },
+          {
+            "label": "Ala el-riha",
+            "label_ar": "ع الريحة",
+            "amount": 5
+          },
+          {
+            "label": "Mazboot",
+            "label_ar": "مظبوط",
+            "amount": 10
+          },
+          {
+            "label": "Ziyada",
+            "label_ar": "زيادة",
+            "amount": 20
+          }
+        ]
+      },
+      "size": null,
+      "ticks": 0,
+      "lang": "en",
+      "option": "Sugar",
+      "text": "Sugar: Sada (0 tsp)"
+    },
+    {
+      "name": "arabic_at_a_stop",
+      "rule": {
+        "min": 0,
+        "max": 40,
+        "step": 5,
+        "unit": "tsp",
+        "default": 0,
+        "decimals": 1,
+        "optional": true,
+        "stops": [
+          {
+            "label": "Sada",
+            "label_ar": "سادة",
+            "amount": 0
+          },
+          {
+            "label": "Ala el-riha",
+            "label_ar": "ع الريحة",
+            "amount": 5
+          },
+          {
+            "label": "Mazboot",
+            "label_ar": "مظبوط",
+            "amount": 10
+          },
+          {
+            "label": "Ziyada",
+            "label_ar": "زيادة",
+            "amount": 20
+          }
+        ]
+      },
+      "size": null,
+      "ticks": 20,
+      "lang": "ar",
+      "option": "سكر",
+      "text": "سكر: زيادة (2 tsp)"
+    },
+    {
+      "name": "off_a_stop",
+      "rule": {
+        "min": 0,
+        "max": 40,
+        "step": 5,
+        "unit": "tsp",
+        "default": 0,
+        "decimals": 1,
+        "optional": true,
+        "stops": [
+          {
+            "label": "Sada",
+            "label_ar": "سادة",
+            "amount": 0
+          },
+          {
+            "label": "Ala el-riha",
+            "label_ar": "ع الريحة",
+            "amount": 5
+          },
+          {
+            "label": "Mazboot",
+            "label_ar": "مظبوط",
+            "amount": 10
+          },
+          {
+            "label": "Ziyada",
+            "label_ar": "زيادة",
+            "amount": 20
+          }
+        ]
+      },
+      "size": null,
+      "ticks": 15,
+      "lang": "en",
+      "option": "Sugar",
+      "text": "Sugar: 1.5 tsp"
+    },
+    {
+      "name": "arabic_off_a_stop",
+      "rule": {
+        "min": 0,
+        "max": 40,
+        "step": 5,
+        "unit": "tsp",
+        "default": 0,
+        "decimals": 1,
+        "optional": true,
+        "stops": [
+          {
+            "label": "Sada",
+            "label_ar": "سادة",
+            "amount": 0
+          },
+          {
+            "label": "Ala el-riha",
+            "label_ar": "ع الريحة",
+            "amount": 5
+          },
+          {
+            "label": "Mazboot",
+            "label_ar": "مظبوط",
+            "amount": 10
+          },
+          {
+            "label": "Ziyada",
+            "label_ar": "زيادة",
+            "amount": 20
+          }
+        ]
+      },
+      "size": null,
+      "ticks": 30,
+      "lang": "ar",
+      "option": "سكر",
+      "text": "سكر: 3 tsp"
+    },
+    {
+      "name": "plain_dose_unchanged",
+      "rule": {
+        "min": 0,
+        "max": 200,
+        "step": 5,
+        "default": 70,
+        "decimals": 1,
+        "unit": "g"
+      },
+      "size": null,
+      "ticks": 95,
+      "lang": "en",
+      "option": "Espresso",
+      "text": "Espresso 9.5 g (standard 7.0 g)"
+    },
+    {
+      "name": "plain_dose_at_standard_unchanged",
+      "rule": {
+        "min": 0,
+        "max": 200,
+        "step": 5,
+        "default": 70,
+        "decimals": 1,
+        "unit": "g"
+      },
+      "size": null,
+      "ticks": 70,
+      "lang": "ar",
+      "option": "إسبريسو",
+      "text": "إسبريسو 7.0 g (المعتاد)"
     }
   ],
   "formats": [

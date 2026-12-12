@@ -3,6 +3,30 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## Unreleased (fix/sweep-p3) — named stops on the dose dial; an optional dose
+
+**What changes:** a dose rule may now be OPTIONAL and may name STOPS. Every dose made before
+(neither set) gives exactly the answers it gave: the dose, charge and format vectors pass
+unchanged, and its line still reads `Coffee 9.5 g (standard 7.0 g)`.
+
+- `AmountView.optional` (omitted when false): a line that says nothing about the dose sells
+  NONE (no line, not the default; the default is only where the dial opens), and a line that
+  dials an amount sells it, ZERO included, as a free line, so "no sugar" reaches the chit.
+  `dose::sold` (an `Option`) is the rule; `apply` and `price_options` follow it.
+- `AmountView.stops: Vec<DoseStop {label, label_ar, amount}>` (omitted when empty): named
+  amounts, in ticks, the EFFECTIVE list for the branch and the item (the server resolves drink >
+  branch > group). `dose::fits`, `dose::stops_problem` (inside the range, on the step, named,
+  at most 12, no two on one amount), `dose::stop_at`, `dose::stop_label`.
+- `dose::line_name(option, rule, size, ticks, lang)`: the whole name of a sold dose, one copy for
+  the server's sale line and the till's slip. With stops or optional: `Sugar: Mazboot (1 tsp)`
+  on a stop, `Sugar: 1.5 tsp` off one; otherwise today's `written` wording.
+- `dose::sugar_preset()`: the built-in Egyptian sugar levels (Sada 0, Ala el-riha 0.5,
+  Mazboot 1, Ziyada 2 tsp; 0 to 4 tsp in halves, optional, opening at 0). A preset the
+  dashboards offer, never a fallback.
+- `dose_vectors.json`: new `optional` and `named` arrays.
+- **The wasm changes** (`price_line` sells no line for an untouched optional dose and a free
+  line for an asked-for zero): MadarDashboard must vendor this tag's CI build of madar-web.
+
 ## v0.23.0 (2026-12-11) — chrono and chrono-tz are gone; utoipa 6
 
 **What changes:** the types, not the results. chrono and chrono-tz were marked unmaintained

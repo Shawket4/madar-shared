@@ -22,7 +22,13 @@
 //!   `Selection::as_dialled`) keeps the dose it dialled even where the range
 //!   has since moved, and [`outside`] names it for the owner's review;
 //! - off the step, the amount snaps DOWN: a customer is never charged for, or
-//!   stock deducted by, more than was dialled.
+//!   stock deducted by, more than was dialled;
+//! - an OPTIONAL dose (`AmountView::optional`, sugar in a Turkish coffee) is
+//!   not sold at all when nothing is said, and is sold at zero when zero is
+//!   asked for, so "no sugar" reaches the chit ([`sold`]);
+//! - named STOPS ("Mazboot", 1 tsp) name the amount they sit on
+//!   ([`line_name`]); the server resolves which stops apply (the drink's own,
+//!   else the branch's, else the group's), this module only reads them.
 //!
 //! The server, the POS core and the dashboards run this one copy
 //! ([`apply`] before [`crate::price::price_line`]). Pinned by
@@ -32,7 +38,7 @@
 //! twice; [`doubles_up`] is the question an editor asks before saving.
 
 use crate::price::{Pick, Selection};
-use crate::view::{AmountView, GroupView, ItemView};
+use crate::view::{AmountView, DoseStop, GroupView, ItemView};
 
 /// `10^decimals`: how many ticks one whole unit is.
 pub fn scale(decimals: u8) -> i64 {
@@ -118,6 +124,136 @@ pub fn written(rule: &AmountView, size: Option<&str>, ticks: i64, lang: &str) ->
     }
 }
 
+/// Ticks as a stop or an optional dose writes them: [`format`] without a
+/// trailing `.0` (`1`, `0.5`, `2`), the way a person says a spoonful.
+pub fn format_short(decimals: u8, ticks: i64) -> String {
+    let s = format(decimals, ticks);
+    match s.strip_suffix(".0") {
+        Some(whole) if decimals == 1 => whole.to_string(),
+        _ => s,
+    }
+}
+
+/// The stop `ticks` sits on, if the rule names one there.
+pub fn stop_at(rule: &AmountView, ticks: i64) -> Option<&DoseStop> {
+    rule.stops.iter().find(|s| s.amount == ticks)
+}
+
+/// A stop's name in `lang`: its Arabic one for Arabic where it has one, else
+/// its own.
+pub fn stop_label<'a>(stop: &'a DoseStop, lang: &str) -> &'a str {
+    let arabic = lang.to_ascii_lowercase().starts_with("ar");
+    stop.label_ar
+        .as_deref()
+        .map(str::trim)
+        .filter(|l| arabic && !l.is_empty())
+        .unwrap_or_else(|| stop.label.trim())
+}
+
+/// A sold dose's whole name, as the sale's add-on line, the cart line, the
+/// chit and a receipt carry it, in `lang`, after the option's own name (in
+/// that language):
+///
+/// - a dose with named stops, or an optional one: `Sugar: Mazboot (1 tsp)` on
+///   a stop, `Sugar: 1.5 tsp` off one (nothing is "standard" about a dose
+///   that may be left out, and a stop already says what it is);
+/// - every other dose, as it always read: `Coffee 9.5 g (standard 7.0 g)`
+///   ([`written`]).
+///
+/// One copy: the server writes it on the sale and the till on its slip.
+pub fn line_name(
+    option_name: &str,
+    rule: &AmountView,
+    size: Option<&str>,
+    ticks: i64,
+    lang: &str,
+) -> String {
+    if rule.stops.is_empty() && !rule.optional {
+        return format!("{option_name} {}", written(rule, size, ticks, lang));
+    }
+    let unit = rule
+        .unit
+        .as_deref()
+        .map(str::trim)
+        .filter(|u| !u.is_empty());
+    let amount = match unit {
+        Some(u) => format!("{} {u}", format_short(rule.decimals, ticks)),
+        None => format_short(rule.decimals, ticks),
+    };
+    match stop_at(rule, ticks) {
+        Some(stop) => format!("{option_name}: {} ({amount})", stop_label(stop, lang)),
+        None => format!("{option_name}: {amount}"),
+    }
+}
+
+/// Is `ticks` an amount the dial can rest on: inside the range and on the
+/// step counted from `min`? Every named stop must be.
+pub fn fits(rule: &AmountView, ticks: i64) -> bool {
+    let step = rule.step.max(1);
+    ticks >= rule.min && ticks <= rule.max && (ticks - rule.min) % step == 0
+}
+
+/// The most stops one dial may name.
+pub const MOST_STOPS: usize = 12;
+/// The longest a stop's name may be, in characters.
+pub const LONGEST_STOP_LABEL: usize = 40;
+
+/// Why a list of stops cannot be saved on `rule`, or `None` when it can: each
+/// stop fits the dial ([`fits`]), is named (in at most
+/// [`LONGEST_STOP_LABEL`] characters, the Arabic name too), no two sit on
+/// the same amount, and there are at most [`MOST_STOPS`]. An empty list is
+/// fine: a dial with no names.
+pub fn stops_problem(rule: &AmountView, stops: &[DoseStop]) -> Option<&'static str> {
+    if stops.len() > MOST_STOPS {
+        return Some("A dial has at most 12 named stops");
+    }
+    for (i, s) in stops.iter().enumerate() {
+        if !fits(rule, s.amount) {
+            return Some("Each stop must be inside the dial's range and on its step");
+        }
+        let label = s.label.trim();
+        if label.is_empty() {
+            return Some("Each stop needs a name");
+        }
+        let long = |l: &str| l.chars().count() > LONGEST_STOP_LABEL;
+        if long(label) || s.label_ar.as_deref().is_some_and(|l| long(l.trim())) {
+            return Some("A stop's name is at most 40 characters");
+        }
+        if stops[..i].iter().any(|o| o.amount == s.amount) {
+            return Some("Two stops cannot sit on the same amount");
+        }
+    }
+    None
+}
+
+/// The built-in sugar levels a shop can start a sugar dose from (owner,
+/// 2026-12-12): the standard Egyptian ones, 0 to 4 teaspoons in halves,
+/// optional, opening at none. A preset the dashboards offer, NOT a fallback:
+/// a dose with no stops of its own has none.
+pub fn sugar_preset() -> AmountView {
+    let stop = |label: &str, ar: &str, amount: i64| DoseStop {
+        label: label.into(),
+        label_ar: Some(ar.into()),
+        amount,
+    };
+    AmountView {
+        min: 0,
+        max: 40,
+        step: 5,
+        unit: Some("tsp".into()),
+        default: 0,
+        by_size: Vec::new(),
+        decimals: 1,
+        optional: true,
+        stops: vec![
+            stop("Sada", "سادة", 0),
+            stop("Ala el-riha", "ع الريحة", 5),
+            stop("Mazboot", "مظبوط", 10),
+            stop("Ziyada", "زيادة", 20),
+        ],
+    }
+}
+
 /// What a dose costs: the option's price is for ONE whole unit, so this is
 /// `price × amount`, rounded half up to a whole minor unit. A free dose is
 /// free at any amount.
@@ -184,6 +320,15 @@ pub fn amount(rule: &AmountView, size: Option<&str>, asked: Option<i64>) -> i64 
     }
 }
 
+/// What is sold for a dose, where anything is: [`amount`], except that an
+/// OPTIONAL dose nothing was said about is not sold at all (`None`).
+pub fn sold(rule: &AmountView, size: Option<&str>, asked: Option<i64>) -> Option<i64> {
+    if rule.optional && asked.is_none() {
+        return None;
+    }
+    Some(amount(rule, size, asked))
+}
+
 /// The option a dose group sells: its first active one the item includes.
 /// `None` for a group that is not a dose, or one with no option to sell.
 pub fn option_of(group: &GroupView) -> Option<&str> {
@@ -209,10 +354,11 @@ pub fn doses(item: &ItemView) -> impl Iterator<Item = (&GroupView, &AmountView, 
 }
 
 /// The line's selection with every dose settled: each dose option carries the
-/// amount that is sold ([`amount`]), in ticks, zero included (a pick of zero
-/// is how a settled selection says "none"). Every other pick is untouched, in
-/// its place. A line with no dose group comes back as it was. Settling a
-/// settled selection changes nothing.
+/// amount that is sold ([`sold`]), in ticks, zero included (a pick of zero
+/// is how a settled selection says "none"); an optional dose nothing was said
+/// about carries no pick at all. Every other pick is untouched, in its place.
+/// A line with no dose group comes back as it was. Settling a settled
+/// selection changes nothing.
 pub fn apply(item: &ItemView, selection: &Selection) -> Selection {
     let size = selection.size_label.as_deref();
     let mut out = selection.clone();
@@ -224,13 +370,17 @@ pub fn apply(item: &ItemView, selection: &Selection) -> Selection {
             .rev()
             .find(|p| p.id == option)
             .map(|p| p.quantity);
-        let sold = match asked {
+        let settled = match asked {
             // Already made: what was dialled is what was poured.
-            Some(a) if selection.as_dialled => a.clamp(0, MOST_TICKS),
-            _ => amount(rule, size, asked),
+            Some(a) if selection.as_dialled => Some(a.clamp(0, MOST_TICKS)),
+            _ => sold(rule, size, asked),
         };
         let place = out.options.iter().position(|p| p.id == option);
         out.options.retain(|p| p.id != option);
+        // An optional dose nobody asked for is not on the line at all.
+        let Some(sold) = settled else {
+            continue;
+        };
         // The pick is KEPT at zero rather than dropped: a settled selection
         // must still say "none was dialled", or settling it a second time
         // (the price rule settles too) would read it as "nothing said" and
@@ -324,6 +474,22 @@ mod tests {
                 "{}",
                 c["name"]
             );
+        }
+        for c in doc["optional"].as_array().unwrap() {
+            let rule: AmountView = serde_json::from_value(c["rule"].clone()).unwrap();
+            let got = sold(&rule, c["size"].as_str(), c["asked"].as_i64());
+            assert_eq!(got, c["sold"].as_i64(), "{}", c["name"]);
+        }
+        for c in doc["named"].as_array().unwrap() {
+            let rule: AmountView = serde_json::from_value(c["rule"].clone()).unwrap();
+            let got = line_name(
+                c["option"].as_str().unwrap(),
+                &rule,
+                c["size"].as_str(),
+                c["ticks"].as_i64().unwrap(),
+                c["lang"].as_str().unwrap(),
+            );
+            assert_eq!(got, c["text"].as_str().unwrap(), "{}", c["name"]);
         }
         for c in doc["formats"].as_array().unwrap() {
             let decimals = u8::try_from(c["decimals"].as_i64().unwrap()).unwrap();
@@ -505,7 +671,210 @@ mod tests {
                 max: None,
             }],
             decimals: 0,
+            optional: false,
+            stops: Vec::new(),
         }
+    }
+
+    /// Sugar: 0 to 4 tsp in halves, optional, the four Egyptian stops.
+    fn sugar() -> AmountView {
+        sugar_preset()
+    }
+
+    fn sugar_item() -> ItemView {
+        ItemView {
+            id: "turkish".into(),
+            groups: vec![GroupView {
+                id: "sugar".into(),
+                effect: "adds".into(),
+                options: vec![option("sugar", true)],
+                amount: Some(sugar()),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn an_optional_dose_nobody_asked_for_is_not_sold() {
+        let item = sugar_item();
+        let silent = apply(&item, &sel(None, vec![]));
+        assert!(silent.options.is_empty(), "no sugar line, not the default");
+        assert_eq!(
+            apply(&item, &silent),
+            silent,
+            "and settling again keeps it so"
+        );
+        // Already made and silent: still nothing.
+        let replayed = Selection {
+            as_dialled: true,
+            ..sel(None, vec![])
+        };
+        assert!(apply(&item, &replayed).options.is_empty());
+        // A tick with no amount is dropped by the server before this; a pick
+        // at a number is an answer.
+        assert_eq!(
+            apply(&item, &sel(None, vec![pick("sugar", 10)])).options,
+            vec![pick("sugar", 10)]
+        );
+        // Zero is asked for, and stays asked for.
+        let none = apply(&item, &sel(None, vec![pick("sugar", 0)]));
+        assert_eq!(none.options, vec![pick("sugar", 0)]);
+        assert_eq!(apply(&item, &none), none);
+        assert_eq!(sold(&sugar(), None, None), None);
+        assert_eq!(sold(&sugar(), None, Some(15)), Some(15));
+        assert_eq!(
+            sold(&sugar(), None, Some(99)),
+            Some(40),
+            "held to the range"
+        );
+        // A dose that is not optional is untouched by this.
+        assert_eq!(sold(&rule(), Some("Small"), None), Some(14));
+    }
+
+    #[test]
+    fn an_optional_dose_of_zero_is_a_free_line_and_silence_is_none() {
+        use crate::price::{price_options, SoldDose};
+        use crate::view::{CatalogView, OptionView};
+        let view = CatalogView {
+            item: sugar_item(),
+            options: vec![OptionView {
+                id: "sugar".into(),
+                price: 100,
+                ..Default::default()
+            }],
+        };
+        let priced = price_options(&view, &sel(None, vec![])).unwrap();
+        assert!(priced.options.is_empty(), "untouched: no line at all");
+        assert_eq!(priced.option_total, 0);
+        let priced = price_options(&view, &sel(None, vec![pick("sugar", 0)])).unwrap();
+        assert_eq!(priced.options.len(), 1, "Sada is on the chit");
+        let line = &priced.options[0];
+        assert_eq!((line.quantity, line.unit_price), (1, 0));
+        assert_eq!(
+            line.dose,
+            Some(SoldDose {
+                ticks: 0,
+                decimals: 1
+            })
+        );
+        let priced = price_options(&view, &sel(None, vec![pick("sugar", 15)])).unwrap();
+        assert_eq!(priced.options[0].unit_price, 150, "1.5 tsp at 1.00 a tsp");
+    }
+
+    #[test]
+    fn a_stop_names_the_amount_it_sits_on() {
+        let r = sugar();
+        assert_eq!(
+            line_name("Sugar", &r, None, 10, "en"),
+            "Sugar: Mazboot (1 tsp)"
+        );
+        assert_eq!(
+            line_name("Sugar", &r, None, 5, "en"),
+            "Sugar: Ala el-riha (0.5 tsp)"
+        );
+        assert_eq!(line_name("Sugar", &r, None, 0, "en"), "Sugar: Sada (0 tsp)");
+        assert_eq!(line_name("سكر", &r, None, 20, "ar"), "سكر: زيادة (2 tsp)");
+        assert_eq!(line_name("سكر", &r, None, 0, "ar-EG"), "سكر: سادة (0 tsp)");
+        assert_eq!(
+            line_name("Sugar", &r, None, 15, "en"),
+            "Sugar: 1.5 tsp",
+            "off a stop"
+        );
+        assert_eq!(line_name("Sugar", &r, None, 40, "fr"), "Sugar: 4 tsp");
+        // A stop with no Arabic name reads its own in Arabic too.
+        let mut plain = sugar();
+        plain.stops[2].label_ar = None;
+        assert_eq!(
+            line_name("سكر", &plain, None, 10, "ar"),
+            "سكر: Mazboot (1 tsp)"
+        );
+        // Optional with no stops: the amount alone, nothing "standard".
+        plain.stops.clear();
+        assert_eq!(line_name("Sugar", &plain, None, 10, "en"), "Sugar: 1 tsp");
+        // Stops on a dose that is not optional name it too.
+        let espresso = AmountView {
+            stops: vec![DoseStop {
+                label: "Ristretto".into(),
+                label_ar: None,
+                amount: 14,
+            }],
+            ..rule()
+        };
+        assert_eq!(
+            line_name("Coffee", &espresso, Some("Small"), 14, "en"),
+            "Coffee: Ristretto (14 g)"
+        );
+        assert_eq!(
+            line_name("Coffee", &espresso, Some("Small"), 18, "en"),
+            "Coffee: 18 g"
+        );
+        // Every other dose reads exactly as it always did.
+        assert_eq!(
+            line_name("Coffee", &rule(), Some("Small"), 18, "en"),
+            "Coffee 18 g (standard 14 g)"
+        );
+        assert_eq!(
+            line_name("قهوة", &rule(), Some("Small"), 14, "ar"),
+            "قهوة 14 g (المعتاد)"
+        );
+        assert_eq!(format_short(1, 10), "1");
+        assert_eq!(format_short(1, 5), "0.5");
+        assert_eq!(format_short(0, 10), "10", "a whole-unit rule is never cut");
+    }
+
+    #[test]
+    fn stops_must_fit_the_dial() {
+        let r = sugar();
+        assert_eq!(
+            stops_problem(&r, &r.stops),
+            None,
+            "the preset holds together"
+        );
+        assert_eq!(stops_problem(&r, &[]), None, "no names is fine");
+        let at = |amount: i64| DoseStop {
+            label: "x".into(),
+            label_ar: None,
+            amount,
+        };
+        assert!(stops_problem(&r, &[at(45)]).is_some(), "above the range");
+        assert!(stops_problem(&r, &[at(-5)]).is_some(), "below it");
+        assert!(
+            stops_problem(&r, &[at(7)]).is_some(),
+            "off the half-teaspoon step"
+        );
+        assert!(
+            stops_problem(&r, &[at(10), at(10)]).is_some(),
+            "two on one amount"
+        );
+        let unnamed = DoseStop {
+            label: "  ".into(),
+            ..at(10)
+        };
+        assert!(stops_problem(&r, &[unnamed]).is_some());
+        let long = DoseStop {
+            label_ar: Some("س".repeat(41)),
+            ..at(10)
+        };
+        assert!(stops_problem(&r, &[long]).is_some());
+        let many: Vec<DoseStop> = (0..13).map(|i| at(i * 5 % 45)).collect();
+        assert!(stops_problem(&r, &many).is_some());
+        // A step counted from the least.
+        let from_one = AmountView { min: 10, ..sugar() };
+        assert!(fits(&from_one, 15));
+        assert!(!fits(&from_one, 5));
+    }
+
+    #[test]
+    fn a_rule_with_stops_reads_back_and_an_older_one_still_reads() {
+        let json = serde_json::to_value(sugar()).unwrap();
+        assert_eq!(json["optional"], serde_json::json!(true));
+        assert_eq!(json["stops"][2]["label_ar"], serde_json::json!("مظبوط"));
+        let back: AmountView = serde_json::from_value(json).unwrap();
+        assert_eq!(back, sugar());
+        // A dose made before stops serializes exactly as before.
+        let old = serde_json::to_string(&rule()).unwrap();
+        assert!(!old.contains("optional") && !old.contains("stops"), "{old}");
     }
 
     fn option(id: &str, active: bool) -> GroupOption {
