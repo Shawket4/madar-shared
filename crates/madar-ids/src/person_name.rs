@@ -64,7 +64,11 @@ pub fn tidy(raw: &str) -> String {
 }
 
 /// The key two names are compared by: [`tidy`], then lower case (Unicode, so
-/// `Ä` and `ä` meet; Arabic has no case and is unchanged).
+/// `Ä` and `ä` meet; Arabic has no case and is unchanged). Lower case, not a
+/// full case fold: `ß` and `ss` stay apart, and `İ` lowers to `i` plus a
+/// combining dot, so `"İbrahim"` and `"ibrahim"` do not meet (no NFC step
+/// either). Egyptian names are rarely touched by this; typed exactly, they
+/// always match.
 #[must_use]
 pub fn key(raw: &str) -> String {
     tidy(raw).to_lowercase()
