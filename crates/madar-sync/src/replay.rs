@@ -415,7 +415,12 @@ mod tests {
             "request": { "name": "Mona Adel", "phone": "" }
         });
         match serde_json::from_value::<ReplayOp>(edit).unwrap() {
-            ReplayOp::UpdateCustomer { edit_id, branch_id, edited_at, .. } => {
+            ReplayOp::UpdateCustomer {
+                edit_id,
+                branch_id,
+                edited_at,
+                ..
+            } => {
                 assert!(edit_id.is_some() && branch_id.is_some());
                 assert_eq!(edited_at.as_deref(), Some("2026-09-24T09:00:00Z"));
             }
@@ -424,7 +429,10 @@ mod tests {
         let bare = serde_json::json!({
             "op": "update_customer", "teller_id": t, "customer_id": t, "request": {}
         });
-        assert_eq!(serde_json::from_value::<ReplayOp>(bare).unwrap().op(), "update_customer");
+        assert_eq!(
+            serde_json::from_value::<ReplayOp>(bare).unwrap().op(),
+            "update_customer"
+        );
         assert!(OPS.contains(&"update_customer"));
 
         let created = serde_json::json!({
@@ -441,7 +449,10 @@ mod tests {
         let old = serde_json::json!({
             "op": "create_customer", "teller_id": t, "request": { "id": t, "name": "Mona" }
         });
-        assert_eq!(serde_json::from_value::<ReplayOp>(old).unwrap().op(), "create_customer");
+        assert_eq!(
+            serde_json::from_value::<ReplayOp>(old).unwrap().op(),
+            "create_customer"
+        );
     }
 
     #[test]

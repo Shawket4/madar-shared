@@ -91,7 +91,11 @@ pub fn preview(doc: &ChoiceDoc, lang: &str) -> PreviewSheets {
         (ChoiceKind::Amount, Some(a)) => amount_sheet(doc, a, title, arabic, lang),
         _ => list_sheet(doc, title, arabic),
     };
-    PreviewSheets { till: sheet.clone(), storefront: sheet, receipt_lines }
+    PreviewSheets {
+        till: sheet.clone(),
+        storefront: sheet,
+        receipt_lines,
+    }
 }
 
 /// `own`, or its Arabic word when Arabic is asked for and there is one.
@@ -169,7 +173,11 @@ fn view_of(doc: &ChoiceDoc, a: &AmountRule) -> AmountView {
         stops: a
             .stops
             .iter()
-            .map(|l| DoseStop { label: l.label.clone(), label_ar: l.label_ar.clone(), amount: t(l.amount) })
+            .map(|l| DoseStop {
+                label: l.label.clone(),
+                label_ar: l.label_ar.clone(),
+                amount: t(l.amount),
+            })
             .collect(),
     }
 }
@@ -192,7 +200,13 @@ fn amount_sheet(
             amount: Some(l.amount),
         })
         .collect();
-    let line = dose::line_name(&title, &view, None, view.default, if arabic { "ar" } else { lang });
+    let line = dose::line_name(
+        &title,
+        &view,
+        None,
+        view.default,
+        if arabic { "ar" } else { lang },
+    );
     let sheet = PreviewSheet {
         title,
         caption: "amount_dial".to_string(),

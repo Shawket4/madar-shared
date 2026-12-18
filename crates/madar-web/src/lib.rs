@@ -1241,7 +1241,10 @@ mod full {
         doc: Ts<madar_catalog::choice::ChoiceDoc>,
         ctx: Ts<madar_catalog::choice::CheckContext>,
     ) -> Result<JsValue, JsError> {
-        out(&madar_catalog::choice::check(&doc.to_rust()?, &ctx.to_rust()?))
+        out(&madar_catalog::choice::check(
+            &doc.to_rust()?,
+            &ctx.to_rust()?,
+        ))
     }
 
     /// What a choice document shows on the till and the storefront, in `lang`

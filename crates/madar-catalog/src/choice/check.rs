@@ -26,7 +26,8 @@ use crate::view::AmountView;
 /// The editor step a problem belongs to (the rail shows a dot there).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
+// `ChoiceStep` in TypeScript: madar-flow and madar-inventory export a `Step` of their own.
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(rename = "ChoiceStep"))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub enum Step {
     /// 1. What kind of choice (name, kind, template).
@@ -48,6 +49,7 @@ pub enum Step {
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct Problem {
+    #[cfg_attr(feature = "tsify", tsify(type = "ChoiceStep"))]
     pub step: Step,
     /// Where, as a path into the document: `name`, `options[2].name`,
     /// `amount.step`, `used_on[0].sizes[1].max`, `prices[3].price`.
@@ -152,17 +154,33 @@ fn list_step(doc: &ChoiceDoc, ctx: &CheckContext, out: &mut Out) {
     for (i, o) in doc.options.iter().enumerate() {
         let name = o.name.trim();
         if name.is_empty() {
-            out.block(Step::Options, format!("options[{i}].name"), "option_name_required");
+            out.block(
+                Step::Options,
+                format!("options[{i}].name"),
+                "option_name_required",
+            );
         } else if !seen.insert(name.to_lowercase()) {
-            out.block(Step::Options, format!("options[{i}].name"), "option_name_duplicate");
+            out.block(
+                Step::Options,
+                format!("options[{i}].name"),
+                "option_name_duplicate",
+            );
         }
         if ctx.foreign_option_ids.contains(&o.id) {
             out.block(Step::Options, format!("options[{i}].id"), "option_id_taken");
         }
         if o.price < 0 {
-            out.block(Step::Options, format!("options[{i}].price"), "option_price_negative");
+            out.block(
+                Step::Options,
+                format!("options[{i}].price"),
+                "option_price_negative",
+            );
         } else if o.price > MOST_PRICE {
-            out.block(Step::Options, format!("options[{i}].price"), "option_price_too_high");
+            out.block(
+                Step::Options,
+                format!("options[{i}].price"),
+                "option_price_too_high",
+            );
         }
     }
     let active = doc.options.iter().filter(|o| o.is_active).count();
@@ -248,7 +266,12 @@ fn amount_step(doc: &ChoiceDoc, out: &mut Out) -> Option<AmountView> {
         return None;
     };
     let d = decimals_of(doc, a);
-    for (name, x) in [("min", a.min), ("max", a.max), ("step", a.step), ("start", a.start)] {
+    for (name, x) in [
+        ("min", a.min),
+        ("max", a.max),
+        ("step", a.step),
+        ("start", a.start),
+    ] {
         if too_fine(d, x) {
             out.block(Step::Amount, format!("amount.{name}"), "amount_too_precise");
         }
@@ -259,11 +282,8 @@ fn amount_step(doc: &ChoiceDoc, out: &mut Out) -> Option<AmountView> {
         dose::to_ticks(d, a.step),
         dose::to_ticks(d, a.start),
     );
-    let range_ok = a.min.is_finite()
-        && a.max.is_finite()
-        && min >= 0
-        && max >= min
-        && max <= MOST_TICKS;
+    let range_ok =
+        a.min.is_finite() && a.max.is_finite() && min >= 0 && max >= min && max <= MOST_TICKS;
     if !range_ok {
         out.block(Step::Amount, "amount.min", "amount_range_invalid");
     }
@@ -279,7 +299,11 @@ fn amount_step(doc: &ChoiceDoc, out: &mut Out) -> Option<AmountView> {
             .as_deref()
             .is_some_and(|u| u.trim().chars().count() > LONGEST_UNIT)
         {
-            out.block(Step::Amount, format!("amount.{name}"), "amount_unit_too_long");
+            out.block(
+                Step::Amount,
+                format!("amount.{name}"),
+                "amount_unit_too_long",
+            );
         }
     }
     let rule = (range_ok && step_ok).then(|| AmountView {
@@ -290,15 +314,30 @@ fn amount_step(doc: &ChoiceDoc, out: &mut Out) -> Option<AmountView> {
         decimals: d,
         ..AmountView::default()
     });
-    levels_step(out, Step::Amount, "amount.stops", &a.stops, rule.as_ref(), d);
+    levels_step(
+        out,
+        Step::Amount,
+        "amount.stops",
+        &a.stops,
+        rule.as_ref(),
+        d,
+    );
     if a.price_per_unit < 0 {
-        out.block(Step::Amount, "amount.price_per_unit", "price_per_unit_negative");
+        out.block(
+            Step::Amount,
+            "amount.price_per_unit",
+            "price_per_unit_negative",
+        );
     }
     if doc.stock.effect == StockEffect::Replace {
         out.block(Step::Stock, "stock.effect", "stock_replace_on_amount");
     }
     if a.if_untouched == Untouched::SellNone && range_ok && start > 0 {
-        out.warn(Step::Amount, "amount.if_untouched", "untouched_sell_none_with_start");
+        out.warn(
+            Step::Amount,
+            "amount.if_untouched",
+            "untouched_sell_none_with_start",
+        );
     }
     // The used-on checks read the rule even when its step is off.
     rule.or_else(|| {
@@ -318,13 +357,21 @@ fn amount_step(doc: &ChoiceDoc, out: &mut Out) -> Option<AmountView> {
 fn recipe_lines(out: &mut Out, field: &str, lines: &[RecipeLine]) {
     for (j, l) in lines.iter().enumerate() {
         if !l.quantity.is_finite() || l.quantity <= 0.0 {
-            out.block(Step::Stock, format!("{field}[{j}].quantity"), "recipe_quantity_invalid");
+            out.block(
+                Step::Stock,
+                format!("{field}[{j}].quantity"),
+                "recipe_quantity_invalid",
+            );
         }
         if lines[..j]
             .iter()
             .any(|o| o.ingredient_id == l.ingredient_id && o.size_label == l.size_label)
         {
-            out.block(Step::Stock, format!("{field}[{j}].ingredient_id"), "recipe_line_duplicate");
+            out.block(
+                Step::Stock,
+                format!("{field}[{j}].ingredient_id"),
+                "recipe_line_duplicate",
+            );
         }
     }
 }
@@ -384,7 +431,9 @@ fn stock_step(doc: &ChoiceDoc, ctx: &CheckContext, out: &mut Out) {
         }
     }
     for (i, u) in doc.used_on.iter().enumerate() {
-        let Some(drink) = ctx.drinks.get(&u.item_id) else { continue };
+        let Some(drink) = ctx.drinks.get(&u.item_id) else {
+            continue;
+        };
         if !list && doubles_up(doc, drink) {
             out.warn(Step::UsedOn, format!("used_on[{i}]"), "doubles_up");
         }
@@ -405,9 +454,12 @@ fn stock_step(doc: &ChoiceDoc, ctx: &CheckContext, out: &mut Out) {
 /// The drink's own recipe holds an ingredient the unit recipe also deducts.
 fn doubles_up(doc: &ChoiceDoc, drink: &DrinkFacts) -> bool {
     doc.amount.as_ref().is_some_and(|a| {
-        a.unit_recipe
-            .iter()
-            .any(|u| drink.recipe.iter().any(|l| l.ingredient_id == u.ingredient_id))
+        a.unit_recipe.iter().any(|u| {
+            drink
+                .recipe
+                .iter()
+                .any(|l| l.ingredient_id == u.ingredient_id)
+        })
     })
 }
 
@@ -415,21 +467,41 @@ fn doubles_up(doc: &ChoiceDoc, drink: &DrinkFacts) -> bool {
 
 fn prices_step(doc: &ChoiceDoc, out: &mut Out) {
     let mut ids: BTreeSet<&str> = doc.options.iter().map(|o| o.id.as_str()).collect();
-    if let Some(u) = doc.amount.as_ref().and_then(|a| a.unit_option_id.as_deref()) {
+    if let Some(u) = doc
+        .amount
+        .as_ref()
+        .and_then(|a| a.unit_option_id.as_deref())
+    {
         ids.insert(u);
     }
     for (i, p) in doc.prices.iter().enumerate() {
         if !ids.contains(p.option_id.as_str()) {
-            out.block(Step::Prices, format!("prices[{i}].option_id"), "prices_option_unknown");
+            out.block(
+                Step::Prices,
+                format!("prices[{i}].option_id"),
+                "prices_option_unknown",
+            );
         }
         if p.price.is_some_and(|v| !(0..=MOST_PRICE).contains(&v)) {
-            out.block(Step::Prices, format!("prices[{i}].price"), "prices_price_invalid");
+            out.block(
+                Step::Prices,
+                format!("prices[{i}].price"),
+                "prices_price_invalid",
+            );
         }
         if p.channel.as_deref().is_some_and(|c| !CHANNELS.contains(&c)) {
-            out.block(Step::Prices, format!("prices[{i}].channel"), "prices_channel_unknown");
+            out.block(
+                Step::Prices,
+                format!("prices[{i}].channel"),
+                "prices_channel_unknown",
+            );
         }
         if p.branch_id.is_none() && p.channel.is_none() {
-            out.block(Step::Prices, format!("prices[{i}]"), "prices_scope_required");
+            out.block(
+                Step::Prices,
+                format!("prices[{i}]"),
+                "prices_scope_required",
+            );
         }
         if doc.prices[..i].iter().any(|o| {
             o.option_id == p.option_id && o.branch_id == p.branch_id && o.channel == p.channel
@@ -448,10 +520,18 @@ fn used_on_step(doc: &ChoiceDoc, ctx: &CheckContext, rule: Option<&AmountView>, 
     let d = rule.map_or(0, |r| r.decimals);
     for (i, u) in doc.used_on.iter().enumerate() {
         if doc.used_on[..i].iter().any(|o| o.item_id == u.item_id) {
-            out.block(Step::UsedOn, format!("used_on[{i}].item_id"), "used_on_duplicate");
+            out.block(
+                Step::UsedOn,
+                format!("used_on[{i}].item_id"),
+                "used_on_duplicate",
+            );
         }
         if doc.owner_item_id.as_ref().is_some_and(|o| o != &u.item_id) {
-            out.block(Step::UsedOn, format!("used_on[{i}].item_id"), "owner_mismatch");
+            out.block(
+                Step::UsedOn,
+                format!("used_on[{i}].item_id"),
+                "owner_mismatch",
+            );
         }
         if list {
             let offered = if u.offers_all {
@@ -480,7 +560,11 @@ fn used_on_step(doc: &ChoiceDoc, ctx: &CheckContext, rule: Option<&AmountView>, 
             };
             if let Some(p) = u.pick {
                 if pick_problem(p, offered).is_some() {
-                    out.block(Step::UsedOn, format!("used_on[{i}].pick"), "used_on_pick_invalid");
+                    out.block(
+                        Step::UsedOn,
+                        format!("used_on[{i}].pick"),
+                        "used_on_pick_invalid",
+                    );
                 }
             }
         }
@@ -507,17 +591,33 @@ fn used_on_step(doc: &ChoiceDoc, ctx: &CheckContext, rule: Option<&AmountView>, 
                 out.block(Step::UsedOn, format!("{at}.max"), "size_max_outside");
             }
             let begins = s.start.map_or(r.default, |x| dose::to_ticks(d, x));
-            if s.max.is_some_and(|x| inside(x) && dose::to_ticks(d, x) < begins) {
+            if s.max
+                .is_some_and(|x| inside(x) && dose::to_ticks(d, x) < begins)
+            {
                 out.block(Step::UsedOn, format!("{at}.max"), "size_max_below_start");
             }
         }
         if let Some(stops) = &u.stops {
-            levels_step(out, Step::UsedOn, &format!("used_on[{i}].stops"), stops, rule, d);
+            levels_step(
+                out,
+                Step::UsedOn,
+                &format!("used_on[{i}].stops"),
+                stops,
+                rule,
+                d,
+            );
         }
     }
     if doc.amount.is_some() && !list {
         for (b, br) in doc.branches.iter().enumerate() {
-            levels_step(out, Step::UsedOn, &format!("branches[{b}].stops"), &br.stops, rule, d);
+            levels_step(
+                out,
+                Step::UsedOn,
+                &format!("branches[{b}].stops"),
+                &br.stops,
+                rule,
+                d,
+            );
         }
     }
 }
@@ -553,9 +653,15 @@ mod tests {
             owner_item_id: None,
             is_active: true,
             sort: 0,
-            pick: Some(PickRule { min: 0, max: Some(1) }),
+            pick: Some(PickRule {
+                min: 0,
+                max: Some(1),
+            }),
             amount: None,
-            stock: StockRule { effect: StockEffect::None, category_id: None },
+            stock: StockRule {
+                effect: StockEffect::None,
+                category_id: None,
+            },
             options: vec![option("o1", "Vanilla"), option("o2", "Caramel")],
             used_on: Vec::new(),
             branches: Vec::new(),
@@ -565,7 +671,10 @@ mod tests {
     }
 
     fn codes(doc: &ChoiceDoc) -> Vec<String> {
-        check(doc, &CheckContext::default()).into_iter().map(|p| p.code).collect()
+        check(doc, &CheckContext::default())
+            .into_iter()
+            .map(|p| p.code)
+            .collect()
     }
 
     #[test]
@@ -579,7 +688,10 @@ mod tests {
         d.options[1].name = " vanilla ".into();
         let p = check(&d, &CheckContext::default());
         assert_eq!(p.len(), 1);
-        assert_eq!((p[0].code.as_str(), p[0].field.as_str()), ("option_name_duplicate", "options[1].name"));
+        assert_eq!(
+            (p[0].code.as_str(), p[0].field.as_str()),
+            ("option_name_duplicate", "options[1].name")
+        );
     }
 
     #[test]
@@ -587,7 +699,10 @@ mod tests {
         let mut d = list_doc();
         d.stock.effect = StockEffect::Recipe;
         d.name = String::new();
-        let ctx = CheckContext { inventory_on: true, ..CheckContext::default() };
+        let ctx = CheckContext {
+            inventory_on: true,
+            ..CheckContext::default()
+        };
         let p = check(&d, &ctx);
         assert_eq!(p[0].code, "name_required");
         assert!(p[0].blocking);
@@ -598,7 +713,10 @@ mod tests {
     #[test]
     fn a_replace_choice_needs_a_single_pick() {
         let mut d = list_doc();
-        d.stock = StockRule { effect: StockEffect::Replace, category_id: None };
+        d.stock = StockRule {
+            effect: StockEffect::Replace,
+            category_id: None,
+        };
         d.pick = Some(PickRule { min: 0, max: None });
         let c = codes(&d);
         assert!(c.contains(&"replace_needs_single".to_string()), "{c:?}");

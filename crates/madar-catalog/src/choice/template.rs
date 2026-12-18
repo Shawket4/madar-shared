@@ -41,7 +41,13 @@ pub fn offers(ctx: &TemplateContext) -> Vec<TemplateOffer> {
                 Ok(doc) => (true, None, Some(doc)),
                 Err(why) => (false, Some(why.to_string()), None),
             };
-            TemplateOffer { key, kind: key.kind(), fits, reason, doc }
+            TemplateOffer {
+                key,
+                kind: key.kind(),
+                fits,
+                reason,
+                doc,
+            }
         })
         .collect()
 }
@@ -62,7 +68,15 @@ fn category<'a>(ctx: &'a TemplateContext, slug: &str) -> Option<&'a CategoryFact
 /// The document `key` starts here, or the reason it does not fit.
 fn build(key: TemplateKey, ctx: &TemplateContext) -> Result<ChoiceDoc, &'static str> {
     let mut doc = match key {
-        TemplateKey::Milk => swap(ctx, "milk", "Milk", "اللبن", key, "no_milk_category", "drink_has_no_milk")?,
+        TemplateKey::Milk => swap(
+            ctx,
+            "milk",
+            "Milk",
+            "اللبن",
+            key,
+            "no_milk_category",
+            "drink_has_no_milk",
+        )?,
         TemplateKey::Beans => swap(
             ctx,
             "coffee_bean",
@@ -75,7 +89,10 @@ fn build(key: TemplateKey, ctx: &TemplateContext) -> Result<ChoiceDoc, &'static 
         TemplateKey::Extras => {
             let mut d = blank(key, "Extras", "إضافات", ChoiceKind::List);
             d.pick = Some(PickRule { min: 0, max: None });
-            d.stock = StockRule { effect: StockEffect::Recipe, category_id: None };
+            d.stock = StockRule {
+                effect: StockEffect::Recipe,
+                category_id: None,
+            };
             d
         }
         TemplateKey::Sugar => sugar(),
@@ -100,7 +117,10 @@ fn blank(key: TemplateKey, name: &str, name_ar: &str, kind: ChoiceKind) -> Choic
         sort: 0,
         pick: None,
         amount: None,
-        stock: StockRule { effect: StockEffect::None, category_id: None },
+        stock: StockRule {
+            effect: StockEffect::None,
+            category_id: None,
+        },
         options: Vec::new(),
         used_on: Vec::new(),
         branches: Vec::new(),
@@ -139,13 +159,23 @@ fn swap(
 ) -> Result<ChoiceDoc, &'static str> {
     let cat = category(ctx, slug).ok_or(no_category)?;
     if let Some(drink) = &ctx.drink {
-        if !drink.recipe.iter().any(|l| l.category_id.as_deref() == Some(cat.id.as_str())) {
+        if !drink
+            .recipe
+            .iter()
+            .any(|l| l.category_id.as_deref() == Some(cat.id.as_str()))
+        {
             return Err(no_line);
         }
     }
     let mut d = blank(key, name, name_ar, ChoiceKind::List);
-    d.pick = Some(PickRule { min: 0, max: Some(1) });
-    d.stock = StockRule { effect: StockEffect::Replace, category_id: Some(cat.id.clone()) };
+    d.pick = Some(PickRule {
+        min: 0,
+        max: Some(1),
+    });
+    d.stock = StockRule {
+        effect: StockEffect::Replace,
+        category_id: Some(cat.id.clone()),
+    };
     d.options = cat
         .ingredients
         .iter()
@@ -180,7 +210,11 @@ fn sugar() -> ChoiceDoc {
         stops: preset
             .stops
             .iter()
-            .map(|s| Level { label: s.label.clone(), label_ar: s.label_ar.clone(), amount: n(s.amount) })
+            .map(|s| Level {
+                label: s.label.clone(),
+                label_ar: s.label_ar.clone(),
+                amount: n(s.amount),
+            })
             .collect(),
         price_per_unit: 0,
         unit_recipe: Vec::new(),
@@ -195,11 +229,23 @@ fn espresso(ctx: &TemplateContext) -> Result<ChoiceDoc, &'static str> {
         .ingredients
         .first()
         .filter(|i| i.unit == "g")
-        .map(|i| RecipeLine { ingredient_id: i.id.clone(), quantity: 1.0, size_label: None })
+        .map(|i| RecipeLine {
+            ingredient_id: i.id.clone(),
+            quantity: 1.0,
+            size_label: None,
+        })
         .into_iter()
         .collect();
-    let mut d = blank(TemplateKey::Espresso, "Espresso", "إسبريسو", ChoiceKind::Amount);
-    d.stock = StockRule { effect: StockEffect::Recipe, category_id: None };
+    let mut d = blank(
+        TemplateKey::Espresso,
+        "Espresso",
+        "إسبريسو",
+        ChoiceKind::Amount,
+    );
+    d.stock = StockRule {
+        effect: StockEffect::Recipe,
+        category_id: None,
+    };
     d.amount = Some(AmountRule {
         min: 0.0,
         max: 30.0,
@@ -222,7 +268,12 @@ mod tests {
     use crate::choice::context::{DrinkLine, IngredientFacts};
 
     fn ing(id: &str, name: &str, unit: &str) -> IngredientFacts {
-        IngredientFacts { id: id.into(), name: name.into(), name_ar: None, unit: unit.into() }
+        IngredientFacts {
+            id: id.into(),
+            name: name.into(),
+            name_ar: None,
+            unit: unit.into(),
+        }
     }
 
     fn shop() -> TemplateContext {
@@ -293,7 +344,10 @@ mod tests {
         let d = fill(TemplateKey::Sugar, &TemplateContext::default()).unwrap();
         let a = d.amount.unwrap();
         assert_eq!((a.min, a.max, a.step, a.start), (0.0, 4.0, 0.5, 0.0));
-        assert_eq!(a.stops.iter().map(|l| l.amount).collect::<Vec<_>>(), vec![0.0, 0.5, 1.0, 2.0]);
+        assert_eq!(
+            a.stops.iter().map(|l| l.amount).collect::<Vec<_>>(),
+            vec![0.0, 0.5, 1.0, 2.0]
+        );
         assert_eq!(a.if_untouched, Untouched::SellNone);
     }
 

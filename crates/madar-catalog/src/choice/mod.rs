@@ -23,11 +23,13 @@ pub mod preview;
 pub mod template;
 
 pub use check::{check, Problem, Step};
-pub use context::{CategoryFacts, CheckContext, DrinkFacts, DrinkLine, IngredientFacts, TemplateContext};
+pub use context::{
+    CategoryFacts, CheckContext, DrinkFacts, DrinkLine, IngredientFacts, TemplateContext,
+};
 pub use doc::{
-    AmountRule, BranchSetting, ChoiceDoc, ChoiceFacts, ChoiceKind, ChoiceOption, Level, OptionPrice,
-    PickRule, RecipeLine, SaleRecord, SizeSetting, StockEffect, StockRule, TemplateKey, Untouched,
-    UsedOn,
+    AmountRule, BranchSetting, ChoiceDoc, ChoiceFacts, ChoiceKind, ChoiceOption, Level,
+    OptionPrice, PickRule, RecipeLine, SaleRecord, SizeSetting, StockEffect, StockRule,
+    TemplateKey, Untouched, UsedOn,
 };
 pub use preview::{preview, PreviewDial, PreviewRow, PreviewSheet, PreviewSheets};
 pub use template::{fill, offers, TemplateOffer};

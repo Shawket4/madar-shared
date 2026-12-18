@@ -165,15 +165,30 @@ impl PickRule {
         max_selections: Option<i32>,
         is_required: bool,
     ) -> PickRule {
-        let min = if is_required { min_selections.max(1) } else { min_selections };
-        let max = if selection_type == "single" { Some(1) } else { max_selections };
+        let min = if is_required {
+            min_selections.max(1)
+        } else {
+            min_selections
+        };
+        let max = if selection_type == "single" {
+            Some(1)
+        } else {
+            max_selections
+        };
         PickRule { min, max }
     }
 
     /// The stored mirrors `(selection_type, is_required)` of this rule.
     #[must_use]
     pub fn mirrors(self) -> (&'static str, bool) {
-        (if self.max == Some(1) { "single" } else { "multi" }, self.min >= 1)
+        (
+            if self.max == Some(1) {
+                "single"
+            } else {
+                "multi"
+            },
+            self.min >= 1,
+        )
     }
 }
 
@@ -204,7 +219,12 @@ pub struct Level {
 
 /// One ingredient line of an option's recipe (or of the amount's unit).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
+// `ChoiceRecipeLine` in TypeScript: the view's `RecipeLine` is exported too.
+#[cfg_attr(
+    feature = "tsify",
+    derive(tsify::Tsify),
+    tsify(missing_as_null, rename = "ChoiceRecipeLine")
+)]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct RecipeLine {
     pub ingredient_id: String,
@@ -240,6 +260,7 @@ pub struct AmountRule {
     pub price_per_unit: i64,
     /// What ONE unit deducts (the unit option's recipe).
     #[serde(default)]
+    #[cfg_attr(feature = "tsify", tsify(type = "ChoiceRecipeLine[]"))]
     pub unit_recipe: Vec<RecipeLine>,
     /// The hidden unit option's id (read only; the server creates and keeps
     /// it). Absent on a choice not saved yet.
@@ -286,6 +307,7 @@ pub struct ChoiceOption {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes_out_ingredient_id: Option<String>,
     #[serde(default)]
+    #[cfg_attr(feature = "tsify", tsify(type = "ChoiceRecipeLine[]"))]
     pub recipe: Vec<RecipeLine>,
     /// Read only. Absent on a new option (it will be `addon`).
     #[serde(default, skip_serializing_if = "Option::is_none")]

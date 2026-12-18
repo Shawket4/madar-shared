@@ -36,7 +36,12 @@ pub struct CategoryFacts {
 
 /// One line of a drink's own recipe (sizeless or one size's).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
+// `ChoiceDrinkLine` in TypeScript: `follow`'s `DrinkLine` is exported too.
+#[cfg_attr(
+    feature = "tsify",
+    derive(tsify::Tsify),
+    tsify(missing_as_null, rename = "ChoiceDrinkLine")
+)]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct DrinkLine {
     pub ingredient_id: String,
@@ -57,6 +62,7 @@ pub struct DrinkFacts {
     #[serde(default)]
     pub size_labels: Vec<String>,
     #[serde(default)]
+    #[cfg_attr(feature = "tsify", tsify(type = "ChoiceDrinkLine[]"))]
     pub recipe: Vec<DrinkLine>,
 }
 
