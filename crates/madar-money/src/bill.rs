@@ -43,7 +43,7 @@ pub struct BillLine {
     /// units at this price).
     pub per_unit: Minor,
     /// Units a loyalty reward covers.
-    pub reward_units: Minor,
+    pub reward_units: i64,
     /// What the staff pool comps on the WHOLE line, as the caller settled it.
     pub staff_comp: Minor,
 }
@@ -63,11 +63,12 @@ pub struct NetLine {
 /// is left, never more than that. The server's per-line order.
 pub fn net_line(l: &BillLine) -> NetLine {
     let covered = covered_minor(l.per_unit, l.charged, l.reward_units);
-    let covered = covered.min((l.charged - l.staff_comp).max(0));
+    let after_comp = l.charged.saturating_sub(l.staff_comp);
+    let covered = covered.min(after_comp.max(Minor::ZERO));
     NetLine {
         staff_comp: l.staff_comp,
         covered,
-        net: l.charged - l.staff_comp - covered,
+        net: after_comp.saturating_sub(covered),
     }
 }
 
@@ -85,7 +86,7 @@ pub enum BillDiscount {
 pub fn discount_on(subtotal: Minor, discount: BillDiscount) -> Minor {
     match discount {
         BillDiscount::Rule(d) => discount_amount(subtotal, d),
-        BillDiscount::Stated(a) => a.clamp(0, subtotal.max(0)),
+        BillDiscount::Stated(a) => a.clamp(Minor::ZERO, subtotal.max(Minor::ZERO)),
     }
 }
 
@@ -144,10 +145,11 @@ pub fn price_bill_on(
     policy: &TaxPolicy,
 ) -> Bill {
     let nets: Vec<NetLine> = lines.iter().map(net_line).collect();
-    let subtotal: Minor = stated_subtotal.unwrap_or_else(|| nets.iter().map(|n| n.net).sum());
+    let subtotal: Minor =
+        stated_subtotal.unwrap_or_else(|| Minor::saturating_sum(nets.iter().map(|n| n.net)));
     Bill {
-        reward_covered: nets.iter().map(|n| n.covered).sum(),
-        staff_comp: nets.iter().map(|n| n.staff_comp).sum(),
+        reward_covered: Minor::saturating_sum(nets.iter().map(|n| n.covered)),
+        staff_comp: Minor::saturating_sum(nets.iter().map(|n| n.staff_comp)),
         lines: nets,
         breakdown: price_subtotal(subtotal, discount, policy),
     }
@@ -162,7 +164,12 @@ pub enum BillRefusal {
 }
 
 pub fn refusal(bill: &Bill) -> Option<BillRefusal> {
-    if let Some((index, l)) = bill.lines.iter().enumerate().find(|(_, l)| l.net < 0) {
+    if let Some((index, l)) = bill
+        .lines
+        .iter()
+        .enumerate()
+        .find(|(_, l)| l.net.is_negative())
+    {
         return Some(BillRefusal::Line { index, net: l.net });
     }
     negative_part(&bill.breakdown).map(BillRefusal::Part)
@@ -173,21 +180,33 @@ pub fn refusal(bill: &Bill) -> Option<BillRefusal> {
 /// zero — the settle refuses it with its own message — then the discount rule
 /// is resolved against it and the engine prices the rest.
 pub fn price_open_bill(subtotal: Minor, discount: Discount, policy: &TaxPolicy) -> Breakdown {
-    price_subtotal(subtotal.max(0), BillDiscount::Rule(discount), policy)
+    price_subtotal(
+        subtotal.max(Minor::ZERO),
+        BillDiscount::Rule(discount),
+        policy,
+    )
 }
 
 // ── Tender ──────────────────────────────────────────────────────────────────
 
 /// The till's change ceiling (`clamp(0, 999_999)`).
-pub const CHANGE_CAP: Minor = 999_999;
+pub const CHANGE_CAP: Minor = Minor::new(999_999);
 
 /// The change a cash sale hands back: what was tendered, less the bill, less
 /// the cash part of a tip (so the change the teller sees is the change that is
 /// recorded), never below zero nor above [`CHANGE_CAP`]. No tender, no change.
+///
+/// Exact for every input: the difference is taken in i128 (it used to wrap
+/// in i64), and the clamp brings it back inside `0..=CHANGE_CAP`.
 pub fn change_due(tendered: Option<Minor>, total: Minor, cash_tip: Minor) -> Minor {
     match tendered {
-        None => 0,
-        Some(t) => (t - total - cash_tip).clamp(0, CHANGE_CAP),
+        None => Minor::ZERO,
+        Some(t) => {
+            let change =
+                (i128::from(t.get()) - i128::from(total.get()) - i128::from(cash_tip.get()))
+                    .clamp(0, i128::from(CHANGE_CAP.get()));
+            i64::try_from(change).map(Minor::new).unwrap_or(CHANGE_CAP)
+        }
     }
 }
 
@@ -202,12 +221,15 @@ pub struct Leg {
 /// otherwise reconcile perfectly.
 #[must_use]
 pub fn negative_leg(legs: &[Leg]) -> Option<Leg> {
-    legs.iter().copied().find(|l| l.amount < 0)
+    legs.iter().copied().find(|l| l.amount.is_negative())
 }
 
-/// Split legs must cover the bill exactly. `Err` carries the legs' sum.
+/// Split legs must cover the bill exactly. `Err` carries the legs' sum
+/// (saturated at the i64 bounds: legs past i64 never cover a bill).
 pub fn legs_cover(legs: &[Leg], total: Minor) -> Result<(), Minor> {
-    let sum: Minor = legs.iter().map(|l| l.amount).sum();
+    let Some(sum) = Minor::checked_sum(legs.iter().map(|l| l.amount)) else {
+        return Err(Minor::saturating_sum(legs.iter().map(|l| l.amount)));
+    };
     if sum == total {
         Ok(())
     } else {
@@ -232,12 +254,12 @@ pub fn recorded_tender(
     if legs.is_empty() {
         return (
             tendered,
-            change_given.or_else(|| tendered.map(|t| (t - total).max(0))),
+            change_given.or_else(|| tendered.map(|t| t.saturating_sub(total).max(Minor::ZERO))),
         );
     }
-    let cash_legs: Minor = legs.iter().filter(|l| l.is_cash).map(|l| l.amount).sum();
-    match tendered.filter(|t| cash_legs > 0 && *t >= cash_legs) {
-        Some(t) => (Some(t), Some(t - cash_legs)),
+    let cash_legs = Minor::saturating_sum(legs.iter().filter(|l| l.is_cash).map(|l| l.amount));
+    match tendered.filter(|t| cash_legs.is_positive() && *t >= cash_legs) {
+        Some(t) => (Some(t), Some(t.saturating_sub(cash_legs))),
         None => (None, None),
     }
 }
@@ -273,7 +295,7 @@ pub mod vectors {
             match self.kind.as_str() {
                 "percentage" => BillDiscount::Rule(Discount::Percentage(d())),
                 "fixed" => BillDiscount::Rule(Discount::Fixed(d())),
-                "stated" => BillDiscount::Stated(self.value.parse().unwrap()),
+                "stated" => BillDiscount::Stated(Minor::new(self.value.parse().unwrap())),
                 _ => BillDiscount::Rule(Discount::None),
             }
         }
@@ -392,12 +414,12 @@ pub mod vectors {
         ]
     }
 
-    fn line(charged: Minor, per_unit: Minor, reward_units: Minor, staff_comp: Minor) -> BillLine {
+    fn line(charged: i64, per_unit: i64, reward_units: i64, staff_comp: i64) -> BillLine {
         BillLine {
-            charged,
-            per_unit,
+            charged: Minor::new(charged),
+            per_unit: Minor::new(per_unit),
             reward_units,
-            staff_comp,
+            staff_comp: Minor::new(staff_comp),
         }
     }
 
@@ -495,7 +517,7 @@ pub mod vectors {
             for discount in discounts().into_iter().filter(|d| d.kind != "stated") {
                 for policy in policies() {
                     let b = price_open_bill(
-                        subtotal,
+                        Minor::new(subtotal),
                         match discount.to_bill() {
                             BillDiscount::Rule(d) => d,
                             BillDiscount::Stated(_) => unreachable!(),
@@ -503,7 +525,7 @@ pub mod vectors {
                         &policy.to_policy(),
                     );
                     open_bills.push(OpenBillVector {
-                        subtotal,
+                        subtotal: Minor::new(subtotal),
                         discount: discount.clone(),
                         policy,
                         out_subtotal: b.subtotal,
@@ -515,12 +537,12 @@ pub mod vectors {
                 }
             }
         }
-        let cash = |amount| Leg {
-            amount,
+        let cash = |amount: i64| Leg {
+            amount: Minor::new(amount),
             is_cash: true,
         };
-        let card = |amount| Leg {
-            amount,
+        let card = |amount: i64| Leg {
+            amount: Minor::new(amount),
             is_cash: false,
         };
         let mut tenders = Vec::new();
@@ -547,10 +569,10 @@ pub mod vectors {
                     for &cash_tip in &[0, 200] {
                         tenders.push(tender_case(
                             legs.clone(),
-                            tendered,
-                            change_given,
-                            5400,
-                            cash_tip,
+                            tendered.map(Minor::new),
+                            change_given.map(Minor::new),
+                            Minor::new(5400),
+                            Minor::new(cash_tip),
                         ));
                     }
                 }
@@ -597,6 +619,10 @@ mod tests {
     use super::*;
     use rust_decimal_macros::dec;
 
+    fn m(v: i64) -> Minor {
+        Minor::new(v)
+    }
+
     fn exclusive(rate: rust_decimal::Decimal) -> TaxPolicy {
         TaxPolicy {
             tax_rate: rate,
@@ -609,31 +635,34 @@ mod tests {
         // Two units at 1000, one covered; 10% off the remaining 1000.
         let b = price_bill(
             &[BillLine {
-                charged: 2000,
-                per_unit: 1000,
+                charged: m(2000),
+                per_unit: m(1000),
                 reward_units: 1,
-                staff_comp: 0,
+                staff_comp: m(0),
             }],
             BillDiscount::Rule(Discount::Percentage(dec!(0.1))),
             &exclusive(dec!(0.14)),
         );
-        assert_eq!(b.reward_covered, 1000);
-        assert_eq!(b.breakdown.subtotal, 1000);
-        assert_eq!(b.breakdown.discount, 100);
-        assert_eq!(b.breakdown.tax, 126);
-        assert_eq!(b.breakdown.total, 1026);
+        assert_eq!(b.reward_covered.get(), 1000);
+        assert_eq!(b.breakdown.subtotal.get(), 1000);
+        assert_eq!(b.breakdown.discount.get(), 100);
+        assert_eq!(b.breakdown.tax.get(), 126);
+        assert_eq!(b.breakdown.total.get(), 1026);
         assert_eq!(refusal(&b), None);
     }
 
     #[test]
     fn the_staff_comp_comes_off_before_the_reward() {
         let n = net_line(&BillLine {
-            charged: 3000,
-            per_unit: 1500,
+            charged: m(3000),
+            per_unit: m(1500),
             reward_units: 1,
-            staff_comp: 2000,
+            staff_comp: m(2000),
         });
-        assert_eq!((n.staff_comp, n.covered, n.net), (2000, 1000, 0));
+        assert_eq!(
+            (n.staff_comp.get(), n.covered.get(), n.net.get()),
+            (2000, 1000, 0)
+        );
     }
 
     #[test]
@@ -641,40 +670,49 @@ mod tests {
         let b = price_bill(
             &[
                 BillLine {
-                    charged: 10,
-                    per_unit: 10,
+                    charged: m(10),
+                    per_unit: m(10),
                     ..Default::default()
                 },
                 BillLine {
-                    charged: -1,
-                    per_unit: -1,
+                    charged: m(-1),
+                    per_unit: m(-1),
                     ..Default::default()
                 },
             ],
             BillDiscount::Rule(Discount::None),
             &TaxPolicy::default(),
         );
-        assert_eq!(refusal(&b), Some(BillRefusal::Line { index: 1, net: -1 }));
+        assert_eq!(
+            refusal(&b),
+            Some(BillRefusal::Line {
+                index: 1,
+                net: m(-1)
+            })
+        );
     }
 
     #[test]
     fn a_split_records_the_change_over_its_cash_legs() {
         let legs = [
             Leg {
-                amount: 2850,
+                amount: m(2850),
                 is_cash: false,
             },
             Leg {
-                amount: 2550,
+                amount: m(2550),
                 is_cash: true,
             },
         ];
         assert_eq!(
-            recorded_tender(&legs, Some(3000), None, 5400),
-            (Some(3000), Some(450))
+            recorded_tender(&legs, Some(m(3000)), None, m(5400)),
+            (Some(m(3000)), Some(m(450)))
         );
-        assert_eq!(recorded_tender(&legs, Some(2000), None, 5400), (None, None));
-        assert_eq!(legs_cover(&legs, 5400), Ok(()));
+        assert_eq!(
+            recorded_tender(&legs, Some(m(2000)), None, m(5400)),
+            (None, None)
+        );
+        assert_eq!(legs_cover(&legs, m(5400)), Ok(()));
     }
 
     #[test]
@@ -700,22 +738,22 @@ mod tests {
             ..TaxPolicy::default()
         };
         let lines = [BillLine {
-            charged: 3000,
-            per_unit: 1500,
+            charged: m(3000),
+            per_unit: m(1500),
             reward_units: 0,
-            staff_comp: 500,
+            staff_comp: m(500),
         }];
         let d = BillDiscount::Rule(Discount::Percentage(dec!(0.10)));
         let own = price_bill(&lines, d, &policy);
         assert_eq!(own, price_bill_on(&lines, None, d, &policy));
-        assert_eq!(own.breakdown, price_subtotal(2500, d, &policy));
-        let stated = price_bill_on(&lines, Some(4000), d, &policy);
+        assert_eq!(own.breakdown, price_subtotal(m(2500), d, &policy));
+        let stated = price_bill_on(&lines, Some(m(4000)), d, &policy);
         assert_eq!(stated.lines, own.lines);
-        assert_eq!(stated.staff_comp, 500);
-        assert_eq!(stated.breakdown, compute(4000, 400, &policy));
+        assert_eq!(stated.staff_comp.get(), 500);
+        assert_eq!(stated.breakdown, compute(m(4000), m(400), &policy));
         // A stated subtotal below zero is the bill's subtotal part.
-        let neg = price_bill_on(&lines, Some(-1), BillDiscount::Stated(50), &policy);
-        assert_eq!(neg.breakdown.discount, 0);
+        let neg = price_bill_on(&lines, Some(m(-1)), BillDiscount::Stated(m(50)), &policy);
+        assert_eq!(neg.breakdown.discount.get(), 0);
         assert_eq!(
             refusal(&neg),
             Some(BillRefusal::Part(NegativePart::Subtotal))
@@ -726,20 +764,24 @@ mod tests {
     fn a_stated_discount_is_clamped_to_the_subtotal() {
         let p = TaxPolicy::default();
         assert_eq!(
-            price_subtotal(1000, BillDiscount::Stated(5000), &p).discount,
+            price_subtotal(m(1000), BillDiscount::Stated(m(5000)), &p)
+                .discount
+                .get(),
             1000
         );
         assert_eq!(
-            price_subtotal(1000, BillDiscount::Stated(-5), &p).discount,
+            price_subtotal(m(1000), BillDiscount::Stated(m(-5)), &p)
+                .discount
+                .get(),
             0
         );
     }
 
     #[test]
     fn change_subtracts_the_cash_tip_and_is_capped() {
-        assert_eq!(change_due(Some(1500), 1000, 200), 300);
-        assert_eq!(change_due(Some(900), 1000, 0), 0);
-        assert_eq!(change_due(None, 1000, 0), 0);
-        assert_eq!(change_due(Some(i64::MAX / 2), 100, 0), CHANGE_CAP);
+        assert_eq!(change_due(Some(m(1500)), m(1000), m(200)), m(300));
+        assert_eq!(change_due(Some(m(900)), m(1000), m(0)), m(0));
+        assert_eq!(change_due(None, m(1000), m(0)), m(0));
+        assert_eq!(change_due(Some(m(i64::MAX / 2)), m(100), m(0)), CHANGE_CAP);
     }
 }

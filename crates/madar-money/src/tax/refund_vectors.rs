@@ -43,14 +43,20 @@ pub fn fixture_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("vectors/refund_split_vectors.json")
 }
 
-fn case(total: Minor, tax: Minor, sc: Minor, before: Minor, amount: Minor) -> RefundVector {
-    let (t, s) = refund_split(total, tax, sc, before, amount);
+fn case(total: i64, tax: i64, sc: i64, before: i64, amount: i64) -> RefundVector {
+    let (t, s) = refund_split(
+        Minor::new(total),
+        Minor::new(tax),
+        Minor::new(sc),
+        Minor::new(before),
+        Minor::new(amount),
+    );
     RefundVector {
-        order_total: total,
-        order_tax: tax,
-        order_service_charge: sc,
-        refunded_before: before,
-        amount,
+        order_total: Minor::new(total),
+        order_tax: Minor::new(tax),
+        order_service_charge: Minor::new(sc),
+        refunded_before: Minor::new(before),
+        amount: Minor::new(amount),
         sql: before >= 0 && amount >= 0,
         tax: t,
         service_charge: s,
@@ -79,7 +85,7 @@ pub fn generate() -> Vec<RefundVector> {
     }
     // The grid. Orders: tax only, tax + a service charge, odd totals whose
     // shares land on halves, one tiny and one large bill.
-    let orders: &[(Minor, Minor, Minor)] = &[
+    let orders: &[(i64, i64, i64)] = &[
         (1, 0, 0),
         (7, 1, 0),
         (333, 41, 0),

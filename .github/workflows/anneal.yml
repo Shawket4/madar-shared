@@ -1,0 +1,56 @@
+name: anneal (weekly)
+
+# Not a PR gate: weekly and on demand only. Proves (so far: skeleton, with
+# `sorry`) verify/round_half_away. It never builds or touches shipped binaries.
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "23 3 * * 1" # Mondays 03:23 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anneal
+  cancel-in-progress: true
+
+jobs:
+  round_half_away:
+    # kernel 6.8: Landlock ABI >= 3, so the receipt is sandboxed.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # Bump by hand only: alpha versions ship weekly.
+      ANNEAL_VERSION: "0.2.0-alpha.18"
+    steps:
+      - uses: actions/checkout@v7
+
+      # bwrap tier as a fallback (anneal's own hint).
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/bin/cargo-anneal
+            ~/.cache/anneal
+          key: anneal-${{ env.ANNEAL_VERSION }}
+
+      - run: command -v cargo-anneal || cargo install cargo-anneal --version "=$ANNEAL_VERSION" --locked
+
+      # About 909 MB download, cached above.
+      - run: cargo anneal setup --clear-old < /dev/null
+
+      # The proof is unfinished, so `sorry` is allowed; the receipt is then
+      # tainted with exactly `sorry_in_proof`.
+      - run: cargo anneal verify --request verify/round_half_away/request.json --receipt-out receipt.json --allow-sorry-in-proof
+
+      # Accept an untainted receipt or one tainted ONLY by sorry_in_proof, and
+      # always require a real sandbox.
+      - run: |
+          jq -e '((.taint_reasons | length) == 0 or .taint_reasons == ["sorry_in_proof"]) and .elaboration_sandbox != "none"' receipt.json
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: anneal-receipt
+          path: receipt.json

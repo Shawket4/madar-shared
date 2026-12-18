@@ -16,6 +16,9 @@
 //! - [`downgrade_keeps`]: which till each branch keeps selling on after a
 //!   paid organisation drops to Free.
 //! - [`realtime_topics`]: the topics a role subscribes to; none on Free.
+//!   [`realtime_topics_with`] adds tap to identify (`loyalty`) for a till whose
+//!   branch switched taps on, which is the one stream a Free shop with Rewards
+//!   holds.
 //!
 //! The tables ([`FEATURES`], [`PLANS`]) are generated from
 //! `authz/spec/plans.toml` by `authz-gen`, which also checks them against
@@ -38,7 +41,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 pub use downgrade::{downgrade_keeps, Keep, Pick, TillUse};
 pub use generated::{Feature, FEATURES, FEATURE_COUNT, PLANS, SPEC_HASH, SPEC_VERSION};
 pub use refusal::{Code, Refusal};
-pub use topics::{realtime_topics, Topic};
+pub use topics::{realtime_topics, realtime_topics_with, Topic};
 
 // ── Plan ────────────────────────────────────────────────────────────────────
 

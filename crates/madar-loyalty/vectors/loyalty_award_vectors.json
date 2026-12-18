@@ -1,0 +1,15 @@
+{
+  "about": "Hand-written award-window cases: may a press of 'add points' at `requested_at` earn for a sale made at `order_created_at`, judged at `now`. Times are minutes after an arbitrary start; the test turns them into epoch milliseconds. `result` is ok or the server's 409 code; `button` is whether the till still offers the button at `now`. Every answer was written by hand against its why.",
+  "cases": [
+    { "name": "pressed_the_moment_of_the_sale", "order_created_at": 0, "requested_at": 0, "now": 0, "result": "ok", "button": true, "why": "age zero is inside the window" },
+    { "name": "pressed_at_exactly_24_hours", "order_created_at": 0, "requested_at": 1440, "now": 1440, "result": "ok", "button": true, "why": "the window is inclusive of its last instant" },
+    { "name": "pressed_a_minute_past_24_hours", "order_created_at": 0, "requested_at": 1441, "now": 1441, "result": "LOYALTY_WINDOW_CLOSED", "button": false, "why": "24 hours and a minute is outside" },
+    { "name": "pressed_in_time_drained_days_later", "order_created_at": 0, "requested_at": 120, "now": 12000, "result": "ok", "button": false, "why": "an offline till's queued press is judged by when it was pressed, not when it arrived; the button itself is gone by now" },
+    { "name": "pressed_before_the_sale", "order_created_at": 600, "requested_at": 540, "now": 700, "result": "LOYALTY_WINDOW_BEFORE_SALE", "button": true, "why": "a press cannot predate the sale it is for" },
+    { "name": "dated_far_in_the_future", "order_created_at": 0, "requested_at": 2400, "now": 0, "result": "LOYALTY_WINDOW_FUTURE", "button": true, "why": "a claim from the future is a wrong clock or a forged one" },
+    { "name": "four_minutes_ahead_is_clock_skew", "order_created_at": 0, "requested_at": 64, "now": 60, "result": "ok", "button": true, "why": "inside the five-minute skew allowance" },
+    { "name": "six_minutes_ahead_is_refused", "order_created_at": 0, "requested_at": 66, "now": 60, "result": "LOYALTY_WINDOW_FUTURE", "button": true, "why": "outside the five-minute skew allowance" },
+    { "name": "the_future_check_comes_first", "order_created_at": 0, "requested_at": 3000, "now": 100, "result": "LOYALTY_WINDOW_FUTURE", "button": true, "why": "a press both in the future and past 24 hours is reported as the future: the clock is what is wrong" },
+    { "name": "a_sale_dated_after_now_has_no_button", "order_created_at": 53, "requested_at": 53, "now": 50, "result": "ok", "button": false, "why": "the till never offers the button on a sale its clock says has not happened; the press is three minutes ahead, inside the skew allowance, so the server would accept it" }
+  ]
+}

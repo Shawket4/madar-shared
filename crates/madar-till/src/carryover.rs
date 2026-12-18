@@ -14,7 +14,7 @@
 //! Pinned by `vectors/carryover_vectors.json`, which the backend also runs
 //! through its loads and this picker, over real tills.
 
-use chrono::{DateTime, FixedOffset};
+use madar_time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
 
 /// One till of the branch, as the picker needs it.
@@ -27,8 +27,8 @@ pub struct ClosedTill {
     pub closing_cash_declared: Option<i64>,
 }
 
-fn opened(t: &ClosedTill) -> Option<DateTime<FixedOffset>> {
-    DateTime::parse_from_rfc3339(&t.opened_at).ok()
+fn opened(t: &ClosedTill) -> Option<OffsetDateTime> {
+    madar_time::wire::parse_rfc3339(&t.opened_at)
 }
 
 /// The drawer's most recent declared close: this device's own last close

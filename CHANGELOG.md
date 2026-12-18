@@ -3,7 +3,9 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
-## v0.11.1 — a counter cart sent to the kitchen (2026-10-19)
+## v0.27.0 (unreleased): Release C.1
+
+### madar-sync: a counter cart sent to the kitchen (from #10, first tagged v0.11.1 on its own branch)
 
 **What changes:** one new replay op and its request; every existing envelope, function and
 vector is unchanged. A till's "Send to kitchen" on a counter cart now reaches the server as
@@ -11,11 +13,586 @@ vector is unchanged. A till's "Send to kitchen" on a counter cart now reaches th
 the cart's key, which the sale will carry, and its lines in the order the till's board
 projection numbers them (`derive_kitchen_ticket_id(cart_key)`, `derive_kitchen_item_id`). The
 server puts the cart on its kitchen screens (and pushes a closed one); the sale takes the ticket
-over. Gated by `orders.create`, an existing capability.
+over. Gated by `orders.create`, an existing capability. Only new tills send it.
 
 - `madar-sync` gains an optional `utoipa` feature (the backend's OpenAPI schemas), as in
   `madar-inventory`.
-- `vectors/replay_current.json` gains the op's envelope; consumers bump the tag together.
+- `vectors/replay_current.json` gains the op's envelope, regenerated from madar-core.
+
+## v0.26.0 (unreleased): Release C
+
+### madar-money: money is `Minor` (M1, S3, breaking)
+
+**What changes:** the whole-piastre figures of `tax`, `bill`, `line`, `serve` and `loyalty::covered_minor` are
+the `Minor` newtype (no `+ - * /`, every operation named) instead of a raw `i64`. No behaviour changes: the
+arithmetic is the same wherever it stays inside i64, and past it a kernel saturates as before.
+
+- Converted modules: `tax`, `bill`, `line`, `serve`, `loyalty::covered_minor`. `tax::Minor` and `serve::Minor`
+  are now `pub use crate::Minor` (the paths keep working; they were `i64` aliases).
+- The quantity fields are counts, so they are `i64`, not money: `line::{Addon, LineShape, PickShape,
+  ComboShape}.quantity`, `bill::BillLine.reward_units`, and the `quantity` argument of
+  `charged_subtotal` / `checked_charged_subtotal`.
+- Stays raw: `alloc` (the anneal target compiles it standalone; `Minor::split` is the typed door), `metrics`,
+  `cost`, `waste`, `discount`, `staff_comp`, `staff_pool`, `caps`.
+- Callers in `madar-web`, `madar-till` and `madar-catalog` convert at the call (`Minor::new(x)` in, `.get()`
+  out); their own figures and the wasm exports keep `f64` / `i64`.
+- Every vector file is byte-identical; the wire (serde) is identical; the wasm `.d.ts` is identical except four
+  `quantity` fields (`Addon`, `LineShape`, `PickShape`, `ComboShape`), which print `number` instead of `Minor`
+  (the same TypeScript type).
+- New test `tests/vector_roundtrip.rs`: every vector file decoded into its typed structs and encoded again
+  equals the file as JSON.
+
+## v0.25.0 (unreleased): Release B
+
+### madar-money: money limits, kernels that never wrap, an additive `Minor` (sweep M2)
+
+**What changes:** a result changes ONLY for an input whose old arithmetic left i64 or i128 (it wrapped
+in a release build and panicked in a debug one; every such input needs more than about 4.6e18
+piastres). Every existing vector file passes unchanged.
+
+- `alloc::round_half_away` is computed as `q + [r ≥ den − r]` instead of `(2·num + den) div (2·den)`:
+  the same answer wherever the old form fitted, and exact for every i128 input. Its spec and the
+  weekly proof job are in `verify/round_half_away/` and `.github/workflows/anneal.yml` (not a PR
+  gate; the proof is unfinished, so the receipt says `sorry_in_proof`).
+- `alloc::split`: today's loop wherever `total · Σweights` fits; past that, the weights are scaled
+  down by one power of two first, so the shares still sum to the total and none is negative (it
+  used to return a negative share, e.g. `split(i64::MAX, [i64::MAX, i64::MAX])`).
+- `metrics::average_ticket` computes in i128 (the result always fits).
+- `loyalty::covered_minor` saturates, which makes it exact for every input (`(2^62, 100, 2)` gave
+  `i64::MIN`).
+- `line`: `charged_subtotal`, `extras_per_unit`, `line_total`, `combo_extras`, `cart_line_unit`,
+  `cart_line_total`, `cart_subtotal` saturate at the i64 bounds; each has a `checked_*` twin
+  (`Option<i64>`, `None` past i64) for a caller that must refuse instead.
+- `bill`: the sums saturate, `change_due` is exact (i128, then the clamp), `legs_cover` with legs
+  past i64 is "not covered" with a saturated sum. `tax::compute`'s adds and `round_minor` saturate:
+  a figure past i64 used to round to **0** (an impossible bill became a free one).
+- New `caps`: `UNIT_PRICE_MAX` 100,000,000 (1,000,000.00 EGP for one unit of anything),
+  `LINE_QTY_MAX` 10,000, `ADDON_QTY_MAX` 99 per unit, `STORED_MAX` the most one `integer` money cell
+  holds (21,474,836.47 EGP), with `OverCap {field, value, max}` and `unit_price`, `line_qty`,
+  `addon_qty`, `stored`. The backend answers 422 `AMOUNT_OUT_OF_RANGE` with these figures; a sale a
+  till already rang is booked and flagged `orders.create:amount_over_cap`, never refused for a cap.
+- New `Minor`: whole piastres with no arithmetic operators (`checked_*`/`try_*`/`saturating_*`),
+  serde-transparent (exactly an `i64` on the wire), optional feature `sqlx` (binds as `bigint`,
+  decodes `smallint`/`integer`/`bigint`), deliberately no `utoipa` impl. Additive: nothing uses it
+  yet and `tax::Minor` stays the `i64` alias.
+- Pinned by `vectors/overflow_vectors.json` (hand-computed) and `tests/overflow.rs` (each kernel
+  against its old body, written with checked arithmetic, over 100,000 deterministic inputs).
+
+**Consumers:** no signature changes. Re-pin only. The web re-vendors the release wasm (the binary
+changes, the `.d.ts` does not).
+
+### Sweep chores (T9)
+
+**What changes:** nothing a rule answers. Three replay ops join the shared list, the compat helpers
+move here from the consumers, and one capability label gets new words.
+
+- **madar-sync.** `drawer_opened` (the till's "Open drawer" record) and `record_discard` (the
+  record of a refused op thrown away) join `replay::OPS` and `ReplayOp`. The server has read both
+  since the 2026-12-11 till-trust sweep. The approval-carrying variants (`void_order`,
+  `settle_open_ticket`, `void_open_ticket`, `void_ticket_line`, `record_discard`) carry the
+  optional `device_id` the server reads. `update_customer` (a customer's name or phone edited at
+  the till; optional `edit_id`, `branch_id`, `edited_at`) joins them, and `create_customer` carries
+  the till's optional `created_at`; all additive. `vectors/replay_current.json` is regenerated from
+  the till (madar-core `replay_fixture`).
+- **madar-time `compat`.** The chrono helpers both consumers wrote locally during the move:
+  `ymd`, `hms`, `utc_ymd_hms`, `wall_instant_once`, `zoned`, `ymds`, `date_vec`, `PathDate`,
+  `unix_micros`, `OwnOffset::rfc3339_own`, `api_instant`, `api_ymd`, `serde_text`, `rebase_text`,
+  `query_display` and `to_utc`. They have the same answers, pinned by the vectors recorded from
+  chrono.
+- **madar-time doc.** `local_instant`'s note on booking slots now describes CUST-B1: the slots
+  read open and close with `try_wall_instant(Earliest)`.
+- **authz.** `delivery.settings.edit` reads "Edit delivery zones, fees and hours, and booking
+  settings" (AR "تعديل مناطق التوصيل والرسوم والمواعيد وإعدادات الحجز"). It also guards booking
+  settings since CUST-B8. Only the words change: the id, key, tier and defaults stay the same.
+  Both spec hashes move.
+
+### Choices: the one document and the one copy of its rules
+
+#### madar-catalog `choice`
+
+**What changes:** a new module, no existing result. `choice::ChoiceDoc` is the JSON a dashboard edits for
+a choice group in one request (options, pick rule, amount, prices, stock, the drinks it is on), with
+`utoipa` schemas behind the new `utoipa` feature and `tsify` types for the wasm. `choice::check` lists
+every problem (50 stable codes, each with its editor step and a field path; blocking first), mirroring the
+old dose endpoint's validation. `choice::offers` / `choice::fill` start the milk, beans, extras, sugar
+and espresso templates; `choice::preview` gives the till and storefront sheets and sample receipt lines
+(written by `dose::line_name`). madar-web exports `choice_check`, `choice_preview`, `choice_templates`.
+Pinned by hand-written `vectors/choice_vectors.json`.
+
+## v0.24.0 (2026-12-12): Release A, one rule for a person's name; named stops on the dose dial
+
+### madar-ids: `person_name` (sign-in by name)
+
+**What changes:** a new rule, no existing result. `madar_ids::person_name` holds the form a person's
+name is stored in (`tidy`: trimmed, every run of Unicode white space made one space, invisible
+direction and zero-width marks dropped, case kept) and the key a person is found by (`key`: `tidy`,
+then lower case). The backend's PIN sign-in by name, its per-account throttle key and the till's
+offline sign-in compare `key` on BOTH sides; the backend stores new and edited names `tidy`.
+Pinned by `vectors/person_name_vectors.json` (trailing, leading and double spaces, NBSP and the
+other Unicode spaces, Arabic, mixed case). Fixes the live bug where a stored `"Ali "` could never
+sign in by name.
+
+### madar-catalog dose: an optional dose, named stops, an Arabic unit word
+
+**What changes:** a dose rule may now be OPTIONAL and may name STOPS. Every dose made before
+(neither set) gives exactly the answers it gave: the dose, charge and format vectors pass
+unchanged, and its line still reads `Coffee 9.5 g (standard 7.0 g)`.
+
+- `AmountView.optional` (omitted when false): a line that says nothing about the dose sells
+  NONE (no line, not the default; the default is only where the dial opens), and a line that
+  dials an amount sells it, ZERO included, as a free line, so "no sugar" reaches the chit.
+  `dose::sold` (an `Option`) is the rule; `apply` and `price_options` follow it.
+- `AmountView.stops: Vec<DoseStop {label, label_ar, amount}>` (omitted when empty): named
+  amounts, in ticks, the EFFECTIVE list for the branch and the item (the server resolves drink >
+  branch > group). `dose::fits`, `dose::stops_problem` (inside the range, on the step, named,
+  at most 12, no two on one amount), `dose::stop_at`, `dose::stop_label`.
+- `dose::line_name(option, rule, size, ticks, lang)`: the whole name of a sold dose, one copy for
+  the server's sale line and the till's slip. With stops or optional: `Sugar: Mazboot (1 tsp)`
+  on a stop, `Sugar: 1.5 tsp` off one; otherwise today's `written` wording.
+- `AmountView.unit_ar` (omitted when absent): the unit's Arabic word ("معلقة"). An Arabic line reads it
+  (`dose::unit_in`), in `line_name` and `written` alike; without one the unit word is read in every
+  language, as before ("سكر: مظبوط (1 معلقة)").
+- `dose::sugar_preset()`: the built-in Egyptian sugar levels ("tsp" / "معلقة") (Sada 0, Ala el-riha 0.5,
+  Mazboot 1, Ziyada 2 tsp; 0 to 4 tsp in halves, optional, opening at 0). A preset the
+  dashboards offer, never a fallback.
+- `dose_vectors.json`: new `optional` and `named` arrays.
+- **The wasm changes** (`price_line` sells no line for an untouched optional dose and a free
+  line for an asked-for zero): MadarDashboard must vendor this tag's CI build of madar-web.
+
+## v0.23.0 (2026-12-11) — chrono and chrono-tz are gone; utoipa 6
+
+**What changes:** the types, not the results. chrono and chrono-tz were marked unmaintained
+(RUSTSEC-2026-0543/0555/0559); the owner chose `time` for instants and dates, and jiff's tz
+database for zones (2026-12-11). Every rule gives the same answers: the day-bound, business-date,
+wall-clock, week, shift, staff-pool and till vectors pass unchanged, and so do the wasm's 111.
+
+- **Types.** An instant is `time::OffsetDateTime` (always UTC once read), a date `time::Date`,
+  a wall time `time::Time`, a wall date-time `time::PrimitiveDateTime`; madar-time re-exports
+  them (`madar_time::{OffsetDateTime, Date, Time, PrimitiveDateTime, Duration, Month, Weekday}`).
+- **Zones.** `madar_time::Tz` replaces `chrono_tz::Tz`: a `Copy` handle over the tz database jiff
+  ships (jiff-tzdb, tzdata 2026f), cut by madar-time's build script. The same 597 names parse,
+  exactly and case-sensitively (`Factory` does not, as before). `MADAR_TZ_FILTER` replaces
+  `CHRONO_TZ_TIMEZONE_FILTER` for the public wasm.
+- **The wire, unchanged byte for byte.** `madar_time::wire` writes and reads instants, dates and
+  times exactly as chrono 0.4.45 did (`rfc3339`, `rfc3339_z`, `rfc3339_opts`, `display_utc`,
+  `rfc2822`, `strftime`, `parse_instant`, `parse_rfc3339`, `parse_date`, `parse_time`, …), and
+  `madar_time::ser::{instant, at_offset, date, time, naive}` (and `_opt`) are the serde adapters
+  every struct field uses. Pinned by `vectors/chrono_wire_vectors.json`, recorded from chrono
+  itself. Two deliberate differences: a leap second is no time of day (`23:59:60` is refused as
+  a time; as an instant it is still the next second, as chrono meant), and years stop at 9999.
+- New: `madar_time::add_months` (chrono's `checked_add_months`), `to_rfc3339_in_opts`,
+  `in_zone`, `local_datetime`.
+- `madar_time::ext::{InstantExt, DateExt, TimeExt, NaiveExt}`: chrono's methods by their new
+  names (`rfc3339()`, `rfc3339_z()`, `unix_millis()`, `utc_date()`, `ymd()`, `hms()`,
+  `strftime()`, …), each the `wire` function. Never use the `time` types' own `Display`: it
+  writes `9:07:55.0` where chrono wrote `09:07:55`.
+- **utoipa 6** for the crates' optional OpenAPI schemas (madar-dawam, madar-inventory,
+  madar-menu, madar-card). Instant fields declare `format: date-time` themselves.
+- The wasm is smaller: `full` 1,380 → 751 KB, `public` 379 → 275 KB; the `.d.ts` files are
+  unchanged.
+- deny.toml ignores nothing.
+
+## v0.22.0 (2026-12-09) — Who's serving can be named at the handover
+
+**What changes:** nothing for existing callers; two additions. A branch may ask "Who's serving?"
+when an order is handed over instead of at Charge (owner, 2026-12-09). The sale is taken with
+nobody named; each handover (a counter sale's one, or each round of a dine-in bill) names who
+served what it hands over, and the sale's credit is worked out again from every pick so far.
+
+- `madar_money::serve::at_handover(basis, picks, allowed, charger)`: the sale's lines with every
+  unit given a person. A line whose unit has no pick, or "who charged" (`Pick::Charger`), is the
+  charger's; `Pick::Person` takes every unit of its handover; `Pick::Lines` (split by item) names
+  units per line, and a line named with more units than it has is read as not named. Then
+  `repair` with the charger as fallback (the charger is always allowed). `people`, `lead` and
+  `shares` then work as for a split made at Charge.
+- `BasisLine` (key, unit, quantity, value): a sale's "serve basis", stored with it. `Pick`,
+  `PickLine`, `PickWire` (`{"charger": true}` | `{"person": id}` | `{"lines": [...]}`): the
+  pick's wire form, read leniently (`Pick::read`).
+- `madar_flow::flow::hand_over_event(&Folded)`: the last `hand_over` / `close_all` that applied,
+  while the unit stands handed over. An undone hand over no longer credits anyone.
+
+## v0.21.0 (2026-12-06) — An option can take an ingredient out
+
+**What changes:** nothing for a view or a line without it. `madar_catalog::OptionView` and
+`PricedOption` have a new optional field, `removes` (an `IngredientRef`): the ingredient
+picking the option takes out of the drink ("Without cashews"). Absent, it is never serialized,
+so every existing view, feed row and vector is byte-for-byte what it was, and old tills (whose
+crate lacks the field) ignore it. A consumer that builds either struct field by field must name
+it: the backend's loader (`orders::catalog_view`) does on its `feat/removes-option` branch; the
+POS core builds `OptionView` with `..Default::default()`. Owner,
+2026-12-05 (Sash Coffee): a per-option field, not a new group effect.
+
+- `price_options`: copies the option's `removes` onto its `PricedOption`. The price is
+  unchanged: a removing option is charged its price like any option (normally 0).
+- `follow::families`: a removing option adds no family (it puts nothing in the cup).
+- What it deducts is the consumers' rule, the same on both sides: the drink's OWN recipe lines
+  of that ingredient, for the size ordered, are left out before any swap runs; an add-on's lines
+  of it stay ("Extra Cashews" beside "Without cashews" still deducts its 2 g). The backend
+  deducts by it (`orders::component_resolve`); the POS core's recipe preview shows it.
+- `catalog_vectors.json`: four cases generated by the backend (a free "No vanilla", a priced
+  "No espresso"; beside a milk swap, an extra shot and a coffee swap), merged into the shipped
+  file. The seven legacy-only cases and their inputs are left as shipped.
+
+## v0.20.2 (2026-12-05) — A stock count above a negative book is not flagged
+
+**What changes:** a result. `madar_inventory::count::is_variance_flagged` now reads a book
+below 0 as a book of 0: it flags only a count below 0. Before, a negative book kept the
+two-sided percentage rule, so an item sold before any stock was entered (book −1) and then
+counted at 70 was flagged and needed a reason. Owner, 2026-12-05: that is a surplus like any
+first count. A positive book is unchanged (a shortage at the threshold, a surplus at double).
+
+- `count.rs`: `b ≤ 0` flags iff `c < 0`.
+- `count_vectors.json`: the four negative-book cases restated, the owner's case (−1 → 70) and
+  the same at threshold 0 added.
+
+## v0.20.1 (2026-12-04) — The order flow's action is `FlowAction` in the browser bundle
+
+**What changes:** nothing on the wire, and no caller changes: the enum is `FlowAction` in
+Rust with `madar_flow::flow::Action` (and `madar_flow::Action`) kept as an alias. v0.20.0's `full` bundle declared
+two TypeScript types named `Action` (the order flow's and the stock transfer's), so its
+`.d.ts` did not typecheck and no bundle was published for that tag. The order flow's is now
+declared as `FlowAction`. Consumers pin v0.20.1.
+
+## v0.20.0 (2026-12-04) — Five features: serve split, menu order, pagination, order flow, combined categories
+
+One tag for five features built side by side. Each section below says what changes for each
+side; nothing changes for a caller that does not adopt them. New crates: `madar-paging`,
+`madar-flow` (both consumers add a line for the ones they use, on this tag).
+
+### Who's serving, split across items
+
+**What changes:** nothing for a sale that is not split. `madar_till::report::Sale` has a new
+field (`shares`), so a consumer that builds a `Sale` field by field must name it: both
+consumers do, on their `feat/serve-split` branches. Owner, 2026-12-04: a sale with several
+items can be credited to several people, by item and by unit.
+
+- `madar_money::serve` (new): the rule both sides run.
+  - `people`: a line's value (what it adds to the subtotal) goes to its people by their units,
+    exactly; a person's value is the sum over the lines.
+  - `shares`: the subtotal, discount, tax, service charge, delivery fee and total are each given
+    out over the people by their value (`alloc::split`, people in ascending id order: the
+    remainder rule), so every figure adds up to the order's, to the piastre. When no line is
+    worth anything the units are the weights.
+  - `tip_prefill`, `tips_add_up`: the tip by the same weights; amounts a till states stand when
+    they name only people of the split and add up to the tip.
+  - `lead`, `by_size`: the person with the largest share (value, then units, then lowest id),
+    which `orders.sold_by` holds for a split sale; the people largest first (a receipt's order).
+  - `check` (the till's: every unit has a person) and `repair` (the server's: keep what is
+    valid, give the rest to the order-level person, never refuse).
+  - `refunded`: the money refunded so far over the people by their share of the total.
+  - `vectors/serve_vectors.json` (hand-computed): 12 cases, 9 repairs, 6 refunds.
+- `madar_till::report`: `Sale.shares` (`SaleShare { person, total, tip }`). `by_person` credits a
+  split sale to each of its people by their own part of its tenders and tip, and counts it once
+  for each of them: the lines still add up to `total_payments` and `total_tips`, the order
+  counts may add up to more than the till's sales. A sale without shares folds as before.
+  `till_report_vectors.json` gains the scenario `a_sale_split_across_the_people_who_served_it`
+  (generated by MadarRust, as the others).
+
+### The menu's items: by category, then A to Z
+
+**What changes:** nothing until a caller adopts it; every existing function returns what it
+did and every existing vector is unchanged. Owner, 2026-12-04: every screen that lists the
+menu shows it by category first, then alphabetically inside each category.
+
+- `madar_catalog::order` (new): the items' rule, next to the categories' rule.
+  - An item is ordered by the place of its category (the category rule: `display_order`,
+    the name the reader sees by code point, `id`), then its own name as the reader sees it
+    (resolved for their locale), by code point, then its `id`.
+  - An item whose category holds no place — it has none, its category is not among the
+    reader's categories (deleted), or is switched off (`is_active: false`) — comes after
+    every item that has one; those are ordered among themselves by name, then `id`.
+  - `ItemKey`, `cmp_item`, `Places`, `ItemRow` and `sort_items` for a reader that holds localized
+    views (the POS core); `Item` and `item_order(items, categories, locale)` for one that
+    holds the API's rows (the server, the browser).
+- `order::Category.is_active` (new, optional; missing or `null` is on). `category_order`
+  does not read it. **A caller that builds `order::Category` field by field adds it**
+  (MadarRust's public menu does).
+- madar-web `public` and `full`: `item_order(items, categories, locale)`, and the
+  `OrderItem` type; `OrderCategory` gains `is_active?`.
+- `vectors/menu_order_vectors.json`: a new `items` list, 22 hand-computed cases.
+
+### One pagination rule for both dashboards
+
+**What changes:** nothing for the backend or the POS; neither reads it. A new crate,
+`madar-paging`, holds how a paged list pages (owner, 2026-12-04), for the web dashboard
+(through `madar-web`'s `full` package) and the Flutter dashboard (through its bridge):
+
+- rows per page are 10, 25, 50, 100 or 200, default 25; a size that is not one of the five is
+  the default (`normalize_size`);
+- pages are 1-based; an empty list is one empty page; a page out of range is clamped
+  (`page_count`, `clamp_page`);
+- changing the size keeps the first visible row on screen (`page_after_resize`);
+- the numbered window with gaps for a page, a page count and the cells available (`window`):
+  never fewer than 5 cells, and a gap always stands for two pages or more;
+- the pager as one answer (`view`): the range label's numbers, the two arrows, the window; an
+  empty list is 0–0 of 0; a list with no total pages by what is known (the pages so far, the
+  next when more rows exist) and has no "of";
+- "go to page" (`go_to`): a whole number is clamped into range (0 is page 1, past the end is
+  the last page), anything else is rejected; ASCII, Arabic-Indic and Eastern Arabic-Indic
+  digits read;
+- an export of `LARGE_EXPORT_ROWS` (5,000) rows or more is large (`is_large_export`): the
+  dashboards confirm before starting it and never refuse.
+
+`madar-web` `full` exports `paging_sizes`, `paging_default_size`, `paging_normalize_size`,
+`paging_resize`, `paging_go_to`, `paging_view`, `large_export_rows`, `is_large_export`; `public`
+exports none of them. `vectors/paging_vectors.json` is hand-computed.
+
+### The order flow
+
+**What changes:** nothing until a consumer calls it. New crate **madar-flow**: every paid
+order is tracked until the customer has it (paid, preparing, ready, handed over; owner,
+2026-12-04).
+
+- `flow`: the steps, the events (`ready`, `unready`, `hand_over`, `close_all`, `reopen`,
+  `till_close`, `cancel`) and `fold`, which gives a unit's state from EVERY event it has in
+  the order they happened, whatever order they arrived in. `tap` (one tap hands over, ready
+  or not), `may_reopen` (undo for half an hour).
+- `map`: a kitchen ticket's `ready` / `firing` as `ready` / `unready`; an online order's own
+  steps read in the flow's words (`out_for_delivery` reads as ready, "on the way").
+- `late`: the branch's threshold (default 10 minutes, 1 to 240); strictly over it is late.
+- `speed`: the speed report (handed-over units timed start to hand over; late; closed at till
+  close and still open counted apart; cancelled left out) by branch, hour, person and kind.
+- `ids`: a unit's id and the receipt's tracking token, both derived from the till's own key.
+- Vectors: `madar-flow/vectors/{flow,online,late,speed}_vectors.json`, hand-computed.
+- **madar-sync**: wire type `order_flow` (a state type, never required) and replay op
+  `order_flow_event`; `vectors/replay_current.json` gains its envelope.
+- **madar-web** (`full`): `flow_fold`, `flow_tap`, `flow_may_reopen`, `flow_from_online`,
+  `flow_late_after_minutes`, `flow_late_bounds`, `flow_waited_ms`, `flow_is_late`,
+  `flow_speed_report`, `flow_track_path`. `public` is unchanged.
+
+### Combined categories, the POS's selling shortcut
+
+**What changes:** nothing until a caller reads it. `madar_catalog::combined` (new): the rules of
+combined categories, one extra entry of the till's category row that opens the items of several
+categories (owner, 2026-12-04: "Drinks" for Hot coffee, Iced coffee and Tea). POS only: the
+customer pages never read one, and `madar-web`'s `public` package exports none of it.
+
+- `listed` / `for_branch`: which ones a branch lists and is offered: the organisation's, minus
+  the ones hidden at that branch, plus the branch's own.
+- `cmp`: their order: the organisation's before a branch's own, then `display_order`, then the
+  name the reader sees by code point, then `id` (the category rule with the scope first).
+- `sections` / `shown`: what one contains: its member categories in the manager's order, each
+  under a heading (the category's name) with its items in the order the reader's menu lists
+  them; a member that is deleted, switched off, unknown or has nothing to sell drops out; one
+  with nothing left is not shown.
+- `picture`: the manager's catalogue pick, else the kind its own name matches, else the first
+  shown member category that has a picture, else none.
+- `row`: the till's category row: combined first, then every real category.
+- `madar-web` (`full` only): `combined_listed`, `combined_shown`, `category_row`.
+- Pinned by the hand-computed `vectors/combined_category_vectors.json` (10 listing cases, 17
+  layout cases, 4 row cases), run natively and through the wasm.
+
+The items inside a member category keep the order of the list the caller passes: the menu has
+no item order rule yet. When one lands in `order`, callers pass their items sorted by it.
+
+## v0.19.3 (2026-12-04) — A sold dose says its standard
+
+**What changes:** nothing until a caller writes a dose's name with it. `dose::written`: the
+words after a dose option's name, "9.5 g (standard 7.0 g)" or "7.0 g (standard)", in English
+or Arabic, so the amount is not read as something added on top (owner, 2026-12-04).
+
+## v0.19.2 (2026-12-04) — A sale already made keeps its dose
+
+**What changes:** nothing unless a caller sets `Selection.as_dialled`. Owner, 2026-12-04: when
+a ceiling changes while orders are queued offline, they must go through, and be flagged when
+reconciling.
+
+- `Selection.as_dialled` (new, absent from JSON when false): the line was already made (an
+  offline sale replayed). `dose::apply`, and so `price_options` / `price_line`, keep the
+  dose it dialled even outside today's range (0 to `dose::MOST_TICKS`). A line rung now is
+  held to the rule as before.
+- `dose::outside` (new): the doses a selection dialled that the rule would not sell as
+  dialled, with what it asked and what is allowed, for the owner's review.
+
+## v0.19.0 (2026-12-04) — A size's own dose ceiling
+
+**What changes:** nothing until a size is given a ceiling. `madar_catalog::dose`: a size of a
+drink may carry its own `max` (`SizeAmount.max`), where it is less than the group's (owner,
+2026-12-04: one drink, a single dials up to 15 g and a double up to 30). `amount` and
+`default_for` hold the dose to it; `max_for` and `clamp_for` are what a dial asks. A size can
+only narrow the group's range: a ceiling above the group's `max` is the group's.
+
+- `SizeAmount.max` is optional and absent from JSON when unset: every stored view and every
+  existing vector reads as before.
+- `vectors/dose_vectors.json`: nine new cases.
+
+## v0.18.0 (2026-12-03) — A counted surplus is not flagged
+
+**What changes:** a result. `madar_inventory::count::is_variance_flagged` no longer flags a
+counted row that is ABOVE a positive book quantity, unless it is at least double the book
+(owner, 2026-12-03: a surplus is not a loss and should ask for no reason; double the book
+is a unit or typing mistake). Stock counted where the book is 0 (a first count) is a
+surplus too and is no longer flagged. Shortages and a negative book are as before.
+
+- Server (finalize and the variance report), the web dashboard (wasm) and the Flutter
+  dashboard (bridge) all read this one function; each changes when it adopts the tag.
+- `vectors/count_vectors.json`: five existing surplus cases flip to `false`; eight new cases
+  pin the double-the-book edge, both thresholds 0 and 100, and a negative book.
+
+## v0.17.0 (2026-12-03) — A menu category's picture
+
+**What changes:** nothing on a till or the server until they adopt the new module. Every
+existing function returns what it did; every existing vector is unchanged.
+
+- `madar-catalog::category_image` (new): which picture a menu category gets, in one copy.
+  - **The catalogue** (`KINDS`, `CATALOG_VERSION` = 1): 59 kinds of category a café, a bakery
+    or a casual restaurant in Egypt has (`coffee`, `hot_drinks`, `juices`, `desserts`,
+    `sandwiches`, `shisha`, …). Each has a stable key, an English and an Arabic name, its
+    match terms, and one picture.
+  - **The art** (`art/category/<key>.svg`, `art(key)`, `art_fingerprint(key)`): original line
+    drawings in one frame (a 48 grid, one 2.5 stroke, the ink `#101820` and a 14% wash of
+    it), 32 KB in all, read in at compile time. A consumer draws the bytes of the tag it
+    pins: the backend serves them, the till paints them offline. `art/category/README.md`
+    has the set's rules and how to add a kind.
+  - **The match** (`match_names`, `match_category`): a category's names (English, Arabic, the
+    base name) read against the terms as whole words, after one folding: case, punctuation,
+    English plurals, Latin accents, the Arabic alef/hamza forms, taa marbuta, alef maqsura,
+    tatweel, diacritics, the article `ال`, Arabic-Indic digits. A term has a rank (a named
+    dish, a way of serving, an ingredient or occasion, a generic word) and the one that tells
+    the most decides. A name that lists two kinds (`Coffee & Tea`, `قهوة وشاي`) is ambiguous
+    and answers nothing; a generic word (`Hot`, `Drinks`) answers only when the rest of the
+    name is understood. When the names do not settle it, the items' names may, with at least
+    two votes and three fifths of all the category's items.
+  - **The order** (`resolve`): the shop's catalogue pick, its own upload, the match, the first
+    item (by base name, then id) that has a picture, nothing. `Source` and `MatchedBy` are
+    the wire names (`override_catalog`, `override_upload`, `matched`, `item`, `none`; `name`,
+    `items`).
+  - Pinned by the hand-written `category_image_vectors.json`
+    (`madar_catalog::vectors::CATEGORY_IMAGE`; `category_image::vectors` holds its shape and
+    the three runners): 230 name cases in both languages (positive, negative, ambiguous), 15
+    contents cases, 14 resolution cases.
+  - Not exported from `madar-web`: no browser resolves a category's picture, and the art is
+    not linked into the wasm.
+
+## v0.16.0 — The award window, tap to identify, and the dose (2026-12-02)
+
+**What changes:** nothing on a till or the server until they adopt the new functions. Every
+existing function returns what it did. One capability is new (`loyalty.tap.manage`, owner and
+manager), so `ceiling_roles` in `plan_vectors.json` counts one more grant for those two roles;
+every other vector is unchanged.
+
+- `madar-plan`: `Topic::Loyalty` (wire name `loyalty`: `loyalty.tapped`, `loyalty.tap_resolved`)
+  and `realtime_topics_with(plan, addons, role, taps)`. With `taps` off it is `realtime_topics`.
+  With it on, a role that rings sales in an organisation that has loyalty (plan or add-on) also
+  hears `loyalty`. This is the one stream a Free shop holds: Free with the Rewards add-on and
+  taps on gets `loyalty` alone. `realtime_topics` itself never returns the topic. Pinned by
+  `tap_topics` in `plan_vectors.json`.
+- `madar-loyalty::tap` (new): `admit(now, last, pending_at_stand)` → sent, waiting, cooldown or
+  busy; `is_waiting`, `expires_at`; `TAP_PENDING_SECONDS` (90), `TAP_COOLDOWN_SECONDS` (30),
+  `TAP_MAX_PENDING_PER_STAND` (5), `TAP_LOG_DAYS` (30). Pinned by `loyalty_tap_vectors.json`
+  (`madar_loyalty::vectors::TAP`).
+- `madar-catalog::dose` (new): an option sold in an amount the teller dials (a coffee dose in
+  grams). `GroupView` gains an optional `amount` (`AmountView`: `min`, `max`, `step`, `unit`,
+  `default`, `by_size`), never serialized when absent, so every existing view and vector is
+  byte-for-byte unchanged. `apply(item, selection)` settles each dose before `price_line`: a line
+  that says nothing is made at the size's amount, a dialled amount is held to the range and
+  snaps down to the step, and zero is an answer (the option is left out). `clamp`,
+  `default_for`, `amount`, `option_of`, `doses`, `doubles_up`. Amounts are integers in TICKS
+  (`amount × 10^decimals`, `decimals` 0 or 1), so a dose to a tenth (17.5 g) stays exact:
+  `to_ticks`, `from_ticks`, `format`, `scale`, `charge`. `price_options` settles doses itself
+  and prices a dose as ONE line (`quantity` 1, `unit_price` the whole dose's charge, the new
+  `PricedOption.dose`), so nothing multiplies money by grams. Pinned by `dose_vectors.json`
+  (`madar_catalog::vectors::DOSE`). Not exported from `madar-web`: no browser prices a dose.
+- `madar-authz`: capability `loyalty.tap.manage` (id 158, owner and manager, behind the `loyalty`
+  feature). Ids 200-255 are full; 158-199 were never issued and new capabilities continue there.
+
+- `madar-loyalty::award` (new): when a sale's points may still be added, in one copy.
+  `window_check(order_created_at, requested_at, now)` is the server's rule for a press of "add
+  points" (not more than `FUTURE_SKEW_MINUTES` ahead of the clock, not before the sale, not more
+  than `AWARD_WINDOW_HOURS` after it; `WindowRefusal::code` is the server's 409 code), and
+  `window_open(order_created_at, now)` is whether the till still offers the button. Times are
+  epoch milliseconds. Pinned by `loyalty_award_vectors.json` (`madar_loyalty::vectors::AWARD`).
+  The backend (`loyalty::award::window_check`) and the POS core (`loyalty::award_window_open`)
+  each kept their own copy of the hours and the comparison.
+
+## v0.15.0 — One zone rule (2026-10-30)
+
+**What changes:** nothing on a till or the server until they adopt the new functions. Every
+existing function returns what it did; every vector is unchanged.
+
+- `madar-time` gains the zone helpers both sides used to copy:
+  - `DEFAULT_ZONE` / `DEFAULT_ZONE_NAME` (Africa/Cairo, the column default);
+  - `parse_zone` (an IANA name only, never an offset);
+  - `zone_or_default` → `Zone { tz, fell_back }`;
+  - `today_in`, `offset_seconds`, `format_offset`, `to_rfc3339_in` (an instant at the zone's
+    offset AT that instant), `minutes_of_day` (and `LocalParts::minutes_of_day`), `wall_clock`
+    (`YYYY-MM-DD`, `HH:MM:SS`), `last_instant_of_day`;
+  - `wall_instant(tz, wall, Repeated::{Earliest, Later})`, the general form of
+    `local_instant`, plus `try_wall_instant`.
+- `madar_time::testing`: `wall` / `wall_rfc3339` build a fixture instant from the wall clock at
+  the zone's real offset, and `SEASONS` is a summer and a winter day. A test that wrote
+  `+03:00` broke when Cairo went back to +02 on 2026-10-29.
+- `madar-dawam::shift::wall_instant` is now `madar_time::try_wall_instant` with
+  `Repeated::Later`: the same instants, one copy.
+- `madar-web`: zone parsing goes through `parse_zone`; the browser packages export nothing new.
+
+## v0.14.0 — The Z report by person (2026-10-30)
+
+**What changes:** nothing on a till or the server until a sale carries a picked person. A till
+where nobody was picked at checkout folds to exactly the figures it did before
+(`by_person` is empty, and the server omits it).
+
+- `madar-till::report`: `Sale` gains `sold_by` (who was picked as serving at checkout,
+  `orders.sold_by`) and `teller` (who was signed in, `orders.teller_id`). `Figures` gains
+  `by_person: Vec<PersonLine>`: the till's SOLD sales (not voided, not refunded) by the picked
+  person, else whoever was signed in, each with its order count, tenders (the payment
+  summary's figure) and tips, largest first. The lines add up to `total_payments` and
+  `total_tips`; the drawer is shared and is not split. Empty unless some sale on the till has a
+  `sold_by`. `report::by_person` is the same function on its own.
+- The vector check reads `sold_by` / `teller_id` from the order rows and treats a missing
+  `by_person` as empty (the server omits it then).
+- Vectors (regenerated by MadarRust): every `order` row carries `sold_by` / `sold_by_name`
+  (null where nobody was picked), and `till_report_vectors.json` gains
+  `picked_people_by_person` — two picked people, an unpicked sale, a voided and a refunded
+  picked sale — whose `expected` has `by_person`.
+
+## v0.13.0 — The birthday gift's line rule (2026-10-24)
+
+**What changes:** nothing on a till or the server until they adopt the new functions. Every
+existing function and vector case is unchanged; the browser packages export nothing new.
+
+- `madar-loyalty::gift` (new): `plan_gift(lines, programme, chosen, rewarded)`, which line of a
+  sale may take the birthday gift: one unit, no balance; the line must exist, have a menu item
+  and a unit, and not be a staff drink, a combo line or a line a points reward covers
+  (`LOYALTY_GIFT_LINE`); the item must be a reward or "any item" on
+  (`LOYALTY_GIFT_NOT_A_REWARD`); the member must hold an open gift (`LOYALTY_GIFT_NONE`),
+  checked in that order. `gift_eligible` is the same line and item rule without the gift (the
+  till's board, the lookup's list). `GiftRefusal::code` is the server's code. Moved from
+  MadarRust `loyalty::gifts` and madar-core's `gift_eligible`. Pinned by the hand-written
+  `loyalty_gift_vectors.json`.
+- Like v0.7.x, the tag does not bump the workspace `version` (the crates' path dependencies
+  name `0.6.0`).
+
+## v0.12.0 — Rewards dashboard: the card as data, stamp tracks (2026-10-23)
+
+**What changes:** nothing on a till or the server until they adopt the new functions. Every
+existing function and vector case is unchanged; the `public` and `full` browser packages are
+byte-identical in behaviour (no export added or removed).
+
+- `madar-card` (new): the Rewards card as data (REWARDS_DASHBOARD_DESIGN.md). `tracks` — a card
+  holds 1–4 stamp tracks; track 1 is the programme's own card; tracks 2–4 have a size, a name,
+  a stamp, a colour and a list of menu items (a POS sale earns on them with the one "Add points"
+  press, a stamp per unit or per sale; completing the track covers one unit of any of them), or
+  no items (a counter-only track); `validate_tracks`, `track_card`, `can_complete`,
+  `stamps_within_cap`. `design` + `grid` + `templates` + `validate` — the card-design schema
+  (v1) on a 12×6 grid, the ready-made templates (the default is today's look) and the checks
+  that keep a design renderable. `render` — where elements land on Apple's strip and Google's
+  hero and the strip as SVG (the server rasterises it; the dashboard shows it). `text` — the
+  passes' stepper and `stamp_unit` (points | order | item | stamp, the unit every card prints). `audience` — who a dashboard message goes to. `message` — what it may say
+  and the send limits. Pinned by `card_design_vectors.json` and `card_rules_vectors.json`.
+- `madar-loyalty::tracks` (new): `plan_tracks`, the redemption planner across a card's tracks
+  (one reward per line, each track its own balance, one shared per-order cap; strict on the
+  server, trimming on the till), `tracks_for_line` (the till's chooser), `track_programme`.
+  A sale on track 1 alone is `plan` itself: every `loyalty_plan_vectors.json` case answers the
+  same through it. Pinned by `loyalty_tracks_vectors.json` (hand-written).
+- Capabilities `loyalty.card.design` (254) and `loyalty.broadcast` (255), owner and manager by
+  default, behind the `loyalty` feature; no legacy cell.
+- `madar-web`: a fourth, lazily loaded package `card` (`madar_card.js`): `card_rules`,
+  `card_templates`, `card_default`, `card_validate`, `card_first_free`, `card_layout`,
+  `card_svg`, `tracks_validate`, `track_card`, `card_stepper`, `card_stamp_unit`, `audience_validate`,
+  `message_validate`, `message_line_for`. CI attaches `madar-web-card.tar.gz`.
+- Like v0.7.x, the tag does not bump the workspace `version`. v0.11.1 (`send_cart_to_kitchen`,
+  branch `feat/kitchen-cart-send`) is NOT in this tag: it was never merged to main.
 
 ## v0.11.0 — Wafa: the scan rule and plan add-ons (2026-10-19)
 

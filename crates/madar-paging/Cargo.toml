@@ -1,0 +1,19 @@
+# madar-paging: how a paged list pages (rows per page, the page count, the
+# numbered window, the range label, the "go to page" field), the one rule the
+# web dashboard and the Flutter dashboard both run.
+[package]
+name = "madar-paging"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"

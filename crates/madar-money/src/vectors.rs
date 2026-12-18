@@ -36,3 +36,8 @@ pub const COST: &str = include_str!("../vectors/cost_vectors.json");
 /// `line::cart_vectors`: a cart's lines and subtotal, a combo's extras
 /// (hand-computed).
 pub const CART: &str = include_str!("../vectors/cart_vectors.json");
+/// `serve`: who's serving, split across the items of a sale (hand-computed).
+pub const SERVE: &str = include_str!("../vectors/serve_vectors.json");
+/// Sweep M2: the shared integer kernels at and past the i64/i128 bounds
+/// (hand-computed; `tests/overflow.rs`).
+pub const OVERFLOW: &str = include_str!("../vectors/overflow_vectors.json");

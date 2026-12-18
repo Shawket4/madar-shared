@@ -26,6 +26,7 @@ struct Vectors {
     devices: Vec<DeviceCase>,
     downgrade: Vec<DowngradeCase>,
     topics: Vec<TopicCase>,
+    tap_topics: Vec<TapTopicCase>,
     refusals: Vec<RefusalCase>,
 }
 
@@ -81,6 +82,16 @@ struct DowngradeCase {
     tills: Vec<TillUse>,
     picks: Vec<Pick>,
     expected: Vec<Keep>,
+}
+
+#[derive(Deserialize)]
+struct TapTopicCase {
+    plan: String,
+    addons: Vec<String>,
+    role: String,
+    taps: bool,
+    expected: Vec<String>,
+    why: String,
 }
 
 #[derive(Deserialize)]
@@ -244,6 +255,41 @@ fn topics_per_plan_and_role() {
             .collect();
         assert_eq!(got, c.expected, "{} {:?}", c.plan, c.role);
     }
+}
+
+#[test]
+fn tap_topics_per_plan_addons_and_role() {
+    for c in vectors().tap_topics {
+        let addons: FeatureSet = c.addons.iter().filter_map(|k| Feature::parse(k)).collect();
+        let got: Vec<&str> = realtime_topics_with(plan(&c.plan), addons, &c.role, c.taps)
+            .into_iter()
+            .map(Topic::as_str)
+            .collect();
+        assert_eq!(
+            got, c.expected,
+            "{} {:?} {} taps={}: {}",
+            c.plan, c.addons, c.role, c.taps, c.why
+        );
+    }
+    // Off is exactly the old function, for every plan and role.
+    for p in [Plan::Free, Plan::Paid] {
+        for role in [
+            "kitchen",
+            "waiter",
+            "teller",
+            "branch_manager",
+            "org_admin",
+            "",
+        ] {
+            assert_eq!(
+                realtime_topics_with(p, FeatureSet::EMPTY, role, false),
+                realtime_topics(p, role)
+            );
+        }
+    }
+    // The topic has a wire name, and is never part of the plain subscription.
+    assert_eq!(Topic::parse("loyalty"), Some(Topic::Loyalty));
+    assert!(!realtime_topics(Plan::Paid, "teller").contains(&Topic::Loyalty));
 }
 
 #[test]

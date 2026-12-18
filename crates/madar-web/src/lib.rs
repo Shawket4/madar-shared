@@ -12,6 +12,9 @@
 //! - `menu`: the self-serve menu import (madar-menu: the Foodics reader, the
 //!   bulk menu's checks, the replace sentence), loaded by the dashboard when
 //!   its import dialog opens; nothing else.
+//! - `card`: the Rewards card designer (madar-card: templates, validation,
+//!   layout, the strip's SVG, tracks, audiences, messages), loaded by the
+//!   dashboard's Rewards pages; nothing else.
 //!
 //! The boundary:
 //! - Structs and enums cross as plain JS objects (serde-wasm-bindgen), typed
@@ -26,7 +29,7 @@
 //! - Time zones are IANA names: `full` bundles every zone, `public` Cairo,
 //!   MENA and the US (scripts/tz-filter.txt). A zone not bundled throws.
 
-#![cfg(any(feature = "public", feature = "menu"))]
+#![cfg(any(feature = "public", feature = "menu", feature = "card"))]
 
 use serde::Serialize;
 use tsify::Ts;
@@ -40,6 +43,7 @@ fn out<T: Serialize + ?Sized>(v: &T) -> Result<JsValue, JsError> {
 }
 
 /// A crate's `Result`, its refusal returned rather than thrown.
+#[cfg(any(feature = "public", feature = "menu"))]
 fn either<T: Serialize, E: Serialize>(r: Result<T, E>) -> Result<JsValue, JsError> {
     match r {
         Ok(v) => out(&v),
@@ -47,7 +51,7 @@ fn either<T: Serialize, E: Serialize>(r: Result<T, E>) -> Result<JsValue, JsErro
     }
 }
 
-#[cfg(feature = "public")]
+#[cfg(any(feature = "public", feature = "card"))]
 /// A JS number that must be a whole number (piastres, counts): anything else
 /// throws instead of being truncated.
 fn int<T: TryFrom<i64>>(x: f64) -> Result<T, JsError> {
@@ -76,20 +80,19 @@ where
 }
 
 #[cfg(feature = "public")]
-fn zone(name: &str) -> Result<chrono_tz::Tz, JsError> {
-    name.parse()
-        .map_err(|_| JsError::new("unknown time zone, or one this build leaves out"))
+fn zone(name: &str) -> Result<madar_time::Tz, JsError> {
+    madar_time::parse_zone(name)
+        .ok_or_else(|| JsError::new("unknown time zone, or one this build leaves out"))
 }
 
 #[cfg(feature = "public")]
-fn ymd(d: chrono::NaiveDate) -> String {
-    use chrono::Datelike;
-    format!("{:04}-{:02}-{:02}", d.year(), d.month(), d.day())
+fn ymd(d: madar_time::Date) -> String {
+    format!("{:04}-{:02}-{:02}", d.year(), u8::from(d.month()), d.day())
 }
 
 #[cfg(feature = "public")]
-fn instant(ms: f64) -> Result<chrono::DateTime<chrono::Utc>, JsError> {
-    chrono::DateTime::from_timestamp_millis(int(ms)?)
+fn instant(ms: f64) -> Result<madar_time::OffsetDateTime, JsError> {
+    madar_time::wire::from_unix_millis(int(ms)?)
         .ok_or_else(|| JsError::new("epoch milliseconds out of range"))
 }
 
@@ -181,11 +184,12 @@ mod public {
         value: &str,
     ) -> Result<f64, JsError> {
         use madar_money::bill::{discount_on, rule_of, BillDiscount};
+        use madar_money::Minor;
         let value = value
             .parse::<rust_decimal::Decimal>()
             .map_err(|_| JsError::new("expected a decimal string"))?;
         let rule = rule_of(discount_type.as_deref(), value);
-        Ok(discount_on(int(subtotal)?, BillDiscount::Rule(rule)) as f64)
+        Ok(discount_on(Minor::new(int(subtotal)?), BillDiscount::Rule(rule)).get() as f64)
     }
 
     // ── the storefront cart (madar-money `line`, madar-catalog `combo`) ──
@@ -194,26 +198,26 @@ mod public {
     /// combo's price and what its picks add.
     #[wasm_bindgen]
     pub fn cart_line_unit(line: Ts<CartLineShape>) -> Result<f64, JsError> {
-        Ok(madar_money::line::cart_line_unit(&line.to_rust()?) as f64)
+        Ok(madar_money::line::cart_line_unit(&line.to_rust()?).get() as f64)
     }
 
     /// What a cart line is charged: one unit × its quantity.
     #[wasm_bindgen]
     pub fn cart_line_total(line: Ts<CartLineShape>) -> Result<f64, JsError> {
-        Ok(madar_money::line::cart_line_total(&line.to_rust()?) as f64)
+        Ok(madar_money::line::cart_line_total(&line.to_rust()?).get() as f64)
     }
 
     /// A cart's items total, before any deal, discount, tax or fee (the
     /// cart quote's `items_total`).
     #[wasm_bindgen]
     pub fn cart_subtotal(lines: Vec<Ts<CartLineShape>>) -> Result<f64, JsError> {
-        Ok(madar_money::line::cart_subtotal(&each(lines)?) as f64)
+        Ok(madar_money::line::cart_subtotal(&each(lines)?).get() as f64)
     }
 
     /// What a combo's picks add to ONE combo unit.
     #[wasm_bindgen]
     pub fn combo_extras(picks: Vec<Ts<PickShape>>) -> Result<f64, JsError> {
-        Ok(madar_money::line::combo_extras(&each(picks)?) as f64)
+        Ok(madar_money::line::combo_extras(&each(picks)?).get() as f64)
     }
 
     /// What one unit of a pick adds to the combo's price, from the public
@@ -240,6 +244,27 @@ mod public {
         locale: &str,
     ) -> Result<JsValue, JsError> {
         out(&madar_catalog::order::category_order(
+            &each(categories)?,
+            locale,
+        ))
+    }
+
+    /// The positions of `items` in the order a reader in `locale` sees the
+    /// menu: by category (`category_order`'s order of `categories`), then
+    /// the name they read, by code point, then `id`. An item with no
+    /// category, or whose category is not in `categories` or is switched off
+    /// there (`is_active: false`), comes after the rest. Pass the API's items
+    /// and categories as they are (other fields are ignored; leave deleted
+    /// categories out) and read the items back with
+    /// `order.map((i) => items[i])`.
+    #[wasm_bindgen(unchecked_return_type = "number[]")]
+    pub fn item_order(
+        items: Vec<Ts<madar_catalog::order::Item>>,
+        categories: Vec<Ts<madar_catalog::order::Category>>,
+        locale: &str,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::order::item_order(
+            &each(items)?,
             &each(categories)?,
             locale,
         ))
@@ -309,7 +334,6 @@ mod public {
 
 #[cfg(feature = "full")]
 mod full {
-    use chrono::NaiveDate;
     use madar_catalog::combo::SlotView;
     use madar_inventory::replenish::Input as ReplenishInput;
     use madar_inventory::transfer::{Action, Side, TransferStatus};
@@ -321,15 +345,23 @@ mod full {
 
     use super::*;
 
-    /// `YYYY-MM-DD`, read by hand: chrono's text parser would add to the
-    /// download for one format.
-    fn date(s: &str) -> Result<NaiveDate, JsError> {
+    /// `YYYY-MM-DD`, read by hand, as it always was here (any number of
+    /// digits per field).
+    fn date(s: &str) -> Result<madar_time::Date, JsError> {
         let mut p = s.splitn(3, '-');
         let mut num = || p.next().and_then(|x| x.parse::<u32>().ok());
         let (y, m, d) = (num(), num(), num());
         y.zip(m)
             .zip(d)
-            .and_then(|((y, m), d)| NaiveDate::from_ymd_opt(i32::try_from(y).ok()?, m, d))
+            .and_then(|((y, m), d)| {
+                let month = madar_time::Month::try_from(u8::try_from(m).ok()?).ok()?;
+                madar_time::Date::from_calendar_date(
+                    i32::try_from(y).ok()?,
+                    month,
+                    u8::try_from(d).ok()?,
+                )
+                .ok()
+            })
             .ok_or_else(|| JsError::new("expected a YYYY-MM-DD date"))
     }
 
@@ -340,7 +372,10 @@ mod full {
     #[wasm_bindgen(unchecked_return_type = "[number, number]")]
     pub fn day_bounds(tz: &str, date: &str) -> Result<JsValue, JsError> {
         let (a, b) = madar_time::day_bounds(zone(tz)?, self::date(date)?);
-        out(&(a.timestamp_millis(), b.timestamp_millis()))
+        out(&(
+            madar_time::wire::unix_millis(a),
+            madar_time::wire::unix_millis(b),
+        ))
     }
 
     /// The Saturday the week holding `date` starts on.
@@ -374,7 +409,7 @@ mod full {
     #[wasm_bindgen]
     pub fn local_instant(tz: &str, date: &str, hour: f64, minute: f64) -> Result<f64, JsError> {
         let at = madar_time::local_instant(zone(tz)?, self::date(date)?, int(hour)?, int(minute)?);
-        Ok(at.timestamp_millis() as f64)
+        Ok(madar_time::wire::unix_millis(at) as f64)
     }
 
     // ── Dawam pay (madar-dawam) ──────────────────────────────────────────
@@ -538,6 +573,121 @@ mod full {
             decimal(days_absent)?,
             decimal(deduction_days)?,
         ) as f64)
+    }
+
+    // ── paged lists (madar-paging) ───────────────────────────────────────
+
+    /// A JS number as a whole one, leniently: a page or a size read from a
+    /// URL or from storage may be anything, and the rule answers for all of
+    /// it (NaN and fractions are 0, which no size is and page 1 replaces).
+    fn loose(x: f64) -> i64 {
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "x is whole and within 2^53, checked first: the cast is exact"
+        )]
+        if x.fract() == 0.0 && x.abs() <= 9_007_199_254_740_991.0 {
+            x as i64
+        } else {
+            0
+        }
+    }
+
+    /// The rows-per-page choices, the same on every list.
+    #[wasm_bindgen]
+    pub fn paging_sizes() -> Vec<u32> {
+        madar_paging::SIZES.to_vec()
+    }
+
+    /// Rows per page where nobody chose: 25.
+    #[wasm_bindgen]
+    pub fn paging_default_size() -> u32 {
+        madar_paging::DEFAULT_SIZE
+    }
+
+    /// A stored or requested size as an allowed one (anything else is the
+    /// default).
+    #[wasm_bindgen]
+    pub fn paging_normalize_size(requested: f64) -> u32 {
+        madar_paging::normalize_size(loose(requested))
+    }
+
+    /// The page that keeps the first visible row on screen when the size
+    /// changes.
+    #[wasm_bindgen]
+    pub fn paging_resize(page: f64, old_size: f64, new_size: f64) -> u32 {
+        madar_paging::page_after_resize(loose(page), loose(old_size), loose(new_size))
+    }
+
+    /// What was typed into "Go to page", clamped into `1..=last_page`;
+    /// `undefined` when it is not a whole number (rejected).
+    #[wasm_bindgen]
+    pub fn paging_go_to(typed: &str, last_page: u32) -> Option<u32> {
+        madar_paging::go_to(typed, last_page)
+    }
+
+    /// Everything a pager draws (madar-paging `View`). `window` holds page
+    /// numbers, and `0` for a gap.
+    #[derive(Serialize, Tsify)]
+    #[tsify(missing_as_null)]
+    pub struct PagingView {
+        pub page: u32,
+        pub size: u32,
+        pub page_count: Option<u32>,
+        pub last_page: u32,
+        pub from: u64,
+        pub to: u64,
+        pub total: Option<u64>,
+        pub has_prev: bool,
+        pub has_next: bool,
+        pub window: Vec<u32>,
+    }
+
+    /// The pager for a list. `total` is the row count of the whole filtered
+    /// list, or `null`/`undefined` when the list cannot know it; then `shown`
+    /// (rows on this page) and `has_more` (rows exist past it) stand in.
+    #[wasm_bindgen(unchecked_return_type = "PagingView")]
+    pub fn paging_view(
+        page: f64,
+        size: f64,
+        total: Option<f64>,
+        shown: u32,
+        has_more: bool,
+        slots: u32,
+    ) -> Result<JsValue, JsError> {
+        let v = madar_paging::view(&madar_paging::Query {
+            page: loose(page),
+            size: loose(size),
+            total: total.map(|t| u64::try_from(loose(t)).unwrap_or(0)),
+            shown,
+            has_more,
+            slots,
+        });
+        out(&PagingView {
+            page: v.page,
+            size: v.size,
+            page_count: v.page_count,
+            last_page: v.last_page,
+            from: v.from,
+            to: v.to,
+            total: v.total,
+            has_prev: v.has_prev,
+            has_next: v.has_next,
+            window: v.window.into_iter().map(u32::from).collect(),
+        })
+    }
+
+    /// The row count from which an export is large (the dashboards ask
+    /// before starting it).
+    #[wasm_bindgen]
+    pub fn large_export_rows() -> u32 {
+        u32::try_from(madar_paging::LARGE_EXPORT_ROWS).unwrap_or(u32::MAX)
+    }
+
+    /// Whether an export of `rows` rows is large: confirmed first, never
+    /// refused. A count that is no whole number is not.
+    #[wasm_bindgen]
+    pub fn is_large_export(rows: f64) -> bool {
+        madar_paging::is_large_export(u64::try_from(loose(rows)).unwrap_or(0))
     }
 
     // ── units (madar-units) ──────────────────────────────────────────────
@@ -895,11 +1045,119 @@ mod full {
         ))
     }
 
-    /// Whether a counted row needs a reason: off by at least `pct` % of the
-    /// book, or stock from zero.
+    /// Whether a counted row needs a reason: short by at least `pct` % of the
+    /// book, or at least double it.
     #[wasm_bindgen]
     pub fn is_variance_flagged(book: f64, counted: f64, pct: f64) -> bool {
         madar_inventory::count::is_variance_flagged(book, counted, pct)
+    }
+
+    // ── the order flow (madar-flow) ──────────────────────────────────────
+
+    /// A unit's state and history from every event it has, whatever order
+    /// they are given in (madar-flow `flow::fold`). Instants are epoch ms.
+    #[wasm_bindgen(unchecked_return_type = "Folded")]
+    pub fn flow_fold(
+        started_at: f64,
+        events: Vec<Ts<madar_flow::Event>>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_flow::flow::fold(int(started_at)?, &each(events)?))
+    }
+
+    /// What one tap on a unit does (`hand_over`), or `null` when a tap does
+    /// nothing here: a finished unit, or an online order (it has its own
+    /// screen).
+    #[wasm_bindgen(unchecked_return_type = "FlowAction | null")]
+    pub fn flow_tap(
+        kind: Ts<madar_flow::Kind>,
+        step: Ts<madar_flow::Step>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_flow::flow::tap(kind.to_rust()?, step.to_rust()?))
+    }
+
+    /// Whether a list offers "reopen" on this unit now (handed over within
+    /// the last half hour; never an online order).
+    #[wasm_bindgen]
+    pub fn flow_may_reopen(
+        kind: Ts<madar_flow::Kind>,
+        state: Ts<madar_flow::State>,
+        now: f64,
+    ) -> Result<bool, JsError> {
+        Ok(madar_flow::flow::may_reopen(
+            kind.to_rust()?,
+            &state.to_rust()?,
+            int(now)?,
+        ))
+    }
+
+    /// An online order read as a flow unit, or `null` when it is not in the
+    /// flow (not accepted yet, or rejected).
+    #[wasm_bindgen(unchecked_return_type = "OnlineView | null")]
+    pub fn flow_from_online(order: Ts<madar_flow::map::OnlineOrder>) -> Result<JsValue, JsError> {
+        out(&madar_flow::map::from_online(&order.to_rust()?))
+    }
+
+    /// The late threshold in force, in minutes: the branch's own, or the
+    /// default when it has none.
+    #[wasm_bindgen]
+    pub fn flow_late_after_minutes(setting: Option<i32>) -> i32 {
+        madar_flow::late::late_after_minutes(setting)
+    }
+
+    /// What a branch may set its late threshold to: `[default, min, max]`
+    /// minutes.
+    #[wasm_bindgen(unchecked_return_type = "[number, number, number]")]
+    pub fn flow_late_bounds() -> Result<JsValue, JsError> {
+        out(&(
+            madar_flow::late::DEFAULT_LATE_AFTER_MINUTES,
+            madar_flow::late::MIN_LATE_AFTER_MINUTES,
+            madar_flow::late::MAX_LATE_AFTER_MINUTES,
+        ))
+    }
+
+    /// How long a unit has waited, in ms: to `done_at` when it has left the
+    /// queue, else to `now`.
+    #[wasm_bindgen]
+    pub fn flow_waited_ms(started_at: f64, done_at: Option<f64>, now: f64) -> Result<f64, JsError> {
+        let done = done_at.map(int::<i64>).transpose()?;
+        #[allow(
+            clippy::cast_precision_loss,
+            reason = "a wait in ms is far inside 2^53"
+        )]
+        Ok(madar_flow::late::waited_ms(int(started_at)?, done, int(now)?) as f64)
+    }
+
+    /// Whether a unit is late: waiting (or it took) longer than the branch's
+    /// threshold. A cancelled unit never is.
+    #[wasm_bindgen]
+    pub fn flow_is_late(
+        state: Ts<madar_flow::State>,
+        now: f64,
+        setting: Option<i32>,
+    ) -> Result<bool, JsError> {
+        Ok(madar_flow::late::is_late(
+            &state.to_rust()?,
+            int(now)?,
+            setting,
+        ))
+    }
+
+    /// The speed report over unit rows (madar-flow `speed::report`).
+    #[wasm_bindgen(unchecked_return_type = "Report")]
+    pub fn flow_speed_report(
+        rows: Vec<Ts<madar_flow::speed::Row>>,
+        branches: Vec<Ts<madar_flow::speed::Branch>>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_flow::speed::report(&each(rows)?, &each(branches)?))
+    }
+
+    /// The path of the public tracking page for a receipt's token.
+    #[wasm_bindgen]
+    pub fn flow_track_path(token: &str) -> Result<String, JsError> {
+        let token = token
+            .parse()
+            .map_err(|_| JsError::new("expected a UUID token"))?;
+        Ok(madar_flow::ids::track_path(token))
     }
 
     // ── catalog, dashboard only ──────────────────────────────────────────
@@ -917,6 +1175,95 @@ mod full {
             menu_item_id,
             category_id.as_deref(),
         ))
+    }
+
+    // ── combined categories (madar-catalog `combined`), dashboard only ──
+    // A POS-only selling shortcut: the customer pages never read one, so the
+    // `public` package exports none of this.
+
+    /// The combined categories a manager lists, in order: with no `branch`
+    /// the organisation's own; with one, the organisation's (each flagged
+    /// `hidden` when that branch hides it) and then the branch's own.
+    /// `index` is the position in `all`: read them back with
+    /// `listed.map((l) => all[l.index])`.
+    #[wasm_bindgen(unchecked_return_type = "CombinedListed[]")]
+    pub fn combined_listed(
+        all: Vec<Ts<madar_catalog::combined::Combined>>,
+        branch: Option<String>,
+        locale: &str,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::combined::listed(
+            &each(all)?,
+            branch.as_deref(),
+            locale,
+        ))
+    }
+
+    /// What the tills of `branch` (none: a branch with no setup of its own)
+    /// show for these combined categories, in order: each with its name for
+    /// a reader in `locale`, its member categories as headed sections (the
+    /// manager's order; a member that is off, deleted or has nothing to sell
+    /// is left out) and its picture. One with nothing to sell is not shown.
+    /// Pass the API's categories and items as they are.
+    #[wasm_bindgen(unchecked_return_type = "CombinedShown[]")]
+    pub fn combined_shown(
+        all: Vec<Ts<madar_catalog::combined::Combined>>,
+        branch: Option<String>,
+        categories: Vec<Ts<madar_catalog::combined::MenuCategory>>,
+        items: Vec<Ts<madar_catalog::combined::MenuItem>>,
+        locale: &str,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::combined::shown(
+            &each(all)?,
+            branch.as_deref(),
+            &each(categories)?,
+            &each(items)?,
+            locale,
+        ))
+    }
+
+    /// The till's category row: the shown combined categories first, then
+    /// every real category in the order given.
+    #[wasm_bindgen(unchecked_return_type = "CategoryRowEntry[]")]
+    pub fn category_row(
+        shown: Vec<Ts<madar_catalog::combined::Shown>>,
+        category_ids: Vec<String>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::combined::row(&each(shown)?, &category_ids))
+    }
+
+    // ── choices (madar-catalog `choice`), dashboard only ──
+    // The editors validate through the server in Release B; these are the
+    // same rules for the build that wants them without a round trip.
+
+    /// Every problem of a choice document, blocking ones first.
+    #[wasm_bindgen(unchecked_return_type = "Problem[]")]
+    pub fn choice_check(
+        doc: Ts<madar_catalog::choice::ChoiceDoc>,
+        ctx: Ts<madar_catalog::choice::CheckContext>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::choice::check(
+            &doc.to_rust()?,
+            &ctx.to_rust()?,
+        ))
+    }
+
+    /// What a choice document shows on the till and the storefront, in `lang`
+    /// (`en` | `ar`).
+    #[wasm_bindgen(unchecked_return_type = "PreviewSheets")]
+    pub fn choice_preview(
+        doc: Ts<madar_catalog::choice::ChoiceDoc>,
+        lang: &str,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::choice::preview(&doc.to_rust()?, lang))
+    }
+
+    /// The five starting points of a new choice, with whether each fits.
+    #[wasm_bindgen(unchecked_return_type = "TemplateOffer[]")]
+    pub fn choice_templates(
+        ctx: Ts<madar_catalog::choice::TemplateContext>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::choice::offers(&ctx.to_rust()?))
     }
 }
 
@@ -948,5 +1295,218 @@ mod menu {
     #[wasm_bindgen(unchecked_return_type = "BulkSummary | BulkRefusal")]
     pub fn bulk_validate(menu: Ts<madar_menu::BulkMenu>) -> Result<JsValue, JsError> {
         either(madar_menu::validate(&menu.to_rust()?))
+    }
+}
+
+#[cfg(feature = "card")]
+mod card {
+    use super::*;
+    use madar_card::audience::{validate_audience, Audience};
+    use madar_card::grid::{Canvas, Cell, Store, APPLE_PRIMARY_ZONE, COLS, FOOTER_CELL, ROWS};
+    use madar_card::message::{validate_message, Limits, Message, LIMITS};
+    use madar_card::render::{CardState, SvgOpts};
+    use madar_card::tracks::{Mode, Track};
+    use madar_card::{CardDesign, Colours, Ctx};
+
+    fn tracks_of(v: Vec<Ts<Track>>) -> Result<Vec<Track>, JsError> {
+        v.iter().map(|t| Ok(t.to_rust()?)).collect()
+    }
+
+    /// The fixed numbers the editor and the composer show.
+    #[derive(Serialize, tsify::Tsify)]
+    pub struct CardRules {
+        pub cols: u8,
+        pub rows: u8,
+        pub apple_primary_zone: Cell,
+        pub footer_cell: Cell,
+        pub template_ids: Vec<String>,
+        pub max_elements: usize,
+        pub max_stamps: i32,
+        pub text_max: usize,
+        pub max_header: usize,
+        pub max_secondary_and_auxiliary: usize,
+        pub min_contrast: f64,
+        pub max_tracks: usize,
+        pub max_track_size: i32,
+        pub track_name_max: usize,
+        pub audience_max_rules: usize,
+        pub audience_max_days: u32,
+        pub message: Limits,
+    }
+
+    #[wasm_bindgen(unchecked_return_type = "CardRules")]
+    pub fn card_rules() -> Result<JsValue, JsError> {
+        use madar_card::validate as v;
+        out(&CardRules {
+            cols: COLS,
+            rows: ROWS,
+            apple_primary_zone: APPLE_PRIMARY_ZONE,
+            footer_cell: FOOTER_CELL,
+            template_ids: madar_card::templates::TEMPLATE_IDS
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect(),
+            max_elements: v::MAX_ELEMENTS,
+            max_stamps: v::MAX_STAMPS,
+            text_max: v::TEXT_MAX,
+            max_header: v::MAX_HEADER,
+            max_secondary_and_auxiliary: v::MAX_SECONDARY_AND_AUXILIARY,
+            min_contrast: v::MIN_CONTRAST,
+            max_tracks: madar_card::tracks::MAX_TRACKS,
+            max_track_size: madar_card::tracks::MAX_TRACK_SIZE,
+            track_name_max: madar_card::tracks::NAME_MAX,
+            audience_max_rules: madar_card::audience::MAX_RULES,
+            audience_max_days: madar_card::audience::MAX_DAYS,
+            message: LIMITS,
+        })
+    }
+
+    /// Every template this shop can use, built for it.
+    #[wasm_bindgen(unchecked_return_type = "CardDesign[]")]
+    pub fn card_templates(
+        colours: Ts<Colours>,
+        ctx: Ts<Ctx>,
+        tracks: Vec<Ts<Track>>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_card::templates::templates(
+            &colours.to_rust()?,
+            &ctx.to_rust()?,
+            &tracks_of(tracks)?,
+        ))
+    }
+
+    /// The design a shop starts from (today's look, or a row per track).
+    #[wasm_bindgen(unchecked_return_type = "CardDesign")]
+    pub fn card_default(
+        colours: Ts<Colours>,
+        ctx: Ts<Ctx>,
+        tracks: Vec<Ts<Track>>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_card::templates::default_design(
+            &colours.to_rust()?,
+            &ctx.to_rust()?,
+            &tracks_of(tracks)?,
+        ))
+    }
+
+    /// The server's checks on a design, for this shop.
+    #[wasm_bindgen(unchecked_return_type = "Problem[]")]
+    pub fn card_validate(design: Ts<CardDesign>, ctx: Ts<Ctx>) -> Result<JsValue, JsError> {
+        out(&madar_card::validate(&design.to_rust()?, &ctx.to_rust()?))
+    }
+
+    /// The first free spot of `w`x`h` cells, or `null`.
+    #[wasm_bindgen(unchecked_return_type = "Cell | null")]
+    pub fn card_first_free(design: Ts<CardDesign>, w: f64, h: f64) -> Result<JsValue, JsError> {
+        out(&madar_card::validate::first_free(
+            &design.to_rust()?,
+            int(w)?,
+            int(h)?,
+        ))
+    }
+
+    /// Where each element lands on a wallet's image.
+    #[wasm_bindgen(unchecked_return_type = "Placement[]")]
+    pub fn card_layout(
+        design: Ts<CardDesign>,
+        store: Ts<Store>,
+        scale: f64,
+        arabic: bool,
+        primary_field: bool,
+    ) -> Result<JsValue, JsError> {
+        let canvas = Canvas::of(store.to_rust()?, int(scale)?);
+        out(&madar_card::render::layout(
+            &design.to_rust()?,
+            canvas,
+            arabic,
+            primary_field,
+        ))
+    }
+
+    /// The strip (Apple, at `scale`) or the hero (Google) as SVG.
+    #[wasm_bindgen]
+    pub fn card_svg(
+        design: Ts<CardDesign>,
+        state: Ts<CardState>,
+        store: Ts<Store>,
+        scale: f64,
+        opts: Ts<SvgOpts>,
+    ) -> Result<String, JsError> {
+        let canvas = Canvas::of(store.to_rust()?, int(scale)?);
+        Ok(madar_card::render::svg(
+            &design.to_rust()?,
+            &state.to_rust()?,
+            canvas,
+            &opts.to_rust()?,
+        ))
+    }
+
+    /// The problems with a set of tracks.
+    #[wasm_bindgen(unchecked_return_type = "Problem[]")]
+    pub fn tracks_validate(tracks: Vec<Ts<Track>>, mode: Ts<Mode>) -> Result<JsValue, JsError> {
+        out(&madar_card::tracks::validate_tracks(
+            &tracks_of(tracks)?,
+            mode.to_rust()?,
+        ))
+    }
+
+    #[derive(Serialize, tsify::Tsify)]
+    pub struct TrackCard {
+        pub rewards_ready: i32,
+        pub progress_to_next: i32,
+        pub points_to_next_reward: i32,
+        pub can_redeem: bool,
+    }
+
+    /// One track's card for its balance.
+    #[wasm_bindgen(unchecked_return_type = "TrackCard")]
+    pub fn track_card(balance: f64, size: f64) -> Result<JsValue, JsError> {
+        let c = madar_card::tracks::track_card(int(balance)?, int(size)?);
+        out(&TrackCard {
+            rewards_ready: c.rewards_ready,
+            progress_to_next: c.progress_to_next,
+            points_to_next_reward: c.points_to_next_reward,
+            can_redeem: c.can_redeem,
+        })
+    }
+
+    #[derive(Serialize, tsify::Tsify)]
+    pub struct Stepper {
+        pub progress: String,
+        pub earned: Option<String>,
+    }
+
+    /// A track's figures as the wallet fields print them.
+    #[wasm_bindgen(unchecked_return_type = "Stepper")]
+    pub fn card_stepper(balance: f64, size: f64) -> Result<JsValue, JsError> {
+        let (b, s) = (int(balance)?, int(size)?);
+        out(&Stepper {
+            progress: madar_card::text::progress_line(b, s),
+            earned: madar_card::text::earned_line(b, s),
+        })
+    }
+
+    /// The problems with an audience for a shop of `track_count` tracks.
+    #[wasm_bindgen(unchecked_return_type = "Problem[]")]
+    pub fn audience_validate(audience: Ts<Audience>, track_count: f64) -> Result<JsValue, JsError> {
+        out(&validate_audience(&audience.to_rust()?, int(track_count)?))
+    }
+
+    /// The problems with a message.
+    #[wasm_bindgen(unchecked_return_type = "Problem[]")]
+    pub fn message_validate(message: Ts<Message>) -> Result<JsValue, JsError> {
+        out(&validate_message(&message.to_rust()?))
+    }
+
+    /// What one unit of the card counts: `points`, `order`, `item` or `stamp`.
+    #[wasm_bindgen]
+    pub fn card_stamp_unit(points: bool, per_item: bool, standalone: bool) -> String {
+        madar_card::text::stamp_unit(points, per_item, standalone).to_string()
+    }
+
+    /// The line a member reading Arabic (or not) gets.
+    #[wasm_bindgen]
+    pub fn message_line_for(message: Ts<Message>, arabic: bool) -> Result<String, JsError> {
+        Ok(message.to_rust()?.line_for(arabic).to_string())
     }
 }

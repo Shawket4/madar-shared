@@ -12,7 +12,9 @@
     reason = "a test: a malformed vector file should fail loudly"
 )]
 
-use madar_till::report::{self, Figures, Leg, Method, MovementRow, OrderRefund, Refund, Sale};
+use madar_till::report::{
+    self, Figures, Leg, Method, MovementRow, OrderRefund, Refund, Sale, SaleShare,
+};
 use serde_json::Value;
 
 fn s(v: &Value, k: &str) -> Option<String> {
@@ -104,6 +106,21 @@ fn figures_of(sc: &Value, till_id: &str) -> (Figures, Vec<String>) {
                 unsent: false,
                 refunded_tax: taken.0,
                 refunded_service_charge: taken.1,
+                sold_by: s(o, "sold_by"),
+                teller: s(o, "teller_id"),
+                // A sale split across its people (absent on every other row).
+                shares: o
+                    .get("serve_shares")
+                    .and_then(Value::as_array)
+                    .map(Vec::as_slice)
+                    .unwrap_or(&[])
+                    .iter()
+                    .map(|sh| SaleShare {
+                        person: s(sh, "person").unwrap_or_default(),
+                        total: i(sh, "total"),
+                        tip: i(sh, "tip"),
+                    })
+                    .collect(),
                 key,
             }
         })
@@ -207,6 +224,17 @@ fn check(file: &str, raw: &str) -> usize {
             for (k, g) in got.as_object().unwrap() {
                 assert_eq!(Some(g), want.get(k), "{file} / {name} / {till_id}: {k}");
             }
+            // The server omits `by_person` when nobody was picked on the till.
+            let by_person = f.by_person.iter().map(|p| serde_json::json!({
+                "person_id": p.person_id, "order_count": p.order_count, "total": p.total, "tips": p.tips,
+            })).collect::<Vec<_>>();
+            assert_eq!(
+                serde_json::json!(by_person),
+                want.get("by_person")
+                    .cloned()
+                    .unwrap_or_else(|| serde_json::json!([])),
+                "{file} / {name} / {till_id}: by_person"
+            );
             n += 1;
         }
     }

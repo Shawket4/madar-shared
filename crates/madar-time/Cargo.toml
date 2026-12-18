@@ -11,10 +11,12 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-# No `clock`: nothing here reads the time. Callers pass instants in.
-chrono = { version = "0.4", default-features = false, features = ["std"] }
-chrono-tz = "0.10"
+jiff = { version = "1.1.1", default-features = false, features = ["alloc"] }
 serde = { version = "1", features = ["derive"] }
+time = { version = "0.3.55", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 serde_json = "1"
+
+[build-dependencies]
+jiff-tzdb = "1.0.0"

@@ -5,7 +5,7 @@
 //! dividing, one rounding at the end, half away from zero. Pinned by
 //! `vectors/salary_vectors.json`, worked out by hand.
 
-use chrono::{Duration, NaiveDate};
+use madar_time::{Date, Duration};
 use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::{Decimal, RoundingStrategy};
 
@@ -140,7 +140,7 @@ pub fn rates(typed: Typed, working_days_per_month: Decimal, day_minutes: i64) ->
 /// The salary in force on `day` from a dated history (the newest row at or
 /// before the day wins); `fallback` when the history starts later.
 /// MadarRust `staff::pricing::salary_on`.
-pub fn salary_on(history: &[(NaiveDate, i64)], day: NaiveDate, fallback: i64) -> i64 {
+pub fn salary_on(history: &[(Date, i64)], day: Date, fallback: i64) -> i64 {
     history
         .iter()
         .filter(|(from, _)| *from <= day)
@@ -154,14 +154,14 @@ pub fn salary_on(history: &[(NaiveDate, i64)], day: NaiveDate, fallback: i64) ->
 /// salary. MadarRust `staff::pricing::prorated_base`, which payroll
 /// (`staff::payroll`) calls with the period and the days employed in it.
 pub fn prorated_base(
-    history: &[(NaiveDate, i64)],
+    history: &[(Date, i64)],
     fallback_salary: i64,
-    window_start: NaiveDate,
-    window_end: NaiveDate,
-    paid_from: NaiveDate,
-    paid_to: NaiveDate,
+    window_start: Date,
+    window_end: Date,
+    paid_from: Date,
+    paid_to: Date,
 ) -> i64 {
-    let window_days = (window_end - window_start).num_days() + 1;
+    let window_days = (window_end - window_start).whole_days() + 1;
     if window_days <= 0 || paid_to < paid_from {
         return 0;
     }
@@ -179,9 +179,9 @@ pub fn prorated_base(
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FirstPay {
     /// The hire date.
-    pub from: NaiveDate,
+    pub from: Date,
     /// The period's last day.
-    pub to: NaiveDate,
+    pub to: Date,
     /// Days employed in the period, both ends counted.
     pub days: i64,
     pub period_days: i64,
@@ -193,13 +193,13 @@ pub struct FirstPay {
 /// paid from the hire date to the period's end at the server's pro rata —
 /// payroll's `prorated_base(history, salary, start, end, hire.max(start), end)`
 /// with one salary, i.e. `monthly × days ÷ period days`, rounded once.
-pub fn first_pay(monthly: i64, hire_date: NaiveDate, start_day: i64) -> FirstPay {
+pub fn first_pay(monthly: i64, hire_date: Date, start_day: i64) -> FirstPay {
     let (start, end) = period_window(hire_date, start_day);
     FirstPay {
         from: hire_date,
         to: end,
-        days: (end - hire_date).num_days() + 1,
-        period_days: (end - start).num_days() + 1,
+        days: (end - hire_date).whole_days() + 1,
+        period_days: (end - start).whole_days() + 1,
         piastres: prorated_base(&[], monthly, start, end, hire_date, end),
     }
 }
@@ -261,14 +261,14 @@ pub mod vectors {
 
     #[cfg(test)]
     mod tests {
-        use chrono::NaiveDate;
+        use madar_time::Date;
         use rust_decimal::Decimal;
 
         use super::*;
         use crate::salary::{first_pay, prorated_base, rates, Typed};
 
-        fn d(s: &str) -> NaiveDate {
-            s.parse().unwrap()
+        fn d(s: &str) -> Date {
+            madar_time::wire::parse_date(s).unwrap()
         }
 
         #[test]
@@ -310,8 +310,7 @@ pub mod vectors {
                 );
             }
             for x in &v.prorated {
-                let history: Vec<(NaiveDate, i64)> =
-                    x.history.iter().map(|(s, p)| (d(s), *p)).collect();
+                let history: Vec<(Date, i64)> = x.history.iter().map(|(s, p)| (d(s), *p)).collect();
                 let got = prorated_base(
                     &history,
                     x.fallback,

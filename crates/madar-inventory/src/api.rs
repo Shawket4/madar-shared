@@ -5,7 +5,7 @@
 //!
 //! With the `utoipa` feature each type is also the backend's OpenAPI schema.
 
-use chrono::{DateTime, Utc};
+use madar_time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -145,7 +145,9 @@ pub struct StockTransferLine {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct TransferStamp {
-    pub at: DateTime<Utc>,
+    #[serde(with = "madar_time::ser::instant")]
+    #[cfg_attr(feature = "utoipa", schema(value_type = String, format = DateTime))]
+    pub at: OffsetDateTime,
     pub by: Uuid,
     pub by_name: String,
 }
@@ -201,7 +203,9 @@ pub struct ReplenishmentRow {
 pub struct TransferDifferenceRow {
     pub transfer_id: Uuid,
     pub reference: String,
-    pub received_at: DateTime<Utc>,
+    #[serde(with = "madar_time::ser::instant")]
+    #[cfg_attr(feature = "utoipa", schema(value_type = String, format = DateTime))]
+    pub received_at: OffsetDateTime,
     pub source_branch_name: String,
     pub destination_branch_name: String,
     pub org_ingredient_id: Uuid,

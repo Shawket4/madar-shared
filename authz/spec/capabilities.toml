@@ -1639,8 +1639,8 @@ group = "delivery"
 tier = "configurable"
 risk = "money"
 defaults = "om"
-en = "Edit delivery zones, fees and hours"
-ar = "تعديل مناطق التوصيل والرسوم والمواعيد"
+en = "Edit delivery zones, fees and hours, and booking settings"
+ar = "تعديل مناطق التوصيل والرسوم والمواعيد وإعدادات الحجز"
 
 [[cap]]
 id = 136
@@ -2433,6 +2433,60 @@ defaults = "om"
 en = "See the combos and deals report"
 ar = "عرض تقرير الكومبو والعروض"
 # --- end combos and deals ---
+
+# --- Rewards dashboard (REWARDS_DASHBOARD_DESIGN.md §8, 2026-10-23) ---------
+# The new write surfaces of the Rewards module. Not `loyalty.use`, which every
+# teller holds: the card a shop's customers carry, and messages to all of them,
+# are an owner's and a manager's decisions. Behind the `loyalty` feature by the
+# `loyalty.*` pattern in plans.toml, so Free + Rewards shops hold them too. No
+# legacy cell: old tablets' /auth/permissions is unchanged.
+[[cap]]
+id = 254
+key = "loyalty.card.design"
+group = "customers"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "Design the loyalty card and its stamp tracks"
+ar = "تصميم بطاقة الولاء ومسارات الطوابع"
+hint_en = "Changes what every member's wallet card shows; published designs reach the cards within minutes."
+hint_ar = "يغيّر ما تعرضه بطاقة كل عضو في المحفظة؛ يصل التصميم المنشور إلى البطاقات خلال دقائق."
+
+[[cap]]
+id = 255
+key = "loyalty.broadcast"
+group = "customers"
+tier = "configurable"
+risk = "pii"
+defaults = "om"
+en = "Send messages to members' loyalty cards"
+ar = "إرسال رسائل إلى بطاقات ولاء الأعضاء"
+hint_en = "A message lands on the lock screen of every member in the audience who has not opted out."
+hint_ar = "تظهر الرسالة على شاشة القفل لكل عضو في الجمهور لم يلغِ الاشتراك."
+# --- Tap to identify (NFC_TAP_SPEC_2026-12-01) ------------------------------
+# Switching tap stands on for a branch, choosing the till each one rings, and
+# replacing a stand's address (which stops the printed tag working). An owner's
+# and a manager's decision, on the dashboard only: not `loyalty.use`, which
+# every teller holds. Behind the `loyalty` feature by the `loyalty.*` pattern,
+# so Free + Rewards shops hold it too. No legacy cell.
+#
+# ID 158, not 256: the set is 256 bits and ids 200-255 are all taken. Ids
+# 158-199 were never issued (legacy cells stopped at 157 and the no-legacy
+# block started at 200), so they are free and this is the first of them. New
+# capabilities continue from 159.
+[[cap]]
+id = 158
+key = "loyalty.tap.manage"
+group = "customers"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "Set up tap to identify (NFC stands)"
+ar = "إعداد التعرّف باللمس (حوامل NFC)"
+hint_en = "Switches tap stands on or off for a branch and chooses which till each one rings. Replacing a stand's address stops its printed tag working."
+hint_ar = "يشغّل حوامل اللمس أو يوقفها للفرع ويحدّد الكاشير الذي ينبّهه كل حامل. استبدال عنوان الحامل يوقف الملصق المطبوع عن العمل."
+# --- end tap to identify ---
+# --- end Rewards dashboard ---
 
 # ============================================================================
 # Role templates (Phase 7). `defaults` above IS the restaurant template for the

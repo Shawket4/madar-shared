@@ -31,7 +31,7 @@ pub fn fixture_path() -> PathBuf {
 }
 
 pub fn generate() -> Vec<NegativeVector> {
-    let values: [Minor; 3] = [-1, 0, 1];
+    let values: [Minor; 3] = [Minor::new(-1), Minor::ZERO, Minor::new(1)];
     let mut out = Vec::new();
     for subtotal in values {
         for discount in values {
@@ -40,7 +40,7 @@ pub fn generate() -> Vec<NegativeVector> {
                     for total in values {
                         // `net` is not a checked figure; vary it against total
                         // so a rule that started reading it would show.
-                        let net = -total;
+                        let net = Minor::ZERO.saturating_sub(total);
                         let b = Breakdown {
                             subtotal,
                             discount,

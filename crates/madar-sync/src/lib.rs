@@ -53,6 +53,11 @@ pub const ALL_TYPES: &[&str] = &[
     // state type, never required: a server that predates it still completes
     // a till's snapshot.
     "deal_rule",
+    // The order flow (madar-flow): one row per unit a customer is waiting
+    // for (a counter sale, a dine-in round) with its step and times. A state
+    // type, never required: a server that predates it still completes a
+    // till's snapshot, and a till that predates it ignores the rows.
+    "order_flow",
 ];
 
 /// The types a snapshot must list to count as COMPLETE (and move the
@@ -153,6 +158,8 @@ mod tests {
         assert!(is_ledger("staff_drink"));
         assert!(!is_ledger("customer"));
         assert!(ALL_TYPES.contains(&"deal_rule") && !REQUIRED_TYPES.contains(&"deal_rule"));
+        assert!(ALL_TYPES.contains(&"order_flow") && !REQUIRED_TYPES.contains(&"order_flow"));
+        assert!(!is_ledger("order_flow"));
         assert!(!is_ledger("deal_rule"));
         for t in REQUIRED_TYPES {
             assert!(ALL_TYPES.contains(t), "{t}");

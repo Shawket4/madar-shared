@@ -4,7 +4,7 @@
 use crate::{CapMeta, GroupMeta, Kinds, LimitKey, Limits, Risk, RoleKind, TemplateMeta, Tier};
 
 pub const SPEC_VERSION: u32 = 2;
-pub const SPEC_HASH: &str = "24c0f2b2c6520bbe";
+pub const SPEC_HASH: &str = "43524700faad24f4";
 pub const WORDS: usize = 4;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -167,6 +167,7 @@ pub enum Cap {
     HrPayrollEdit = 155,
     HrPayrollDelete = 156,
     OrdersServiceChargeWaive = 157,
+    LoyaltyTapManage = 158,
     PosSignIn = 200,
     TillForceClose = 201,
     TillReadBranch = 202,
@@ -209,6 +210,8 @@ pub enum Cap {
     MenuDealsEdit = 251,
     OrdersDealsApply = 252,
     ReportsBundles = 253,
+    LoyaltyCardDesign = 254,
+    LoyaltyBroadcast = 255,
 }
 
 pub static CAPS: &[CapMeta] = &[
@@ -346,7 +349,7 @@ pub static CAPS: &[CapMeta] = &[
     CapMeta { cap: Cap::LegacyDeliveryOrdersDelete, key: "legacy.delivery_orders.delete", legacy: Some(("delivery_orders", "delete")), group: "delivery", tier: Tier::Legacy, risk: Risk::Normal, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Delivery orders: delete (legacy)", ar: "طلبات التوصيل: حذف (قديم)", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::DeliverySettingsCreate, key: "delivery.settings.create", legacy: Some(("delivery_settings", "create")), group: "delivery", tier: Tier::Advanced, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Add delivery zones", ar: "إضافة مناطق التوصيل", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::DeliverySettingsRead, key: "delivery.settings.read", legacy: Some(("delivery_settings", "read")), group: "delivery", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See delivery settings", ar: "عرض إعدادات التوصيل", hint_en: None, hint_ar: None },
-    CapMeta { cap: Cap::DeliverySettingsEdit, key: "delivery.settings.edit", legacy: Some(("delivery_settings", "update")), group: "delivery", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Edit delivery zones, fees and hours", ar: "تعديل مناطق التوصيل والرسوم والمواعيد", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::DeliverySettingsEdit, key: "delivery.settings.edit", legacy: Some(("delivery_settings", "update")), group: "delivery", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Edit delivery zones, fees and hours, and booking settings", ar: "تعديل مناطق التوصيل والرسوم والمواعيد وإعدادات الحجز", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::DeliverySettingsDelete, key: "delivery.settings.delete", legacy: Some(("delivery_settings", "delete")), group: "delivery", tier: Tier::Advanced, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Remove delivery zones", ar: "حذف مناطق التوصيل", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::HrStaffCreate, key: "hr.staff.create", legacy: Some(("staff", "create")), group: "hr", tier: Tier::Advanced, risk: Risk::Pii, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Add HR records", ar: "إضافة ملفات الموظفين", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::HrStaffRead, key: "hr.staff.read", legacy: Some(("staff", "read")), group: "hr", tier: Tier::Configurable, risk: Risk::Pii, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See HR records", ar: "عرض ملفات الموظفين", hint_en: None, hint_ar: None },
@@ -369,6 +372,7 @@ pub static CAPS: &[CapMeta] = &[
     CapMeta { cap: Cap::HrPayrollEdit, key: "hr.payroll.edit", legacy: Some(("payroll", "update")), group: "hr", tier: Tier::Advanced, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Edit payroll, bonuses and penalties", ar: "تعديل الرواتب والمكافآت والخصومات", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::HrPayrollDelete, key: "hr.payroll.delete", legacy: Some(("payroll", "delete")), group: "hr", tier: Tier::Advanced, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Delete payroll records", ar: "حذف سجلات الرواتب", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::OrdersServiceChargeWaive, key: "orders.service_charge.waive", legacy: Some(("orders", "waive_service")), group: "floor", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: true, limits: &[], pos: true, protected: false, en: "Remove the service charge", ar: "إزالة رسوم الخدمة", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::LoyaltyTapManage, key: "loyalty.tap.manage", legacy: None, group: "customers", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Set up tap to identify (NFC stands)", ar: "إعداد التعر\u{651}ف باللمس (حوامل NFC)", hint_en: Some("Switches tap stands on or off for a branch and chooses which till each one rings. Replacing a stand's address stops its printed tag working."), hint_ar: Some("يشغ\u{651}ل حوامل اللمس أو يوقفها للفرع ويحد\u{651}د الكاشير الذي ينب\u{651}هه كل حامل. استبدال عنوان الحامل يوقف الملصق المطبوع عن العمل.") },
     CapMeta { cap: Cap::PosSignIn, key: "pos.sign_in", legacy: None, group: "till", tier: Tier::Core, risk: Risk::Normal, defaults: Kinds(31), core: Kinds(12), approval: false, limits: &[], pos: true, protected: false, en: "Sign in at a till with a PIN", ar: "تسجيل الدخول على نقطة البيع برقم سري", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::TillForceClose, key: "till.force_close", legacy: None, group: "till", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: true, protected: false, en: "Force-close someone else's till", ar: "إغلاق درج موظف آخر إجباري\u{64b}ا", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::TillReadBranch, key: "till.read.branch", legacy: None, group: "till", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: true, protected: false, en: "See every till at the branch", ar: "عرض كل أدراج الفرع", hint_en: None, hint_ar: None },
@@ -411,6 +415,8 @@ pub static CAPS: &[CapMeta] = &[
     CapMeta { cap: Cap::MenuDealsEdit, key: "menu.deals.edit", legacy: None, group: "menu", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Create and change deals (mix & match, buy X get Y)", ar: "إنشاء وتعديل العروض (اختر أي صنفين، اشتر\u{650} واحصل)", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::OrdersDealsApply, key: "orders.deals.apply", legacy: None, group: "selling", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(7), core: Kinds(0), approval: true, limits: &[], pos: true, protected: false, en: "Apply a deal the till suggests", ar: "تطبيق عرض يقترحه الكاشير", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::ReportsBundles, key: "reports.bundles", legacy: None, group: "reports", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See the combos and deals report", ar: "عرض تقرير الكومبو والعروض", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::LoyaltyCardDesign, key: "loyalty.card.design", legacy: None, group: "customers", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Design the loyalty card and its stamp tracks", ar: "تصميم بطاقة الولاء ومسارات الطوابع", hint_en: Some("Changes what every member's wallet card shows; published designs reach the cards within minutes."), hint_ar: Some("يغي\u{651}ر ما تعرضه بطاقة كل عضو في المحفظة؛ يصل التصميم المنشور إلى البطاقات خلال دقائق.") },
+    CapMeta { cap: Cap::LoyaltyBroadcast, key: "loyalty.broadcast", legacy: None, group: "customers", tier: Tier::Configurable, risk: Risk::Pii, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Send messages to members' loyalty cards", ar: "إرسال رسائل إلى بطاقات ولاء الأعضاء", hint_en: Some("A message lands on the lock screen of every member in the audience who has not opted out."), hint_ar: Some("تظهر الرسالة على شاشة القفل لكل عضو في الجمهور لم يلغ\u{650} الاشتراك.") },
 ];
 
 pub static GROUPS: &[GroupMeta] = &[

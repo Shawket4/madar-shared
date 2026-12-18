@@ -11,6 +11,8 @@ all-features = true
 # unsound crate, a yanked version. Ignore one only with a reason here.
 version = 2
 yanked = "deny"
+# Nothing ignored: chrono and chrono-tz (RUSTSEC-2026-0543/0555/0559) left the
+# tree on 2026-12-11 (madar-time on `time` + jiff).
 ignore = []
 
 [licenses]
@@ -25,6 +27,11 @@ allow = [
     "Unlicense",
 ]
 confidence-threshold = 0.9
+
+# One crate under Zlib, and only through madar-money's optional `sqlx` feature
+# (sqlx-core → hashlink → hashbrown → foldhash; sweep M2, 2026-12-12). It is in
+# MadarRust's tree already (sqlx), and madar/rust-core's deny.toml allows Zlib.
+exceptions = [{ allow = ["Zlib"], crate = "foldhash" }]
 
 [licenses.private]
 # The workspace's own crates are UNLICENSED and unpublished.

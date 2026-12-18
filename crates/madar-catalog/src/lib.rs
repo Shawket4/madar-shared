@@ -37,14 +37,41 @@
 //! - [`order`] (v0.7.2): the order a menu's categories are shown in — the
 //!   POS's rule (`display_order`, then the name the reader sees, then `id`),
 //!   which the public menu and the customer pages follow too.
+//!   Since v0.20, the order its items are shown in too: by category under
+//!   that rule, then the name the reader sees, then `id`
+//!   ([`order::item_order`]).
+//!
+//! - [`category_image`] (v0.17): a menu category's picture — the built-in
+//!   catalogue of category kinds and their art, the match of a category's
+//!   name (English and Arabic) or its items against it, and the order a
+//!   picture is resolved in (the shop's pick, its upload, the match, an
+//!   item's picture, nothing).
+//!
+//! - [`combined`] (v0.20): combined categories, the POS's selling shortcut —
+//!   which ones a branch's tills are offered (the organisation's, minus the
+//!   ones the branch hides, plus its own), their order, what each contains
+//!   under a heading per member category, when it is hidden, its picture,
+//!   and where they stand in the till's category row (first).
+//!
+//! - [`choice`] (v0.25): the choice document a dashboard edits (one choice
+//!   with its options, amount, prices, stock and the drinks it is on), the
+//!   one copy of its rules ([`choice::check`]: every problem with the editor
+//!   step it belongs to), the five starting templates ([`choice::offers`],
+//!   [`choice::fill`]) and what it will show ([`choice::preview`]).
+//!   Pinned by hand-written `vectors/choice_vectors.json`.
 //!
 //! Pinned by `vectors/catalog_vectors.json`, generated from the server's
 //! behaviour (MadarRust `tests/catalog_pricing_tests.rs`); the combo, deal
 //! and window rules by hand-computed `vectors/{combo,deal,sale_window}_vectors.json`,
-//! the menu's order by hand-computed `vectors/menu_order_vectors.json`.
+//! the menu's order by hand-computed `vectors/menu_order_vectors.json`, the
+//! category pictures by hand-written `vectors/category_image_vectors.json`.
 
+pub mod category_image;
+pub mod choice;
+pub mod combined;
 pub mod combo;
 pub mod deal;
+pub mod dose;
 pub mod feed;
 pub mod follow;
 pub mod order;

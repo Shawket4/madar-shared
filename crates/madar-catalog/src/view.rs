@@ -100,6 +100,96 @@ pub struct GroupView {
     pub included: Option<Vec<String>>,
     #[serde(default)]
     pub options: Vec<GroupOption>,
+    /// Set when the group is a DOSE: its one option is sold in an amount the
+    /// teller dials (grams of coffee), not picked from a list. See
+    /// [`crate::dose`]. Absent for every ordinary group, and never serialized
+    /// then, so a view without one is byte-for-byte what it always was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<AmountView>,
+}
+
+/// A dose group's rule: the range the amount may take, in whole steps, and
+/// where it starts for each size.
+///
+/// **Every number here is in TICKS**: the amount times `10^decimals`. A shop
+/// that doses in whole grams has `decimals` 0 and a tick is a gram; one that
+/// doses to a tenth has `decimals` 1 and 17.5 g is 175. Ticks keep the rule in
+/// integers, where "inside the range" and "on the step" are exact.
+/// [`crate::dose`] turns ticks into the number a person reads.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
+pub struct AmountView {
+    /// The least it may be. Zero means the dose may be left out altogether.
+    #[serde(default)]
+    pub min: i64,
+    pub max: i64,
+    /// The amount moves in multiples of this, counted from `min`. At least 1.
+    #[serde(default = "one_step")]
+    pub step: i64,
+    /// What one unit is called on the till and the chit ("g"). Display only:
+    /// what one unit DEDUCTS is the option's own recipe.
+    #[serde(default)]
+    pub unit: Option<String>,
+    /// The unit's Arabic word ("معلقة"), where the shop gave one: an Arabic
+    /// line reads it in place of [`Self::unit`]; without one, [`Self::unit`]
+    /// is read in every language, as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit_ar: Option<String>,
+    /// Where the dial starts when the size names no amount of its own.
+    #[serde(default)]
+    pub default: i64,
+    /// Where it starts for a size, by the size's label.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub by_size: Vec<SizeAmount>,
+    /// How many decimal places an amount has: 0 (whole) or 1 (to a tenth).
+    #[serde(default)]
+    pub decimals: u8,
+    /// The dose is OPTIONAL (sugar in a Turkish coffee): a line that says
+    /// nothing about it sells NONE, not the default (the default is only
+    /// where the dial opens), and a line that dials an amount sells it, zero
+    /// included, so an asked-for "none" is on the chit. False for every dose
+    /// made before it existed: nothing said is the default, zero is no line.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
+    /// Named amounts on the dial ("Mazboot", 1 tsp), least first: chips that
+    /// jump the wheel, and the name a sold amount is written with. The
+    /// effective list for the branch and the item: the server resolves the
+    /// drink's own, else the branch's, else the group's; the till and the
+    /// storefront read it as it comes. Every stop is inside the range and on
+    /// the step ([`crate::dose::fits`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stops: Vec<DoseStop>,
+}
+
+/// One named amount on a dose dial.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
+pub struct DoseStop {
+    /// What the stop is called ("Mazboot"): English, and every language
+    /// without a word of its own.
+    pub label: String,
+    /// Its Arabic name ("مظبوط"), where the shop gave one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label_ar: Option<String>,
+    /// The amount, in the rule's ticks like every number of it.
+    pub amount: i64,
+}
+
+fn one_step() -> i64 {
+    1
+}
+
+/// One size's starting amount, and its own ceiling where it has one.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
+pub struct SizeAmount {
+    pub label: String,
+    pub amount: i64,
+    /// The most this size may be dialled to, where it is less than the
+    /// group's `max` (a single takes up to 15 g, a double up to 30). Absent:
+    /// the group's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max: Option<i64>,
 }
 
 /// One option of a choice group, priced for the branch.
@@ -197,6 +287,12 @@ pub struct OptionView {
     /// The ingredient an explicit swap option names as its replacement.
     #[serde(default)]
     pub replaces: Option<IngredientRef>,
+    /// The ingredient picking this option takes out of the drink ("Without
+    /// cashews"): the item's own recipe lines of it are not deducted. Lines an
+    /// add-on brought stay. Any group effect may carry one. Absent for every
+    /// other option, and never serialized then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub removes: Option<IngredientRef>,
     /// Its ingredient lines, in the server's order (ingredient name, then id).
     #[serde(default)]
     pub ingredients: Vec<IngredientLine>,

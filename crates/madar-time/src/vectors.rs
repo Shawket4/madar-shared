@@ -12,7 +12,9 @@
 
 use std::path::PathBuf;
 
-use chrono::{Datelike, Duration, NaiveDate, SecondsFormat};
+use time::{Date, Duration};
+
+use crate::wire::{self, SecondsFormat};
 use serde::{Deserialize, Serialize};
 
 use crate::day_bounds;
@@ -72,18 +74,18 @@ pub fn generate() -> Vec<DayBoundVector> {
     ];
     let mut out = Vec::new();
     for (tz, dates) in days {
-        let zone: chrono_tz::Tz = tz.parse().unwrap();
+        let zone: crate::Tz = tz.parse().unwrap();
         for date in *dates {
-            let date: NaiveDate = date.parse().unwrap();
+            let date = wire::parse_date(date).unwrap();
             // The day itself and its two neighbours, so contiguity is pinned.
             for day in [date - Duration::days(1), date, date + Duration::days(1)] {
                 let (start, end) = day_bounds(zone, day);
                 let v = DayBoundVector {
                     tz: tz.to_string(),
-                    date: day.to_string(),
-                    start: start.to_rfc3339_opts(SecondsFormat::Secs, true),
-                    end: end.to_rfc3339_opts(SecondsFormat::Secs, true),
-                    hours: (end - start).num_hours(),
+                    date: wire::date(day),
+                    start: wire::rfc3339_opts(start, SecondsFormat::Secs, true),
+                    end: wire::rfc3339_opts(end, SecondsFormat::Secs, true),
+                    hours: (end - start).whole_hours(),
                 };
                 if !out.contains(&v) {
                     out.push(v);
@@ -144,11 +146,11 @@ pub fn generate_week() -> Vec<WeekVector> {
     ]
     .iter()
     .map(|s| {
-        let date: NaiveDate = s.parse().unwrap();
+        let date: Date = wire::parse_date(s).unwrap();
         WeekVector {
-            date: date.to_string(),
-            weekday: date.weekday().to_string(),
-            week_start: crate::week_start(date).to_string(),
+            date: wire::date(date),
+            weekday: wire::weekday_short(date.weekday()).to_string(),
+            week_start: wire::date(crate::week_start(date)),
         }
     })
     .collect()
@@ -244,16 +246,14 @@ pub fn generate_business_dates() -> Vec<BusinessDateVector> {
     ];
     let mut out = Vec::new();
     for (tz, instants) in cases {
-        let zone: chrono_tz::Tz = tz.parse().unwrap();
+        let zone: crate::Tz = tz.parse().unwrap();
         for at in *instants {
-            let at = chrono::DateTime::parse_from_rfc3339(at).unwrap().to_utc();
+            let at = wire::parse_instant(at).unwrap();
             out.push(BusinessDateVector {
                 tz: tz.to_string(),
-                at: at.to_rfc3339_opts(SecondsFormat::Secs, true),
-                local: at
-                    .with_timezone(&zone)
-                    .to_rfc3339_opts(SecondsFormat::Secs, false),
-                business_date: crate::business_date_of(zone, at).to_string(),
+                at: wire::rfc3339_opts(at, SecondsFormat::Secs, true),
+                local: crate::to_rfc3339_in_opts(zone, at, SecondsFormat::Secs),
+                business_date: wire::date(crate::business_date_of(zone, at)),
             });
         }
     }
@@ -341,9 +341,9 @@ mod tests {
             );
         }
         for x in &v {
-            let date: NaiveDate = x.date.parse().unwrap();
-            let start: NaiveDate = x.week_start.parse().unwrap();
-            assert_eq!(start.weekday(), chrono::Weekday::Sat, "{}", x.date);
+            let date = wire::parse_date(&x.date).unwrap();
+            let start = wire::parse_date(&x.week_start).unwrap();
+            assert_eq!(start.weekday(), time::Weekday::Saturday, "{}", x.date);
             assert!(
                 start <= date && date - start < Duration::days(7),
                 "{}",
@@ -477,10 +477,10 @@ mod tests {
             "2026-09-16T21:00:00Z"
         );
         for x in &v {
-            let next: NaiveDate = x.date.parse::<NaiveDate>().unwrap() + Duration::days(1);
+            let next = wire::parse_date(&x.date).unwrap() + Duration::days(1);
             if let Some(n) = v
                 .iter()
-                .find(|n| n.tz == x.tz && n.date == next.to_string())
+                .find(|n| n.tz == x.tz && n.date == wire::date(next))
             {
                 assert_eq!(
                     x.end, n.start,
@@ -489,16 +489,12 @@ mod tests {
                 );
             }
             // Every instant inside the day is that business date.
-            let tz: chrono_tz::Tz = x.tz.parse().unwrap();
-            let start = chrono::DateTime::parse_from_rfc3339(&x.start)
-                .unwrap()
-                .to_utc();
-            let end = chrono::DateTime::parse_from_rfc3339(&x.end)
-                .unwrap()
-                .to_utc();
-            assert_eq!(business_date_of(tz, start).to_string(), x.date);
+            let tz: crate::Tz = x.tz.parse().unwrap();
+            let start = wire::parse_instant(&x.start).unwrap();
+            let end = wire::parse_instant(&x.end).unwrap();
+            assert_eq!(wire::date(business_date_of(tz, start)), x.date);
             assert_eq!(
-                business_date_of(tz, end - Duration::seconds(1)).to_string(),
+                wire::date(business_date_of(tz, end - Duration::seconds(1))),
                 x.date
             );
         }
@@ -508,13 +504,11 @@ mod tests {
     fn wallclock_vectors() {
         let v: WallClockVectors = serde_json::from_str(WALLCLOCK).unwrap();
         for x in &v.parts {
-            let tz: chrono_tz::Tz = x.tz.parse().unwrap();
-            let at = chrono::DateTime::parse_from_rfc3339(&x.at)
-                .unwrap()
-                .to_utc();
+            let tz: crate::Tz = x.tz.parse().unwrap();
+            let at = wire::parse_instant(&x.at).unwrap();
             let p = crate::local_parts(tz, at);
             assert_eq!(
-                (p.date.to_string(), p.hour, p.minute),
+                (wire::date(p.date), p.hour, p.minute),
                 (x.date.clone(), x.hour, x.minute),
                 "{} {} ({})",
                 x.tz,
@@ -523,10 +517,10 @@ mod tests {
             );
         }
         for x in &v.instants {
-            let tz: chrono_tz::Tz = x.tz.parse().unwrap();
-            let at = crate::local_instant(tz, x.date.parse().unwrap(), x.hour, x.minute);
+            let tz: crate::Tz = x.tz.parse().unwrap();
+            let at = crate::local_instant(tz, wire::parse_date(&x.date).unwrap(), x.hour, x.minute);
             assert_eq!(
-                at.to_rfc3339_opts(SecondsFormat::Secs, true),
+                wire::rfc3339_opts(at, SecondsFormat::Secs, true),
                 x.at,
                 "{} {} {:02}:{:02} ({})",
                 x.tz,
@@ -545,8 +539,8 @@ mod tests {
     fn local_instant_at_midnight_is_local_midnight() {
         let days: Vec<DayBoundVector> = serde_json::from_str(DAY_BOUNDS).unwrap();
         for x in &days {
-            let tz: chrono_tz::Tz = x.tz.parse().unwrap();
-            let date: NaiveDate = x.date.parse().unwrap();
+            let tz: crate::Tz = x.tz.parse().unwrap();
+            let date = wire::parse_date(&x.date).unwrap();
             assert_eq!(
                 crate::local_instant(tz, date, 0, 0),
                 crate::local_midnight(tz, date),
@@ -555,8 +549,8 @@ mod tests {
                 x.date
             );
         }
-        let cairo = chrono_tz::Africa::Cairo;
-        let date: NaiveDate = "2026-09-20".parse().unwrap();
+        let cairo = crate::DEFAULT_ZONE;
+        let date = wire::parse_date("2026-09-20").unwrap();
         for (h, m) in [(0, 0), (9, 5), (23, 59)] {
             let p = crate::local_parts(cairo, crate::local_instant(cairo, date, h, m));
             assert_eq!((p.date, p.hour, p.minute), (date, h, m));

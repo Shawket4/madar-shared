@@ -1,5 +1,5 @@
 {
-  "about": "Hand-computed. madar-catalog `order`: the order a menu's categories are shown in, the POS's rule (madar-core `menu::categories`). `display_order` (missing or null = 0) ascending, then the name resolved for `locale` compared by Unicode code point, then `id`. `resolve` pins the name resolution (madar-core `menu::resolve`): the exact locale, its language, `en`, the base name; an empty or non-text translation is none. Each order case's `expected` is the categories' ids in the order shown.",
+  "about": "Hand-computed. madar-catalog `order`: the order a menu's categories are shown in, the POS's rule (madar-core `menu::categories`). `display_order` (missing or null = 0) ascending, then the name resolved for `locale` compared by Unicode code point, then `id`. `resolve` pins the name resolution (madar-core `menu::resolve`): the exact locale, its language, `en`, the base name; an empty or non-text translation is none. Each order case's `expected` is the categories' ids in the order shown. `items` pins the order of the menu's items (`item_order`, owner 2026-12-04): the place of the item's category by the category rule, then the item's name resolved for `locale` compared by Unicode code point, then `id`; an item with no category, with a category that is not in `categories` (deleted), or with one switched off (`is_active: false`; missing or null is on) holds no place and comes after every item that does, those among themselves by name then `id`. Each item case's `expected` is the items' ids in the order shown.",
   "resolve": [
     {
       "name": "exact_locale_wins_over_language",
@@ -203,6 +203,324 @@
         { "id": "c-breakfast", "name": "Breakfast", "display_order": 0 }
       ],
       "expected": ["c-breakfast", "c-specials", "c-cold", "c-hot", "c-sandwiches", "c-desserts"]
+    }
+  ],
+  "items": [
+    {
+      "name": "the_category_comes_before_the_name",
+      "why": "Desserts is first (0), Coffee second (1): Brownie, Cake, then Americano, Latte — not the alphabet's Americano first, and not the categories' names (Coffee < Desserts)",
+      "locale": "en",
+      "categories": [
+        { "id": "c-coffee", "name": "Coffee", "display_order": 1 },
+        { "id": "c-desserts", "name": "Desserts", "display_order": 0 }
+      ],
+      "items": [
+        { "id": "i-americano", "name": "Americano", "category_id": "c-coffee" },
+        { "id": "i-brownie", "name": "Brownie", "category_id": "c-desserts" },
+        { "id": "i-latte", "name": "Latte", "category_id": "c-coffee" },
+        { "id": "i-cake", "name": "Cake", "category_id": "c-desserts" }
+      ],
+      "expected": ["i-brownie", "i-cake", "i-americano", "i-latte"]
+    },
+    {
+      "name": "a_to_z_inside_a_category",
+      "why": "one category: A < E < L < M",
+      "locale": "en",
+      "categories": [{ "id": "c-coffee", "name": "Coffee", "display_order": 0 }],
+      "items": [
+        { "id": "i-mocha", "name": "Mocha", "category_id": "c-coffee" },
+        { "id": "i-espresso", "name": "Espresso", "category_id": "c-coffee" },
+        { "id": "i-latte", "name": "Latte", "category_id": "c-coffee" },
+        { "id": "i-americano", "name": "Americano", "category_id": "c-coffee" }
+      ],
+      "expected": ["i-americano", "i-espresso", "i-latte", "i-mocha"]
+    },
+    {
+      "name": "categories_tied_on_position_go_by_their_names",
+      "why": "Tea and Coffee share 0: Coffee < Tea, so Mocha (Coffee) before Assam (Tea) though A < M",
+      "locale": "en",
+      "categories": [
+        { "id": "c-tea", "name": "Tea", "display_order": 0 },
+        { "id": "c-coffee", "name": "Coffee", "display_order": 0 }
+      ],
+      "items": [
+        { "id": "i-assam", "name": "Assam", "category_id": "c-tea" },
+        { "id": "i-mocha", "name": "Mocha", "category_id": "c-coffee" }
+      ],
+      "expected": ["i-mocha", "i-assam"]
+    },
+    {
+      "name": "negative_and_missing_positions",
+      "why": "Specials is -1, Merchandise has no position (0), Coffee is 1: Deal of the day, Mug, Latte",
+      "locale": "en",
+      "categories": [
+        { "id": "c-coffee", "name": "Coffee", "display_order": 1 },
+        { "id": "c-merch", "name": "Merchandise" },
+        { "id": "c-specials", "name": "Specials", "display_order": -1 }
+      ],
+      "items": [
+        { "id": "i-latte", "name": "Latte", "category_id": "c-coffee" },
+        { "id": "i-mug", "name": "Mug", "category_id": "c-merch" },
+        { "id": "i-deal", "name": "Deal of the day", "category_id": "c-specials" }
+      ],
+      "expected": ["i-deal", "i-mug", "i-latte"]
+    },
+    {
+      "name": "english_reader_reads_the_english_names",
+      "why": "one category; en reads Coffee, Milk, Tea: C < M < T",
+      "locale": "en",
+      "categories": [{ "id": "c-hot", "name": "Hot", "display_order": 0 }],
+      "items": [
+        { "id": "i-tea", "name": "Tea", "name_translations": { "ar": "شاي" }, "category_id": "c-hot" },
+        { "id": "i-milk", "name": "Milk", "name_translations": { "ar": "حليب" }, "category_id": "c-hot" },
+        { "id": "i-coffee", "name": "Coffee", "name_translations": { "ar": "قهوة" }, "category_id": "c-hot" }
+      ],
+      "expected": ["i-coffee", "i-milk", "i-tea"]
+    },
+    {
+      "name": "arabic_reader_reads_the_arabic_names",
+      "why": "the same three in ar read حليب (ح U+062D), شاي (ش U+0634), قهوة (ق U+0642): Milk, Tea, Coffee — A to Z follows the name the reader sees",
+      "locale": "ar",
+      "categories": [{ "id": "c-hot", "name": "Hot", "display_order": 0 }],
+      "items": [
+        { "id": "i-tea", "name": "Tea", "name_translations": { "ar": "شاي" }, "category_id": "c-hot" },
+        { "id": "i-milk", "name": "Milk", "name_translations": { "ar": "حليب" }, "category_id": "c-hot" },
+        { "id": "i-coffee", "name": "Coffee", "name_translations": { "ar": "قهوة" }, "category_id": "c-hot" }
+      ],
+      "expected": ["i-milk", "i-tea", "i-coffee"]
+    },
+    {
+      "name": "arabic_reader_tied_categories_follow_their_arabic_names",
+      "why": "Tea and Coffee share 0; in ar شاي (ش U+0634) < قهوة (ق U+0642), so Tea's items first. Inside Tea: شاي أحمر and شاي أخضر share «شاي أ», then ح (U+062D) < خ (U+062E): Black tea, Green tea. Then Coffee's Espresso",
+      "locale": "ar",
+      "categories": [
+        { "id": "c-coffee", "name": "Coffee", "name_translations": { "ar": "قهوة" }, "display_order": 0 },
+        { "id": "c-tea", "name": "Tea", "name_translations": { "ar": "شاي" }, "display_order": 0 }
+      ],
+      "items": [
+        { "id": "i-espresso", "name": "Espresso", "name_translations": { "ar": "اسبريسو" }, "category_id": "c-coffee" },
+        { "id": "i-green", "name": "Green tea", "name_translations": { "ar": "شاي أخضر" }, "category_id": "c-tea" },
+        { "id": "i-black", "name": "Black tea", "name_translations": { "ar": "شاي أحمر" }, "category_id": "c-tea" }
+      ],
+      "expected": ["i-black", "i-green", "i-espresso"]
+    },
+    {
+      "name": "the_exact_locale_name_is_the_one_compared",
+      "why": "in ar-EG the first reads بن (ب U+0628), its ar-EG name, not its ar name قهوة; the second reads شاي (ش U+0634): ب < ش. (By the ar names it would be شاي < قهوة, the other way round)",
+      "locale": "ar-EG",
+      "categories": [{ "id": "c-hot", "name": "Hot", "display_order": 0 }],
+      "items": [
+        { "id": "i-tea", "name": "Tea", "name_translations": { "ar": "شاي" }, "category_id": "c-hot" },
+        { "id": "i-coffee", "name": "Coffee", "name_translations": { "ar": "قهوة", "ar-EG": "بن" }, "category_id": "c-hot" }
+      ],
+      "expected": ["i-coffee", "i-tea"]
+    },
+    {
+      "name": "arabic_reader_untranslated_name_sorts_before_arabic",
+      "why": "in ar, Water has no ar and reads Water; W (U+0057) < ش (U+0634)",
+      "locale": "ar",
+      "categories": [{ "id": "c-drinks", "name": "Drinks", "display_order": 0 }],
+      "items": [
+        { "id": "i-tea", "name": "Tea", "name_translations": { "ar": "شاي" }, "category_id": "c-drinks" },
+        { "id": "i-water", "name": "Water", "category_id": "c-drinks" }
+      ],
+      "expected": ["i-water", "i-tea"]
+    },
+    {
+      "name": "code_point_order_not_a_collation",
+      "why": "B (U+0042) < a (U+0061), so Banana bread before apple pie; a locale collation (Postgres en_US.UTF-8, JS localeCompare) puts apple pie first",
+      "locale": "en",
+      "categories": [{ "id": "c-bakery", "name": "Bakery", "display_order": 0 }],
+      "items": [
+        { "id": "i-apple", "name": "apple pie", "category_id": "c-bakery" },
+        { "id": "i-banana", "name": "Banana bread", "category_id": "c-bakery" }
+      ],
+      "expected": ["i-banana", "i-apple"]
+    },
+    {
+      "name": "code_points_not_utf16_units",
+      "why": "Ｐ (U+FF30) < 🍕 (U+1F355); JavaScript's default string order compares UTF-16 units and puts the pizza (0xD83C) first",
+      "locale": "en",
+      "categories": [{ "id": "c-food", "name": "Food", "display_order": 0 }],
+      "items": [
+        { "id": "i-pizza-emoji", "name": "🍕 Pizza", "category_id": "c-food" },
+        { "id": "i-fullwidth", "name": "Ｐizza", "category_id": "c-food" }
+      ],
+      "expected": ["i-fullwidth", "i-pizza-emoji"]
+    },
+    {
+      "name": "equal_names_break_on_id",
+      "why": "two Lattes in one category: the id decides, a < b",
+      "locale": "en",
+      "categories": [{ "id": "c-coffee", "name": "Coffee", "display_order": 0 }],
+      "items": [
+        { "id": "b-latte", "name": "Latte", "category_id": "c-coffee" },
+        { "id": "a-latte", "name": "Latte", "category_id": "c-coffee" }
+      ],
+      "expected": ["a-latte", "b-latte"]
+    },
+    {
+      "name": "the_same_name_in_two_categories",
+      "why": "two Lattes: the one in Hot (0) before the one in Iced (1), though its id is the later one — the category is compared before the name and the id",
+      "locale": "en",
+      "categories": [
+        { "id": "c-iced", "name": "Iced", "display_order": 1 },
+        { "id": "c-hot", "name": "Hot", "display_order": 0 }
+      ],
+      "items": [
+        { "id": "a-latte", "name": "Latte", "category_id": "c-iced" },
+        { "id": "b-latte", "name": "Latte", "category_id": "c-hot" }
+      ],
+      "expected": ["b-latte", "a-latte"]
+    },
+    {
+      "name": "two_categories_with_one_name_do_not_mix",
+      "why": "two categories called Drinks at 0: a-drinks before b-drinks by id, and each one's items stay together — Mid, Zed (a-drinks), then Alpha (b-drinks), not Alpha, Mid, Zed",
+      "locale": "en",
+      "categories": [
+        { "id": "b-drinks", "name": "Drinks", "display_order": 0 },
+        { "id": "a-drinks", "name": "Drinks", "display_order": 0 }
+      ],
+      "items": [
+        { "id": "i-zed", "name": "Zed", "category_id": "a-drinks" },
+        { "id": "i-alpha", "name": "Alpha", "category_id": "b-drinks" },
+        { "id": "i-mid", "name": "Mid", "category_id": "a-drinks" }
+      ],
+      "expected": ["i-mid", "i-zed", "i-alpha"]
+    },
+    {
+      "name": "no_category_comes_last",
+      "why": "Aqua (category null) and Bag (no category_id) are first in the alphabet but hold no place: after Latte and Mocha, A < B between them",
+      "locale": "en",
+      "categories": [{ "id": "c-coffee", "name": "Coffee", "display_order": 5 }],
+      "items": [
+        { "id": "i-bag", "name": "Bag" },
+        { "id": "i-aqua", "name": "Aqua", "category_id": null },
+        { "id": "i-mocha", "name": "Mocha", "category_id": "c-coffee" },
+        { "id": "i-latte", "name": "Latte", "category_id": "c-coffee" }
+      ],
+      "expected": ["i-latte", "i-mocha", "i-aqua", "i-bag"]
+    },
+    {
+      "name": "a_category_not_on_the_list_holds_no_place",
+      "why": "c-deleted is not among the categories: Affogato and Zabaglione go after Latte with Cookie (no category), and the three are ordered by name alone — Cookie sits between the deleted category's two",
+      "locale": "en",
+      "categories": [{ "id": "c-coffee", "name": "Coffee", "display_order": 1 }],
+      "items": [
+        { "id": "i-zabaglione", "name": "Zabaglione", "category_id": "c-deleted" },
+        { "id": "i-cookie", "name": "Cookie", "category_id": null },
+        { "id": "i-affogato", "name": "Affogato", "category_id": "c-deleted" },
+        { "id": "i-latte", "name": "Latte", "category_id": "c-coffee" }
+      ],
+      "expected": ["i-latte", "i-affogato", "i-cookie", "i-zabaglione"]
+    },
+    {
+      "name": "a_category_switched_off_holds_no_place",
+      "why": "Seasonal is position 0 but switched off: Latte (Coffee, 1), Toast (Food, 2), then Eggnog, Gift card (no category), Pumpkin latte by name",
+      "locale": "en",
+      "categories": [
+        { "id": "c-seasonal", "name": "Seasonal", "display_order": 0, "is_active": false },
+        { "id": "c-coffee", "name": "Coffee", "display_order": 1 },
+        { "id": "c-food", "name": "Food", "display_order": 2, "is_active": true }
+      ],
+      "items": [
+        { "id": "i-pumpkin", "name": "Pumpkin latte", "category_id": "c-seasonal" },
+        { "id": "i-latte", "name": "Latte", "category_id": "c-coffee" },
+        { "id": "i-toast", "name": "Toast", "category_id": "c-food" },
+        { "id": "i-eggnog", "name": "Eggnog", "category_id": "c-seasonal" },
+        { "id": "i-gift", "name": "Gift card", "category_id": null }
+      ],
+      "expected": ["i-latte", "i-toast", "i-eggnog", "i-gift", "i-pumpkin"]
+    },
+    {
+      "name": "is_active_null_or_missing_is_on",
+      "why": "A (is_active null) and B (no is_active) are both on: Two (A, 0), One (B, 1), then Three (no category)",
+      "locale": "en",
+      "categories": [
+        { "id": "c-a", "name": "A", "display_order": 0, "is_active": null },
+        { "id": "c-b", "name": "B", "display_order": 1 }
+      ],
+      "items": [
+        { "id": "i-one", "name": "One", "category_id": "c-b" },
+        { "id": "i-three", "name": "Three", "category_id": null },
+        { "id": "i-two", "name": "Two", "category_id": "c-a" }
+      ],
+      "expected": ["i-two", "i-one", "i-three"]
+    },
+    {
+      "name": "no_categories_at_all",
+      "why": "nothing holds a place: by name, then id — the two Alphas a1 < a2, then Beta",
+      "locale": "en",
+      "categories": [],
+      "items": [
+        { "id": "i-b", "name": "Beta", "category_id": "c-x" },
+        { "id": "i-a2", "name": "Alpha" },
+        { "id": "i-a1", "name": "Alpha", "category_id": "c-y" }
+      ],
+      "expected": ["i-a1", "i-a2", "i-b"]
+    },
+    {
+      "name": "arabic_reader_the_last_block_goes_by_arabic_names",
+      "why": "Latte has a category; Bag and Cup have none and in ar read كيس and كوب: after ك, و (U+0648) < ي (U+064A), so Cup before Bag (in en: Bag, Cup)",
+      "locale": "ar",
+      "categories": [{ "id": "c-hot", "name": "Hot", "display_order": 0 }],
+      "items": [
+        { "id": "i-bag", "name": "Bag", "name_translations": { "ar": "كيس" }, "category_id": null },
+        { "id": "i-cup", "name": "Cup", "name_translations": { "ar": "كوب" }, "category_id": null },
+        { "id": "i-latte", "name": "Latte", "name_translations": { "ar": "لاتيه" }, "category_id": "c-hot" }
+      ],
+      "expected": ["i-latte", "i-cup", "i-bag"]
+    },
+    {
+      "name": "a_whole_menu",
+      "why": "categories: Breakfast (0), then Cold drinks and Hot drinks (both 1, C < H), Old menu (2) switched off, Desserts (3). Breakfast: Croissant, Omelette. Cold drinks: Cold brew, Iced latte. Hot drinks: Americano, Latte. Desserts: Brownie, Cheesecake. Last, no place: Gift card (no category), Retro shake (Old menu)",
+      "locale": "en",
+      "categories": [
+        { "id": "c-desserts", "name": "Desserts", "display_order": 3 },
+        { "id": "c-hot", "name": "Hot drinks", "display_order": 1 },
+        { "id": "c-old", "name": "Old menu", "display_order": 2, "is_active": false },
+        { "id": "c-cold", "name": "Cold drinks", "display_order": 1 },
+        { "id": "c-breakfast", "name": "Breakfast", "display_order": 0 }
+      ],
+      "items": [
+        { "id": "i-latte", "name": "Latte", "category_id": "c-hot" },
+        { "id": "i-retro", "name": "Retro shake", "category_id": "c-old" },
+        { "id": "i-iced-latte", "name": "Iced latte", "category_id": "c-cold" },
+        { "id": "i-omelette", "name": "Omelette", "category_id": "c-breakfast" },
+        { "id": "i-cheesecake", "name": "Cheesecake", "category_id": "c-desserts" },
+        { "id": "i-gift", "name": "Gift card", "category_id": null },
+        { "id": "i-americano", "name": "Americano", "category_id": "c-hot" },
+        { "id": "i-cold-brew", "name": "Cold brew", "category_id": "c-cold" },
+        { "id": "i-brownie", "name": "Brownie", "category_id": "c-desserts" },
+        { "id": "i-croissant", "name": "Croissant", "category_id": "c-breakfast" }
+      ],
+      "expected": [
+        "i-croissant", "i-omelette",
+        "i-cold-brew", "i-iced-latte",
+        "i-americano", "i-latte",
+        "i-brownie", "i-cheesecake",
+        "i-gift", "i-retro"
+      ]
+    },
+    {
+      "name": "a_whole_menu_in_arabic",
+      "why": "categories: مأكولات (0), then مشروبات باردة and مشروبات ساخنة (both 1): after «مشروبات », ب (U+0628) < س (U+0633), so Cold drinks first. Food: ساندوتش and سلطة — after س, ا (U+0627) < ل (U+0644): Sandwich, Salad. Cold drinks: Water (untranslated, W U+0057) first, then عصير برتقال (ع U+0639) < قهوة مثلجة (ق U+0642). Hot drinks: شاي (ش U+0634) < لاتيه (ل U+0644): Tea, Latte",
+      "locale": "ar",
+      "categories": [
+        { "id": "c-hot", "name": "Hot drinks", "name_translations": { "ar": "مشروبات ساخنة" }, "display_order": 1 },
+        { "id": "c-cold", "name": "Cold drinks", "name_translations": { "ar": "مشروبات باردة" }, "display_order": 1 },
+        { "id": "c-food", "name": "Food", "name_translations": { "ar": "مأكولات" }, "display_order": 0 }
+      ],
+      "items": [
+        { "id": "i-latte", "name": "Latte", "name_translations": { "ar": "لاتيه" }, "category_id": "c-hot" },
+        { "id": "i-tea", "name": "Tea", "name_translations": { "ar": "شاي" }, "category_id": "c-hot" },
+        { "id": "i-juice", "name": "Orange juice", "name_translations": { "ar": "عصير برتقال" }, "category_id": "c-cold" },
+        { "id": "i-iced", "name": "Iced coffee", "name_translations": { "ar": "قهوة مثلجة" }, "category_id": "c-cold" },
+        { "id": "i-sandwich", "name": "Sandwich", "name_translations": { "ar": "ساندوتش" }, "category_id": "c-food" },
+        { "id": "i-salad", "name": "Salad", "name_translations": { "ar": "سلطة" }, "category_id": "c-food" },
+        { "id": "i-water", "name": "Water", "category_id": "c-cold" }
+      ],
+      "expected": ["i-sandwich", "i-salad", "i-water", "i-juice", "i-iced", "i-tea", "i-latte"]
     }
   ]
 }

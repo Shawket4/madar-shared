@@ -104,12 +104,10 @@ fn the_shared_vectors_place_the_business_day_exactly_as_this_side_does() {
 
     for c in cases {
         let name = c["name"].as_str().unwrap();
-        let tz: chrono_tz::Tz = c["tz"].as_str().unwrap().parse().expect("a real timezone");
-        let at = chrono::DateTime::parse_from_rfc3339(c["at"].as_str().unwrap())
-            .unwrap()
-            .with_timezone(&chrono::Utc);
+        let tz: madar_time::Tz = c["tz"].as_str().unwrap().parse().expect("a real timezone");
+        let at = madar_time::wire::parse_rfc3339(c["at"].as_str().unwrap()).unwrap();
         assert_eq!(
-            engine::business_date_of(tz, at).to_string(),
+            madar_time::wire::date(engine::business_date_of(tz, at)),
             c["expect"].as_str().unwrap(),
             "[{name}]"
         );

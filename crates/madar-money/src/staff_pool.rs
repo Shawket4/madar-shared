@@ -300,22 +300,27 @@ mod tests {
 
     #[test]
     fn the_business_day_turns_over_at_branch_midnight_not_utc() {
-        use chrono::TimeZone as _;
-        let cairo = chrono_tz::Africa::Cairo;
+        let cairo = madar_time::DEFAULT_ZONE;
+        let at = |s: &str| madar_time::wire::parse_instant(s).unwrap();
         // 22:30 UTC on the 19th is 01:30 on the 20th in Cairo (UTC+3): the
         // branch has already turned the page even though UTC has not.
-        let late = chrono::Utc
-            .with_ymd_and_hms(2026, 9, 19, 22, 30, 0)
-            .unwrap();
-        assert_eq!(business_date_of(cairo, late).to_string(), "2026-09-20");
+        let late = at("2026-09-19T22:30:00Z");
+        assert_eq!(
+            madar_time::wire::date(business_date_of(cairo, late)),
+            "2026-09-20"
+        );
         // 21:00 UTC is midnight exactly — the first instant of the new day.
-        let midnight = chrono::Utc.with_ymd_and_hms(2026, 9, 19, 21, 0, 0).unwrap();
-        assert_eq!(business_date_of(cairo, midnight).to_string(), "2026-09-20");
+        let midnight = at("2026-09-19T21:00:00Z");
+        assert_eq!(
+            madar_time::wire::date(business_date_of(cairo, midnight)),
+            "2026-09-20"
+        );
         // One second earlier is still the old day, and the pool has not reset.
-        let before = chrono::Utc
-            .with_ymd_and_hms(2026, 9, 19, 20, 59, 59)
-            .unwrap();
-        assert_eq!(business_date_of(cairo, before).to_string(), "2026-09-19");
+        let before = at("2026-09-19T20:59:59Z");
+        assert_eq!(
+            madar_time::wire::date(business_date_of(cairo, before)),
+            "2026-09-19"
+        );
     }
 
     #[test]
@@ -374,15 +379,17 @@ mod server_tests {
 
     #[test]
     fn the_business_day_turns_over_at_branch_midnight_not_utc() {
-        use chrono::TimeZone as _;
-        let cairo = chrono_tz::Africa::Cairo;
-        let late = chrono::Utc
-            .with_ymd_and_hms(2026, 9, 19, 22, 30, 0)
-            .unwrap();
-        assert_eq!(business_date_of(cairo, late).to_string(), "2026-09-20");
-        let before = chrono::Utc
-            .with_ymd_and_hms(2026, 9, 19, 20, 59, 59)
-            .unwrap();
-        assert_eq!(business_date_of(cairo, before).to_string(), "2026-09-19");
+        let cairo = madar_time::DEFAULT_ZONE;
+        let at = |s: &str| madar_time::wire::parse_instant(s).unwrap();
+        let late = at("2026-09-19T22:30:00Z");
+        assert_eq!(
+            madar_time::wire::date(business_date_of(cairo, late)),
+            "2026-09-20"
+        );
+        let before = at("2026-09-19T20:59:59Z");
+        assert_eq!(
+            madar_time::wire::date(business_date_of(cairo, before)),
+            "2026-09-19"
+        );
     }
 }

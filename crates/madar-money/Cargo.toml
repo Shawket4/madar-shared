@@ -19,8 +19,6 @@ workspace = true
 # shared crate must not switch features on in either consumer.
 rust_decimal = { version = "1", default-features = false }
 serde = { version = "1", features = ["derive"] }
-chrono = { version = "0.4", default-features = false, features = ["std"] }
-chrono-tz = "0.10"
 # The business date is madar-time's (one copy, same tag).
 madar-time = { path = "../madar-time", version = "0.6.0" }
 # The discount act is judged by madar-authz (one copy, same tag).
@@ -29,6 +27,9 @@ madar-authz = { path = "../madar-authz", version = "0.6.0" }
 # across, for its .d.ts (off by default: no consumer but madar-web builds it).
 tsify = { version = "0.5", optional = true, default-features = false, features = ["js"] }
 wasm-bindgen = { version = "0.2", optional = true }
+# `Minor` as a Postgres value (the backend's rows and binds). Off by default:
+# only MadarRust switches it on; the till and the browser build never do.
+sqlx = { version = "0.8.6", default-features = false, features = ["postgres"], optional = true }
 
 [dev-dependencies]
 rust_decimal_macros = "1"
@@ -36,3 +37,4 @@ serde_json = "1"
 
 [features]
 tsify = ["dep:tsify", "dep:wasm-bindgen"]
+sqlx = ["dep:sqlx"]

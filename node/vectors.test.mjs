@@ -4,7 +4,7 @@
 //
 // Build first (scripts/build-wasm.sh), then: node --test node/
 // Each package runs every file its exports cover; `full` covers all
-// twenty-five files the web dashboard boots with, `public` the customer pages'
+// thirty files the web dashboard boots with, `public` the customer pages'
 // ten, `menu` the menu import's one.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,7 +17,7 @@ const vectors = (path) => JSON.parse(readFileSync(join(root, "crates", path), "u
 
 async function load(pkg) {
   const dir = join(root, "dist", pkg);
-  const name = pkg === "menu" ? "madar_menu" : "madar_web";
+  const name = pkg === "menu" ? "madar_menu" : pkg === "card" ? "madar_card" : "madar_web";
   const m = await import(join(dir, `${name}.js`));
   m.initSync({ module: readFileSync(join(dir, `${name}_bg.wasm`)) });
   return m;
@@ -99,6 +99,8 @@ function publicFiles(pkg, w) {
 
   cases(pkg, "menu_order_vectors", "category_order", menuOrder.categories,
     (c) => w.category_order(c.categories, c.locale).map((i) => c.categories[i].id), (c) => c.expected);
+  cases(pkg, "menu_order_vectors", "item_order", menuOrder.items,
+    (c) => w.item_order(c.items, c.categories, c.locale).map((i) => c.items[i].id), (c) => c.expected);
 
   cases(pkg, "loyalty_card_vectors", "loyalty_card", loyaltyCard.cards,
     (c) => w.loyalty_card(c.balance, c.next_reward_cost), (c) => c.expected);
@@ -144,6 +146,9 @@ function publicFiles(pkg, w) {
     assert.throws(() => w.loyalty_card(2.5, 5), /whole number/);
     assert.throws(() => w.category_order([{ id: "a", name: "A", display_order: 1.5 }], "en"), Error);
     assert.throws(() => w.category_order([{ name: "no id" }], "en"), Error);
+    assert.throws(() => w.item_order([{ name: "no id" }], [], "en"), Error);
+    assert.throws(() => w.item_order([{ id: "a", name: "A", category_id: 5 }], [], "en"), Error);
+    assert.throws(() => w.item_order([], [{ id: "c", name: "C", is_active: "no" }], "en"), Error);
   });
 }
 
@@ -254,6 +259,57 @@ function fullFiles(pkg, w) {
     (c) => w.till_plan_lines(c.totals, c.closing_cash_declared, c.closing_cash_system, c.cash_note, c.inputs, false),
     (c) => c.expected.Ok ?? c.expected.Err);
 
+  // The dashboards' pager (madar-paging): sizes, the resize, "go to page",
+  // and the whole view (a window is cut from a view's own answer).
+  const paging = vectors("madar-paging/vectors/paging_vectors.json");
+  test("paging_vectors sizes", () => {
+    assert.deepStrictEqual([...w.paging_sizes()], paging.sizes);
+    assert.equal(w.paging_default_size(), paging.default_size);
+    // What a URL or storage can hold that is no whole number is the default.
+    for (const junk of [NaN, 25.5, Infinity]) assert.equal(w.paging_normalize_size(junk), paging.default_size);
+  });
+  cases(pkg, "paging_vectors", "large_export", paging.large_export,
+    (c) => w.is_large_export(c[0]), (c) => c[1]);
+  test("paging_vectors large_export_rows", () => assert.equal(w.large_export_rows(), paging.large_export_rows));
+  cases(pkg, "paging_vectors", "normalize_size", paging.normalize_size,
+    (c) => w.paging_normalize_size(c[0]), (c) => c[1]);
+  cases(pkg, "paging_vectors", "resize", paging.resize,
+    (c) => w.paging_resize(c[0], c[1], c[2]), (c) => c[3]);
+  cases(pkg, "paging_vectors", "go_to", paging.go_to,
+    (c) => w.paging_go_to(c[0], c[1]) ?? null, (c) => c[2]);
+  cases(pkg, "paging_vectors", "window", paging.window,
+    // A list of exactly `count` pages at 10 a page, asked for `page`.
+    (c) => w.paging_view(c[0], 10, c[1] * 10, 0, false, c[2]).window, (c) => c[3]);
+  cases(pkg, "paging_vectors", "view", paging.view,
+    (c) => w.paging_view(c.query.page, c.query.size, c.query.total, c.query.shown, c.query.has_more, c.query.slots), (c) => c.view);
+  // The order flow (madar-flow).
+  cases(pkg, "flow_vectors", "flow_fold", vectors("madar-flow/vectors/flow_vectors.json").cases,
+    (c) => {
+      const f = w.flow_fold(c.started_at, c.events);
+      return { state: f.state, applied: f.history.filter((e) => e.applied).map((e) => e.event.id) };
+    },
+    (c) => ({ state: c.expected, applied: c.applied }));
+  cases(pkg, "online_vectors", "flow_from_online", vectors("madar-flow/vectors/online_vectors.json").cases,
+    (c) => w.flow_from_online(c.order), (c) => c.expected);
+  const lateCases = vectors("madar-flow/vectors/late_vectors.json").cases;
+  cases(pkg, "late_vectors", "flow_is_late", lateCases,
+    (c) => w.flow_is_late(c.state, c.now, c.setting ?? undefined), (c) => c.late);
+  cases(pkg, "late_vectors", "flow_waited_ms", lateCases,
+    (c) => w.flow_waited_ms(c.state.started_at, c.state.done_at ?? undefined, c.now), (c) => c.waited_ms);
+  cases(pkg, "speed_vectors", "flow_speed_report", vectors("madar-flow/vectors/speed_vectors.json").cases,
+    (c) => w.flow_speed_report(c.rows, c.branches), (c) => c.expected);
+  // Combined categories (POS only): the dashboard's lists and its "on the till" preview.
+  const combined = vectors("madar-catalog/vectors/combined_category_vectors.json");
+  cases(pkg, "combined_category_vectors", "combined_listed", combined.listed,
+    (c) => w.combined_listed(c.combined, c.branch, c.locale).map((l) => [c.combined[l.index].id, l.hidden]),
+    (c) => c.expected);
+  cases(pkg, "combined_category_vectors", "combined_shown", combined.shown,
+    (c) => w.combined_shown(c.combined, c.branch, c.categories, c.items, c.locale), (c) => c.expected);
+  cases(pkg, "combined_category_vectors", "category_row", combined.row,
+    (c) => w.category_row(c.combined.map((id) => ({ id, name: "", sections: [], picture: { source: "none", catalog_key: null, category_id: null } })), c.categories)
+      .map((e) => [e.kind, e.id]),
+    (c) => c.expected);
+
   // No vector file of their own: each answers as the crate's rule does on one case.
   test("the remaining exports answer", () => {
     assert.deepStrictEqual(w.unit_spec("KG"), ["mass", 1000]);
@@ -288,6 +344,34 @@ function menuFiles(pkg, w) {
     (c) => w.confirms_replace(c.org_name, c.typed), (c) => c.expected);
 }
 
+/** The Rewards card designer (madar-card): validation, layout, tracks,
+ * audiences, messages and the stepper; only its own package carries them. */
+function cardFiles(pkg, w) {
+  const design = vectors("madar-card/vectors/card_design_vectors.json");
+  const rules = vectors("madar-card/vectors/card_rules_vectors.json");
+  const pairs = (problems) => problems.map((p) => [p.code, p.path]);
+  cases(pkg, "card_design_vectors", "card_validate", design.validate,
+    (c) => pairs(w.card_validate(c.design, c.ctx)), (c) => c.expected);
+  cases(pkg, "card_design_vectors", "card_layout", design.layout,
+    (c) => w.card_layout(c.design, c.store, c.scale, c.arabic, c.primary_field), (c) => c.expected);
+  cases(pkg, "card_rules_vectors", "tracks_validate", rules.tracks,
+    (c) => pairs(w.tracks_validate(c.tracks, c.mode)), (c) => c.expected);
+  cases(pkg, "card_rules_vectors", "track_card", rules.track_card,
+    (c) => w.track_card(c.balance, c.size), (c) => c.expected);
+  cases(pkg, "card_rules_vectors", "audience_validate", rules.audience,
+    (c) => pairs(w.audience_validate(c.audience, c.track_count)), (c) => c.expected);
+  cases(pkg, "card_rules_vectors", "message_validate", rules.message,
+    (c) => pairs(w.message_validate(c.message)), (c) => c.expected);
+  cases(pkg, "card_rules_vectors", "card_stepper", rules.stepper,
+    (c) => w.card_stepper(c.balance, c.size), (c) => c.expected);
+  test("card_svg draws a strip", () => {
+    const d = design.validate.find((c) => c.name === "two_tracks");
+    const svg = w.card_svg(d.design, { arabic: true, tracks: [{ position: 1, size: 8, balance: 3, colour: null, shape: null }, { position: 2, size: 6, balance: 7, colour: "#C2410C", shape: "heart" }] }, "apple", 2, { photo_href: null, logo_href: null, footer_href: null, scrim_preview: false, primary_field: false });
+    assert.match(svg, /^<svg [^>]*width="750" height="288"/);
+    assert.match(svg, /قهوة/);
+  });
+}
+
 for (const pkg of ["public", "full"]) {
   const w = await load(pkg);
   describe(pkg, () => {
@@ -298,6 +382,25 @@ for (const pkg of ["public", "full"]) {
       assert.equal(w.foodics_parse, undefined);
       assert.equal(w.bulk_validate, undefined);
       assert.equal(w.confirms_replace, undefined);
+      assert.equal(w.card_validate, undefined);
+    });
+    // Combined categories are a POS shortcut: the customer pages' package
+    // carries none of the rule.
+    test(`${pkg} ${pkg === "full" ? "carries" : "leaves out"} the combined categories`, () => {
+      for (const f of ["combined_listed", "combined_shown", "category_row"]) {
+        assert.equal(typeof w[f], pkg === "full" ? "function" : "undefined", f);
+      }
+    });
+  });
+}
+
+{
+  const w = await load("card");
+  describe("card", () => {
+    cardFiles("card", w);
+    test("card carries only the card designer", () => {
+      assert.equal(w.price_line, undefined);
+      assert.equal(w.foodics_parse, undefined);
     });
   });
 }
@@ -316,6 +419,6 @@ for (const pkg of ["public", "full"]) {
 after(() => {
   const total = (pkg) => runs.filter((r) => r.pkg === pkg).reduce((n, r) => n + r.cases, 0);
   const failed = runs.reduce((n, r) => n + r.failed, 0);
-  console.log(`vector cases through wasm: public ${total("public")}, full ${total("full")}, menu ${total("menu")}, failed ${failed}`);
+  console.log(`vector cases through wasm: public ${total("public")}, full ${total("full")}, menu ${total("menu")}, card ${total("card")}, failed ${failed}`);
   for (const s of skipped) console.log(`not run: ${s}`);
 });

@@ -9,7 +9,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::view::{CatalogView, IngredientLine, ItemView, OptionView};
+use crate::view::{CatalogView, IngredientLine, IngredientRef, ItemView, OptionView};
 
 /// A line as the till or the order payload states it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -24,6 +24,14 @@ pub struct Selection {
     /// server does; the till never sends one twice.
     #[serde(default)]
     pub optionals: Vec<String>,
+    /// The line was ALREADY MADE: a sale rung offline and replayed now. A
+    /// dose it dialled stands as dialled, even where the shop's range has
+    /// since moved under it ([`crate::dose::apply`]); the drink was poured,
+    /// and holding the record to today's ceiling would only misstate it.
+    /// [`crate::dose::outside`] says which doses that was, for the owner's
+    /// review. Never set for a line being rung now.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub as_dialled: bool,
 }
 
 /// One picked option.
@@ -68,6 +76,15 @@ pub struct PricedLine {
     pub unit_price: i64,
     #[serde(flatten)]
     pub options: PricedOptions,
+}
+
+/// The amount a dose option was sold in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "tsify", derive(tsify::Tsify), tsify(missing_as_null))]
+pub struct SoldDose {
+    /// The amount in ticks (`amount × 10^decimals`).
+    pub ticks: i64,
+    pub decimals: u8,
 }
 
 impl PricedLine {
@@ -120,9 +137,20 @@ pub struct PricedOption {
     /// The ingredient it swaps in.
     #[serde(default)]
     pub replacement: Option<Replacement>,
+    /// Set when this is a DOSE ([`crate::dose`]): the amount sold. Then
+    /// `quantity` is 1 and `unit_price` is the charge for the whole dose, so
+    /// nothing that multiplies an option's price by its quantity ever
+    /// multiplies money by grams. Absent for every other option.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dose: Option<SoldDose>,
     /// The option a swap is charged over (the recipe's own choice).
     #[serde(default)]
     pub over: Option<Over>,
+    /// The recipe ingredient this option takes out ([`OptionView::removes`]):
+    /// the item's own lines of it are not deducted, before any swap runs.
+    /// Charged like any option. Absent for every other option.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub removes: Option<IngredientRef>,
 }
 
 /// The ingredient a swap puts in the cup.
@@ -355,6 +383,14 @@ pub fn price_options(
     view: &CatalogView,
     selection: &Selection,
 ) -> Result<PricedOptions, PriceError> {
+    // Doses are settled first, here, so no caller can price a line whose dose
+    // is not: nothing said is the size's amount, a dialled amount is held to
+    // the range. Settling twice changes nothing.
+    let settled = crate::dose::apply(&view.item, selection);
+    let selection = &settled;
+    let dosed: Vec<(&str, u8, bool)> = crate::dose::doses(&view.item)
+        .map(|(_, rule, option)| (option, rule.decimals, rule.optional))
+        .collect();
     let size = selection.size_label.as_deref();
     let mut notes = Vec::new();
 
@@ -415,7 +451,25 @@ pub fn price_options(
             base_ingredient: None,
             replacement: None,
             over: None,
+            dose: None,
+            removes: o.removes.clone(),
         };
+        // A dose: one line, charged for the whole amount; none at zero,
+        // except an optional dose's: zero was asked for, and the chit says so.
+        if let Some((_, decimals, optional)) = dosed.iter().find(|(id, ..)| *id == o.id) {
+            if pick.quantity < 0 || (pick.quantity == 0 && !optional) {
+                continue;
+            }
+            priced.dose = Some(SoldDose {
+                ticks: pick.quantity,
+                decimals: *decimals,
+            });
+            priced.quantity = 1;
+            priced.unit_price = crate::dose::charge(o.price, pick.quantity, *decimals);
+            priced.has_ingredients = !lines.is_empty();
+            options.push(priced);
+            continue;
+        }
         let Some(target) = target_of(o) else {
             priced.has_ingredients = !lines.is_empty();
             options.push(priced);
@@ -496,7 +550,7 @@ pub fn price_options(
                 .any(|r| r.category.as_deref() == Some(slug.as_str()))
                 && !swapped.contains(&slug)
             {
-                swapped.push(slug.clone());
+                swapped.push(slug);
             }
         }
         priced.base_ingredient = base_ingredient;
@@ -538,6 +592,11 @@ pub fn price_options(
 /// What `option_id` alone is charged on a line of `size_label` — the price a
 /// sheet shows beside it. `None` for an option not in the view.
 pub fn option_charge(view: &CatalogView, size_label: Option<&str>, option_id: &str) -> Option<i64> {
+    // A dose option is not "charged alone": what it costs depends on the
+    // amount dialled. Its figure is the price of ONE whole unit.
+    if crate::dose::doses(&view.item).any(|(_, _, o)| o == option_id) {
+        return view.option(option_id).map(|o| o.price);
+    }
     price_options(
         view,
         &Selection {
@@ -547,10 +606,18 @@ pub fn option_charge(view: &CatalogView, size_label: Option<&str>, option_id: &s
                 quantity: 1,
             }],
             optionals: Vec::new(),
+            as_dialled: false,
         },
     )
     .ok()
-    .and_then(|p| p.options.first().map(|o| o.unit_price))
+    // By id, not by position: a line of an item with a dose also carries the
+    // dose at its default, which is not what was asked about.
+    .and_then(|p| {
+        p.options
+            .iter()
+            .find(|o| o.id == option_id)
+            .map(|o| o.unit_price)
+    })
 }
 
 /// Whether `option_id` is the recipe's own choice on a line of `size_label`
@@ -566,10 +633,16 @@ pub fn is_recipe_choice(view: &CatalogView, size_label: Option<&str>, option_id:
                 quantity: 1,
             }],
             optionals: Vec::new(),
+            as_dialled: false,
         },
     )
     .ok()
-    .and_then(|p| p.options.first().map(|o| o.is_base))
+    .and_then(|p| {
+        p.options
+            .iter()
+            .find(|o| o.id == option_id)
+            .map(|o| o.is_base)
+    })
     .unwrap_or(false)
 }
 
@@ -618,5 +691,113 @@ mod swap_family_tests {
         assert_eq!(t.family, "category:c2");
         // An explicit group without a category falls back to the type.
         assert!(swap_target(Some("extra"), Some("swaps"), None, Some("tea")).is_none());
+    }
+}
+
+#[cfg(test)]
+mod removes_tests {
+    use super::*;
+    use crate::view::{GroupView, RecipeLine};
+
+    fn cashews() -> IngredientRef {
+        IngredientRef {
+            id: "cashews".into(),
+            name: "Cashews".into(),
+            unit: "g".into(),
+        }
+    }
+
+    fn view() -> CatalogView {
+        let line = |ing: &str, cat: &str| RecipeLine {
+            size_label: "Single".into(),
+            category: Some(cat.into()),
+            ingredient_id: Some(ing.into()),
+        };
+        CatalogView {
+            item: ItemView {
+                id: "sash".into(),
+                sizes: vec![crate::view::SizeView {
+                    label: "Single".into(),
+                    price: Some(9000),
+                    is_active: true,
+                    branch_price: None,
+                }],
+                recipe: vec![line("cashews", "nuts"), line("bean", "coffee_bean")],
+                groups: vec![GroupView::default()],
+                ..Default::default()
+            },
+            options: vec![
+                OptionView {
+                    id: "without".into(),
+                    name: "Without cashews".into(),
+                    kind: "extra".into(),
+                    price: 0,
+                    effect: Some("adds".into()),
+                    removes: Some(cashews()),
+                    ..Default::default()
+                },
+                OptionView {
+                    id: "no-nuts".into(),
+                    name: "No nuts".into(),
+                    kind: "extra".into(),
+                    price: 100,
+                    effect: Some("swaps".into()),
+                    swap_category_id: Some("c-nuts".into()),
+                    swap_category_slug: Some("nuts".into()),
+                    removes: Some(cashews()),
+                    ..Default::default()
+                },
+            ],
+        }
+    }
+
+    fn priced(id: &str) -> PricedOption {
+        let sel = Selection {
+            size_label: Some("Single".into()),
+            options: vec![Pick {
+                id: id.into(),
+                quantity: 1,
+            }],
+            ..Default::default()
+        };
+        price_options(&view(), &sel).unwrap().options.remove(0)
+    }
+
+    #[test]
+    fn a_removing_option_says_what_it_takes_out_and_is_charged_its_price() {
+        let p = priced("without");
+        assert_eq!(p.removes, Some(cashews()));
+        assert_eq!(
+            (p.unit_price, p.is_swap, p.has_ingredients),
+            (0, false, false)
+        );
+        // In a swaps group with nothing to swap in: charged, swaps nothing.
+        let p = priced("no-nuts");
+        assert_eq!(p.removes, Some(cashews()));
+        assert_eq!(
+            (p.unit_price, p.is_swap, &p.replacement),
+            (100, false, &None)
+        );
+        assert_eq!(
+            crate::follow::families(&PricedOptions {
+                options: vec![p],
+                ..Default::default()
+            }),
+            ["milk", "coffee_bean"]
+        );
+    }
+
+    #[test]
+    fn an_option_without_removes_is_byte_for_byte_what_it_was() {
+        let o = OptionView {
+            id: "x".into(),
+            ..Default::default()
+        };
+        let json = serde_json::to_value(&o).unwrap();
+        assert!(json.get("removes").is_none());
+        let back: OptionView = serde_json::from_value(json).unwrap();
+        assert_eq!(back.removes, None);
+        let p = serde_json::to_value(PricedOption::default()).unwrap();
+        assert!(p.get("removes").is_none());
     }
 }

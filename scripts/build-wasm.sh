@@ -7,8 +7,8 @@
 # The recipe (SHARED_RULES_PLAN.md Step 3, each step measured): a pinned
 # nightly rebuilding std for size, panics that abort at once, the `wasm`
 # profile (opt-level z, fat LTO, one codegen unit; native builds never use it),
-# chrono-tz cut to scripts/tz-filter.txt in `public` (`full` keeps every IANA
-# zone, as the backend accepts), then wasm-opt.
+# madar-time's zone table cut to scripts/tz-filter.txt in `public` (`full` keeps
+# every IANA zone, as the backend accepts), then wasm-opt.
 #
 # Needs: the pinned nightly with rust-src and the wasm32-unknown-unknown
 # target, wasm-bindgen-cli 0.2.129 (the crate's pin), and wasm-opt (binaryen).
@@ -33,31 +33,33 @@ export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$PWD/target/wasm}
 export RUSTFLAGS="-Zunstable-options -Cpanic=immediate-abort"
 
 rm -rf dist
-for pkg in public full menu; do
-  # Unset, chrono-tz keeps every zone (it rebuilds when this changes).
+for pkg in public full menu card; do
+  # Unset, madar-time keeps every zone (its build.rs reruns when this changes).
   if [ "$pkg" = public ]; then
-    export CHRONO_TZ_TIMEZONE_FILTER="$(cat scripts/tz-filter.txt)"
+    export MADAR_TZ_FILTER="$(cat scripts/tz-filter.txt)"
   else
-    unset CHRONO_TZ_TIMEZONE_FILTER
+    unset MADAR_TZ_FILTER
   fi
   cargo +"$TOOLCHAIN" build --locked -p madar-web --features "$pkg" \
     --profile wasm --target wasm32-unknown-unknown \
     -Z build-std=std,panic_abort -Z build-std-features=optimize_for_size
   name=madar_web
   [ "$pkg" = menu ] && name=madar_menu
+  [ "$pkg" = card ] && name=madar_card
   wasm-bindgen --target web --out-dir "dist/$pkg" --out-name "$name" \
     "$CARGO_TARGET_DIR/wasm32-unknown-unknown/wasm/madar_web.wasm"
   wasm-opt -Oz --converge --strip-debug --strip-producers \
     "dist/$pkg/${name}_bg.wasm" -o "dist/$pkg/${name}_bg.wasm"
 done
 
-(cd dist && shasum -a 256 public/* full/* menu/* >SHA256SUMS)
+(cd dist && shasum -a 256 public/* full/* menu/* card/* >SHA256SUMS)
 
 # What a browser downloads: wasm + glue, brotli as served.
 if command -v brotli >/dev/null; then
-  for pkg in public full menu; do
+  for pkg in public full menu card; do
     name=madar_web
     [ "$pkg" = menu ] && name=madar_menu
+    [ "$pkg" = card ] && name=madar_card
     raw=0 br=0
     for f in "dist/$pkg/${name}_bg.wasm" "dist/$pkg/${name}.js"; do
       raw=$((raw + $(wc -c <"$f")))

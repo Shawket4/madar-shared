@@ -8,17 +8,33 @@
 //! D1). Here it is exact: quantities in whole thousandths (the
 //! `numeric(12,3)` grain), the threshold in thousandths of a percent.
 //!
+//! Since v0.18.0 a surplus is flagged only at double a positive book or more.
+//! Since v0.20.2 a negative book reads as a book of 0: counting it up is a
+//! surplus too.
+//!
 //! Pinned by `vectors/count_vectors.json` (hand-computed).
 
 use crate::purchase::milli;
 
-/// True when `counted` differs from `book` by at least `pct` percent of the
-/// book quantity, or when stock appears from zero (book 0, anything counted).
+/// True when a counted row needs a reason before the count is finalized.
+///
+/// * A surplus (counted above the book) asks for no reason: it is not a loss
+///   (owner, 2026-12-03). Stock counted where the book has none is a surplus
+///   too, a first count above all, and there is no book to judge it against.
+/// * The one surplus that does flag: a book above 0 counted at double or
+///   more, whatever the threshold. That is a unit or typing mistake (grams
+///   typed as kilos).
+/// * A book at or below 0 is "none" as well: a negative book is sales rung
+///   up before the stock was entered, so counting it up to what is on the
+///   shelf is a surplus (owner, 2026-12-05). It flags only a count below 0
+///   (a count is never negative).
+/// * Anything else (a shortage): off by at least `pct` percent of the book.
 ///
 /// In integers ([`milli`], the column's thousandths): `b = milli(book)`,
-/// `c = milli(counted)`, `p = milli(pct)` (thousandths of a percent); book 0
-/// flags any `c ≠ 0`, else `|c − b| × 100 000 ≥ |b| × p`. A threshold of 0
-/// flags every row of a non-zero book, an exact count included.
+/// `c = milli(counted)`, `p = milli(pct)` (thousandths of a percent);
+/// `b ≤ 0` flags iff `c < 0`; `c > b > 0` flags iff `c ≥ 2b`; else
+/// `|c − b| × 100 000 ≥ b × p`. A threshold of 0 flags an exact count of a
+/// positive book, as it always did.
 #[must_use]
 pub fn is_variance_flagged(book: f64, counted: f64, pct: f64) -> bool {
     let (b, c, p) = (
@@ -26,10 +42,13 @@ pub fn is_variance_flagged(book: f64, counted: f64, pct: f64) -> bool {
         i128::from(milli(counted)),
         i128::from(milli(pct)),
     );
-    if b == 0 {
-        return c != 0;
+    if b <= 0 {
+        return c < 0;
     }
-    (c - b).abs() * 100_000 >= b.abs() * p
+    if c > b {
+        return c >= 2 * b;
+    }
+    (c - b).abs() * 100_000 >= b * p
 }
 
 #[cfg(test)]
