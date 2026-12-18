@@ -1,7 +1,8 @@
 name: anneal (weekly)
 
-# Not a PR gate: weekly and on demand only. Proves (so far: skeleton, with
-# `sorry`) verify/round_half_away. It never builds or touches shipped binaries.
+# Not a PR gate: weekly and on demand only. Proves verify/round_half_away
+# (complete Lean proof, no `sorry`): the receipt must be UNTAINTED and sandboxed.
+# It never builds or touches shipped binaries.
 on:
   workflow_dispatch: {}
   schedule:
@@ -40,14 +41,10 @@ jobs:
       # About 909 MB download, cached above.
       - run: cargo anneal setup --clear-old < /dev/null
 
-      # The proof is unfinished, so `sorry` is allowed; the receipt is then
-      # tainted with exactly `sorry_in_proof`.
-      - run: cargo anneal verify --request verify/round_half_away/request.json --receipt-out receipt.json --allow-sorry-in-proof
+      - run: cargo anneal verify --request verify/round_half_away/request.json --receipt-out receipt.json
 
-      # Accept an untainted receipt or one tainted ONLY by sorry_in_proof, and
-      # always require a real sandbox.
-      - run: |
-          jq -e '((.taint_reasons | length) == 0 or .taint_reasons == ["sorry_in_proof"]) and .elaboration_sandbox != "none"' receipt.json
+      # Untainted and really sandboxed, or the job fails.
+      - run: jq -e '(.taint_reasons | length) == 0 and .elaboration_sandbox != "none"' receipt.json
 
       - if: always()
         uses: actions/upload-artifact@v7
