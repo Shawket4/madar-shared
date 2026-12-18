@@ -45,10 +45,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::alloc;
-
 /// Minor units (piastres).
-pub type Minor = i64;
+pub use crate::Minor;
 
 /// Units of one line served by one person.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -368,11 +366,11 @@ pub fn people(lines: &[Line]) -> Vec<Person> {
     for l in lines {
         let served_by = tidy(&l.served_by);
         let units: Vec<i64> = served_by.iter().map(|s| s.units).collect();
-        let values = alloc::split(l.value, &units);
+        let values = l.value.split(&units);
         for (s, v) in served_by.into_iter().zip(values) {
-            let e = by.entry(s.person).or_insert((0, 0));
+            let e = by.entry(s.person).or_insert((0, Minor::ZERO));
             e.0 += s.units;
-            e.1 += v;
+            e.1 = e.1.saturating_add(v);
         }
     }
     by.into_iter()
@@ -393,8 +391,11 @@ pub fn is_split(people: &[Person]) -> bool {
 /// What the order's figures are given out by: the people's values, or their
 /// units when no line is worth anything.
 pub fn weights(people: &[Person]) -> Vec<i64> {
-    if people.iter().any(|p| p.value > 0) {
-        people.iter().map(|p| p.value.max(0)).collect()
+    if people.iter().any(|p| p.value > Minor::ZERO) {
+        people
+            .iter()
+            .map(|p| p.value.max(Minor::ZERO).get())
+            .collect()
     } else {
         people.iter().map(|p| p.units.max(0)).collect()
     }
@@ -466,7 +467,7 @@ pub struct Share {
 
 /// The tip over the people by their weights, in id order.
 pub fn tip_prefill(tip: Minor, people: &[Person]) -> Vec<Tip> {
-    let amounts = alloc::split(tip, &weights(people));
+    let amounts = tip.split(&weights(people));
     people
         .iter()
         .zip(amounts)
@@ -483,7 +484,7 @@ pub fn tip_prefill(tip: Minor, people: &[Person]) -> Vec<Tip> {
 pub fn tips_add_up(tip: Minor, people: &[Person], tips: &[Tip]) -> bool {
     let mut seen: Vec<&str> = Vec::with_capacity(tips.len());
     for t in tips {
-        if t.amount < 0
+        if t.amount.is_negative()
             || seen.contains(&t.person.as_str())
             || !people.iter().any(|p| p.person == t.person)
         {
@@ -491,7 +492,7 @@ pub fn tips_add_up(tip: Minor, people: &[Person], tips: &[Tip]) -> bool {
         }
         seen.push(&t.person);
     }
-    tips.iter().map(|t| t.amount).sum::<Minor>() == tip.max(0)
+    Minor::saturating_sum(tips.iter().map(|t| t.amount)) == tip.max(Minor::ZERO)
 }
 
 /// Each person's part of the sale, in id order. `tips` are the amounts the
@@ -499,23 +500,23 @@ pub fn tips_add_up(tip: Minor, people: &[Person], tips: &[Tip]) -> bool {
 /// used instead.
 pub fn shares(people: &[Person], figures: &Figures, tips: &[Tip]) -> Vec<Share> {
     let w = weights(people);
-    let subtotal = alloc::split(figures.subtotal, &w);
-    let discount = alloc::split(figures.discount, &w);
-    let tax = alloc::split(figures.tax, &w);
-    let service_charge = alloc::split(figures.service_charge, &w);
-    let delivery_fee = alloc::split(figures.delivery_fee, &w);
-    let total = alloc::split(figures.total, &w);
+    let subtotal = figures.subtotal.split(&w);
+    let discount = figures.discount.split(&w);
+    let tax = figures.tax.split(&w);
+    let service_charge = figures.service_charge.split(&w);
+    let delivery_fee = figures.delivery_fee.split(&w);
+    let total = figures.total.split(&w);
     let tip: Vec<Minor> = if !tips.is_empty() && tips_add_up(figures.tip, people, tips) {
         people
             .iter()
             .map(|p| {
                 tips.iter()
                     .find(|t| t.person == p.person)
-                    .map_or(0, |t| t.amount)
+                    .map_or(Minor::ZERO, |t| t.amount)
             })
             .collect()
     } else {
-        alloc::split(figures.tip, &w)
+        figures.tip.split(&w)
     };
     people
         .iter()
@@ -530,7 +531,7 @@ pub fn shares(people: &[Person], figures: &Figures, tips: &[Tip]) -> Vec<Share> 
             delivery_fee: delivery_fee[i],
             total: total[i],
             tip: tip[i],
-            refunded: 0,
+            refunded: Minor::ZERO,
         })
         .collect()
 }
@@ -540,10 +541,13 @@ pub fn shares(people: &[Person], figures: &Figures, tips: &[Tip]) -> Vec<Share> 
 /// total, in the shares' order. Call it again with the new running total after
 /// each refund; the parts always add up to it.
 pub fn refunded(shares: &[Share], refunded_total: Minor) -> Vec<Minor> {
-    let totals: Vec<i64> = shares.iter().map(|s| s.total.max(0)).collect();
-    let cap: Minor = totals.iter().sum();
+    let totals: Vec<i64> = shares
+        .iter()
+        .map(|s| s.total.max(Minor::ZERO).get())
+        .collect();
+    let cap = Minor::saturating_sum(shares.iter().map(|s| s.total.max(Minor::ZERO)));
     // A sale worth nothing has nothing to return.
-    alloc::split(refunded_total.clamp(0, cap), &totals)
+    refunded_total.clamp(Minor::ZERO, cap).split(&totals)
 }
 
 /// A sum (a tender, a tip) over shares that say what each person took of it,
@@ -551,7 +555,8 @@ pub fn refunded(shares: &[Share], refunded_total: Minor) -> Vec<Minor> {
 /// stated amounts, so the parts always add up to `amount`. With the amounts
 /// already adding up to it, they come back unchanged.
 pub fn over(amount: Minor, stated: &[Minor]) -> Vec<Minor> {
-    alloc::split(amount, stated)
+    let weights: Vec<i64> = stated.iter().map(|m| m.get()).collect();
+    amount.split(&weights)
 }
 
 #[cfg(test)]
@@ -698,10 +703,10 @@ mod tests {
         }
     }
 
-    fn line(quantity: i64, value: Minor, served: &[(&str, i64)]) -> Line {
+    fn line(quantity: i64, value: i64, served: &[(&str, i64)]) -> Line {
         Line {
             quantity,
-            value,
+            value: Minor::new(value),
             served_by: served
                 .iter()
                 .map(|(p, u)| Served {
@@ -745,29 +750,32 @@ mod tests {
             assert!(whole(&lines));
             let ppl = people(&lines);
             assert_eq!(
-                ppl.iter().map(|p| p.value).sum::<i64>(),
-                lines.iter().map(|l| l.value).sum::<i64>(),
+                Minor::saturating_sum(ppl.iter().map(|p| p.value)),
+                Minor::saturating_sum(lines.iter().map(|l| l.value)),
                 "the lines' value is given out exactly"
             );
             assert_eq!(
                 ppl.iter().map(|p| p.units).sum::<i64>(),
                 lines.iter().map(|l| l.quantity).sum::<i64>()
             );
-            let subtotal: i64 = lines.iter().map(|l| l.value).sum();
-            let discount = i64::try_from(next() % 5000).unwrap().min(subtotal);
-            let tax = i64::try_from(next() % 9000).unwrap();
-            let service_charge = i64::try_from(next() % 7000).unwrap();
+            let subtotal = Minor::saturating_sum(lines.iter().map(|l| l.value));
+            let discount = Minor::new(i64::try_from(next() % 5000).unwrap()).min(subtotal);
+            let tax = Minor::new(i64::try_from(next() % 9000).unwrap());
+            let service_charge = Minor::new(i64::try_from(next() % 7000).unwrap());
             let f = Figures {
                 subtotal,
                 discount,
                 tax,
                 service_charge,
-                delivery_fee: i64::try_from(next() % 3000).unwrap(),
-                total: subtotal - discount + tax + service_charge,
-                tip: i64::try_from(next() % 4000).unwrap(),
+                delivery_fee: Minor::new(i64::try_from(next() % 3000).unwrap()),
+                total: subtotal
+                    .saturating_sub(discount)
+                    .saturating_add(tax)
+                    .saturating_add(service_charge),
+                tip: Minor::new(i64::try_from(next() % 4000).unwrap()),
             };
             let s = shares(&ppl, &f, &[]);
-            let sum = |g: fn(&Share) -> Minor| s.iter().map(g).sum::<Minor>();
+            let sum = |g: fn(&Share) -> Minor| Minor::saturating_sum(s.iter().map(g));
             assert_eq!(sum(|x| x.subtotal), f.subtotal);
             assert_eq!(sum(|x| x.discount), f.discount);
             assert_eq!(sum(|x| x.tax), f.tax);
@@ -775,15 +783,24 @@ mod tests {
             assert_eq!(sum(|x| x.delivery_fee), f.delivery_fee);
             assert_eq!(sum(|x| x.total), f.total);
             assert_eq!(sum(|x| x.tip), f.tip);
-            assert!(s.iter().all(|x| x.total >= 0 && x.tip >= 0));
+            assert!(s
+                .iter()
+                .all(|x| !x.total.is_negative() && !x.tip.is_negative()));
             // A person's subtotal is their own units' value when the lines
             // are the subtotal.
             for (p, x) in ppl.iter().zip(&s) {
                 assert_eq!(p.value, x.subtotal);
             }
             // Refunds, cumulatively: the parts are the money returned.
-            let back = i64::try_from(next()).unwrap_or(0).rem_euclid(f.total + 1);
-            assert_eq!(refunded(&s, back).iter().sum::<i64>(), back);
+            let back = Minor::new(
+                i64::try_from(next())
+                    .unwrap_or(0)
+                    .rem_euclid(f.total.get() + 1),
+            );
+            assert_eq!(
+                Minor::saturating_sum(refunded(&s, back).iter().copied()),
+                back
+            );
         }
     }
 
@@ -800,21 +817,21 @@ mod tests {
         let lines = [line(1, 6000, &[("a", 1)]), line(1, 2000, &[("b", 1)])];
         let ppl = people(&lines);
         let f = Figures {
-            subtotal: 8000,
-            total: 8000,
-            tip: 1000,
+            subtotal: Minor::new(8000),
+            total: Minor::new(8000),
+            tip: Minor::new(1000),
             ..Figures::default()
         };
-        let tip = |p: &str, amount| Tip {
+        let tip = |p: &str, amount: i64| Tip {
             person: p.into(),
-            amount,
+            amount: Minor::new(amount),
         };
         // The pre-fill follows the items: 750 / 250.
-        assert_eq!(shares(&ppl, &f, &[])[0].tip, 750);
+        assert_eq!(shares(&ppl, &f, &[])[0].tip, Minor::new(750));
         // The teller's own split stands.
         let stated = [tip("a", 400), tip("b", 600)];
         let s = shares(&ppl, &f, &stated);
-        assert_eq!((s[0].tip, s[1].tip), (400, 600));
+        assert_eq!((s[0].tip, s[1].tip), (Minor::new(400), Minor::new(600)));
         // One that does not add up, names a stranger, or goes below zero is
         // not used: the pre-fill is.
         for bad in [
@@ -825,7 +842,7 @@ mod tests {
         ] {
             assert!(!tips_add_up(f.tip, &ppl, &bad));
             let s = shares(&ppl, &f, &bad);
-            assert_eq!((s[0].tip, s[1].tip), (750, 250));
+            assert_eq!((s[0].tip, s[1].tip), (Minor::new(750), Minor::new(250)));
         }
         // Everything to one person is a tip that adds up.
         assert!(tips_add_up(f.tip, &ppl, &[tip("b", 1000)]));
@@ -833,17 +850,19 @@ mod tests {
 
     #[test]
     fn a_sum_is_given_out_by_what_the_shares_state() {
-        assert_eq!(over(1500, &[1000, 500]), vec![1000, 500]);
-        assert_eq!(over(1501, &[1000, 500]), vec![1001, 500]);
-        assert_eq!(over(0, &[1000, 500]), vec![0, 0]);
+        let m = |v: &[i64]| v.iter().map(|&x| Minor::new(x)).collect::<Vec<_>>();
+        let over_i = |amount: i64, stated: &[i64]| over(Minor::new(amount), &m(stated));
+        assert_eq!(over_i(1500, &[1000, 500]), m(&[1000, 500]));
+        assert_eq!(over_i(1501, &[1000, 500]), m(&[1001, 500]));
+        assert_eq!(over_i(0, &[1000, 500]), m(&[0, 0]));
     }
 
-    fn basis(key: &str, unit: Option<&str>, quantity: i64, value: Minor) -> BasisLine {
+    fn basis(key: &str, unit: Option<&str>, quantity: i64, value: i64) -> BasisLine {
         BasisLine {
             key: key.into(),
             unit: unit.map(Into::into),
             quantity,
-            value,
+            value: Minor::new(value),
         }
     }
 
@@ -873,7 +892,7 @@ mod tests {
         let ppl = people(&lines);
         assert_eq!(ppl.len(), 1);
         assert_eq!(
-            (ppl[0].person.as_str(), ppl[0].units, ppl[0].value),
+            (ppl[0].person.as_str(), ppl[0].units, ppl[0].value.get()),
             ("c", 3, 4000)
         );
         // "Who charged" reads the same.
@@ -890,7 +909,7 @@ mod tests {
         let lines = at_handover(&b, &picks(&[("u", Pick::Person("p".into()))]), ANYONE, "c");
         let ppl = people(&lines);
         assert_eq!(ppl.len(), 1);
-        assert_eq!((ppl[0].person.as_str(), ppl[0].value), ("p", 4000));
+        assert_eq!((ppl[0].person.as_str(), ppl[0].value.get()), ("p", 4000));
         assert!(!is_split(&ppl));
     }
 
@@ -909,7 +928,10 @@ mod tests {
         let lines = at_handover(&b, &p, ANYONE, "c");
         assert!(whole(&lines));
         let ppl = people(&lines);
-        let by: Vec<(&str, Minor)> = ppl.iter().map(|x| (x.person.as_str(), x.value)).collect();
+        let by: Vec<(&str, i64)> = ppl
+            .iter()
+            .map(|x| (x.person.as_str(), x.value.get()))
+            .collect();
         assert_eq!(by, vec![("c", 500), ("p", 4000), ("q", 1500)]);
         assert_eq!(lead(&ppl).map(|x| x.person.as_str()), Some("p"));
     }
