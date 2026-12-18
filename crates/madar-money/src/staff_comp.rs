@@ -197,9 +197,7 @@ pub fn comp(input: &CompInput) -> CompResult {
     let picks_total: i64 = input
         .picks
         .iter()
-        .map(|p| {
-            nn(p.unit_price).saturating_mul(i64::from(nn_count(p.quantity)))
-        })
+        .map(|p| nn(p.unit_price).saturating_mul(i64::from(nn_count(p.quantity))))
         .sum();
     let normal_per_unit = unit_price + picks_total + nn(input.optionals_per_unit);
 
@@ -236,8 +234,7 @@ pub fn comp(input: &CompInput) -> CompResult {
                     continue;
                 }
                 taken[i] = true;
-                let rang =
-                    nn(p.unit_price).saturating_mul(i64::from(nn_count(p.quantity)));
+                let rang = nn(p.unit_price).saturating_mul(i64::from(nn_count(p.quantity)));
                 picked += rang;
                 let absorbed = rang.min(left);
                 pick_comps[i].comp += absorbed;
