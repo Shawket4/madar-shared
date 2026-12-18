@@ -145,7 +145,9 @@ pub fn plan_lines<Id: Clone>(
                     total: i64,
                     count: i64|
      -> Result<PlannedLine<Id>, PlanError> {
-        let system_total = total;
+        // Still saturated at the 32-bit limits: the line is stored where an old
+        // till reads it (v0.19-v0.26 decode 32-bit money), so its range is kept.
+        let system_total = i64::from(clamp_i32(total));
         let base = PlannedLine {
             method: method.to_string(),
             payment_method_id: pmid,
