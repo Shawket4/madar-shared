@@ -38,7 +38,7 @@ pub struct Input<'a> {
     pub method: &'a str,
     /// `checked` | `disagreed`
     pub status: &'a str,
-    pub declared_amount: Option<i32>,
+    pub declared_amount: Option<i64>,
     pub note: Option<&'a str>,
 }
 
@@ -48,10 +48,10 @@ pub struct PlannedLine<Id> {
     pub method: String,
     pub payment_method_id: Option<Id>,
     pub is_cash: bool,
-    pub system_total: i32,
+    pub system_total: i64,
     pub order_count: i32,
     pub status: &'static str,
-    pub declared_amount: Option<i32>,
+    pub declared_amount: Option<i64>,
     pub note: Option<String>,
 }
 
@@ -113,8 +113,8 @@ pub fn rollup_status<'a>(statuses: impl IntoIterator<Item = &'a str>) -> &'stati
 /// total 0).
 pub fn plan_lines<Id: Clone>(
     totals: &[MethodTotal<Id>],
-    closing_cash_declared: i32,
-    closing_cash_system: i32,
+    closing_cash_declared: i64,
+    closing_cash_system: i64,
     cash_note: Option<&str>,
     inputs: &[Input<'_>],
     replay: bool,
@@ -145,7 +145,9 @@ pub fn plan_lines<Id: Clone>(
                     total: i64,
                     count: i64|
      -> Result<PlannedLine<Id>, PlanError> {
-        let system_total = clamp_i32(total);
+        // Still saturated at the 32-bit limits: the line is stored where an old
+        // till reads it (v0.19-v0.26 decode 32-bit money), so its range is kept.
+        let system_total = i64::from(clamp_i32(total));
         let base = PlannedLine {
             method: method.to_string(),
             payment_method_id: pmid,
@@ -267,7 +269,7 @@ pub mod vectors {
     pub struct InputCase {
         pub method: String,
         pub status: String,
-        pub declared_amount: Option<i32>,
+        pub declared_amount: Option<i64>,
         pub note: Option<String>,
     }
 
@@ -277,10 +279,10 @@ pub mod vectors {
         pub method: String,
         pub payment_method_id: Option<String>,
         pub is_cash: bool,
-        pub system_total: i32,
+        pub system_total: i64,
         pub order_count: i32,
         pub status: String,
-        pub declared_amount: Option<i32>,
+        pub declared_amount: Option<i64>,
         pub note: Option<String>,
     }
 
@@ -295,8 +297,8 @@ pub mod vectors {
     pub struct ReconcileVector {
         pub name: String,
         pub totals: Vec<TotalCase>,
-        pub closing_cash_declared: i32,
-        pub closing_cash_system: i32,
+        pub closing_cash_declared: i64,
+        pub closing_cash_system: i64,
         pub cash_note: Option<String>,
         pub inputs: Vec<InputCase>,
         /// `{"Ok": [lines]}` or `{"Err": {code, method}}`.
@@ -317,7 +319,7 @@ pub mod vectors {
         }
     }
 
-    fn input(method: &str, status: &str, amount: Option<i32>, note: Option<&str>) -> InputCase {
+    fn input(method: &str, status: &str, amount: Option<i64>, note: Option<&str>) -> InputCase {
         InputCase {
             method: method.into(),
             status: status.into(),
@@ -328,8 +330,8 @@ pub mod vectors {
 
     fn plan(
         totals: &[TotalCase],
-        declared: i32,
-        system: i32,
+        declared: i64,
+        system: i64,
         cash_note: Option<&str>,
         inputs: &[InputCase],
     ) -> Result<Vec<LineCase>, Refusal> {
@@ -384,8 +386,8 @@ pub mod vectors {
         type Case = (
             &'static str,
             Vec<TotalCase>,
-            i32,
-            i32,
+            i64,
+            i64,
             Option<&'static str>,
             Vec<InputCase>,
         );

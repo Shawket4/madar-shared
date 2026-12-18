@@ -33,15 +33,15 @@ pub struct StaffLine {
     /// The pool decision allowed the line.
     pub eligible: bool,
     /// What one unit of the chosen size rang at, before any pick.
-    pub unit_price: i32,
+    pub unit_price: i64,
     pub picks: Vec<CompPick>,
     /// Priced optional fields per unit (never free).
-    pub optionals_per_unit: i32,
+    pub optionals_per_unit: i64,
     pub quantity: i32,
 }
 
-/// A catalogue figure as the rule's `i32`, saturating (the server's figures
-/// are `integer` columns, so this is the identity there).
+/// A catalogue COUNT (a group's required minimum) as the rule's `i32`,
+/// saturating. Money figures are `i64` end to end and need no conversion.
 fn m(v: i64) -> i32 {
     i32::try_from(v).unwrap_or(if v < 0 { i32::MIN } else { i32::MAX })
 }
@@ -84,8 +84,8 @@ pub fn comp_groups(groups: &[GroupView]) -> Vec<CompGroup> {
                 .filter(|o| g.included.as_ref().is_none_or(|ids| ids.contains(&o.id)))
                 .map(|o| CompOption {
                     id: o.id.clone(),
-                    price: m(o.price),
-                    branch_price: o.branch_price.map(m),
+                    price: o.price,
+                    branch_price: o.branch_price,
                     is_default: o.is_default,
                     is_active: o.is_active,
                 })
@@ -107,9 +107,9 @@ pub fn comp_input(item: &ItemView, line: &StaffLine) -> CompInput {
             .filter_map(|z| {
                 Some(CompSize {
                     label: z.label.clone(),
-                    price: m(z.price?),
+                    price: z.price?,
                     is_active: z.is_active,
-                    branch_price: z.branch_price.map(m),
+                    branch_price: z.branch_price,
                 })
             })
             .collect()
