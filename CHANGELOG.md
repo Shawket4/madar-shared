@@ -3,6 +3,19 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## Unreleased (v0.25): choices, the one document and the one copy of its rules
+
+### madar-catalog `choice`
+
+**What changes:** a new module, no existing result. `choice::ChoiceDoc` is the JSON a dashboard edits for
+a choice group in one request (options, pick rule, amount, prices, stock, the drinks it is on), with
+`utoipa` schemas behind the new `utoipa` feature and `tsify` types for the wasm. `choice::check` lists
+every problem (50 stable codes, each with its editor step and a field path; blocking first), mirroring the
+old dose endpoint's validation. `choice::offers` / `choice::fill` start the milk, beans, extras, sugar
+and espresso templates; `choice::preview` gives the till and storefront sheets and sample receipt lines
+(written by `dose::line_name`). madar-web exports `choice_check`, `choice_preview`, `choice_templates`.
+Pinned by hand-written `vectors/choice_vectors.json`.
+
 ## v0.24.0 (2026-12-12): Release A, one rule for a person's name; named stops on the dose dial
 
 ### madar-ids: `person_name` (sign-in by name)

@@ -53,6 +53,13 @@
 //!   under a heading per member category, when it is hidden, its picture,
 //!   and where they stand in the till's category row (first).
 //!
+//! - [`choice`] (v0.25): the choice document a dashboard edits (one choice
+//!   with its options, amount, prices, stock and the drinks it is on), the
+//!   one copy of its rules ([`choice::check`]: every problem with the editor
+//!   step it belongs to), the five starting templates ([`choice::offers`],
+//!   [`choice::fill`]) and what it will show ([`choice::preview`]).
+//!   Pinned by hand-written `vectors/choice_vectors.json`.
+//!
 //! Pinned by `vectors/catalog_vectors.json`, generated from the server's
 //! behaviour (MadarRust `tests/catalog_pricing_tests.rs`); the combo, deal
 //! and window rules by hand-computed `vectors/{combo,deal,sale_window}_vectors.json`,
