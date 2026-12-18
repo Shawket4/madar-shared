@@ -20,7 +20,7 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
 use crate::tax::vectors::discount_from_wire;
-use crate::tax::{compute, discount_amount, Breakdown, TaxPolicy};
+use crate::tax::{compute, discount_amount, Breakdown, Minor, TaxPolicy};
 
 /// One line of a reward bill: charged per unit (modifiers included), how many
 /// units, how many of them a reward covers.
@@ -40,24 +40,25 @@ pub struct Vector {
     pub tax_inclusive: bool,
     pub service_charge_rate: String,
     // Expected:
-    pub covered: i64,
-    pub subtotal: i64,
-    pub discount: i64,
-    pub service_charge: i64,
-    pub tax: i64,
-    pub total: i64,
+    pub covered: Minor,
+    pub subtotal: Minor,
+    pub discount: Minor,
+    pub service_charge: Minor,
+    pub tax: Minor,
+    pub total: Minor,
 }
 
 /// The server's reward arithmetic, in the order `create_order_inner` applies
 /// it. Returns (covered, breakdown over the reduced subtotal).
-pub fn price(lines: &[Line], kind: &str, value: &str, policy: &TaxPolicy) -> (i64, Breakdown) {
-    let mut subtotal = 0i64;
-    let mut covered = 0i64;
+pub fn price(lines: &[Line], kind: &str, value: &str, policy: &TaxPolicy) -> (Minor, Breakdown) {
+    let mut subtotal = Minor::ZERO;
+    let mut covered = Minor::ZERO;
     for l in lines {
-        let line = l.per_unit * l.qty;
-        let c = super::covered_minor(l.per_unit, line, l.reward_units);
-        covered += c;
-        subtotal += line - c;
+        let per_unit = Minor::new(l.per_unit);
+        let line = per_unit.saturating_times(l.qty);
+        let c = super::covered_minor(per_unit, line, l.reward_units);
+        covered = covered.saturating_add(c);
+        subtotal = subtotal.saturating_add(line.saturating_sub(c));
     }
     let discount = discount_amount(subtotal, discount_from_wire(kind, value));
     (covered, compute(subtotal, discount, policy))

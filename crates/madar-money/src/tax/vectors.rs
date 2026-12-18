@@ -16,7 +16,7 @@ use std::path::PathBuf;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
-use super::{compute, discount_amount, Discount, SaleChannel, TaxPolicy};
+use super::{compute, discount_amount, Discount, Minor, SaleChannel, TaxPolicy};
 
 /// One priced bill: the inputs, and every figure they must produce.
 ///
@@ -27,7 +27,7 @@ use super::{compute, discount_amount, Discount, SaleChannel, TaxPolicy};
 /// while both conformance tests stayed green.
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct Vector {
-    pub subtotal: i64,
+    pub subtotal: Minor,
     /// `"none"`, `"percentage"` or `"fixed"` — the `discount_type` column's words.
     pub discount_kind: String,
     /// A fraction for `percentage`, minor units for `fixed`, `"0"` for none.
@@ -43,11 +43,11 @@ pub struct Vector {
     /// Someone holding `orders:waive_service` removed the service charge.
     pub service_waived: bool,
     // Expected:
-    pub discount: i64,
-    pub service_charge: i64,
-    pub tax: i64,
-    pub total: i64,
-    pub net: i64,
+    pub discount: Minor,
+    pub service_charge: Minor,
+    pub tax: Minor,
+    pub total: Minor,
+    pub net: Minor,
 }
 
 /// The fixture's words for a discount, as the engine's type. Mirrored in the
@@ -204,6 +204,7 @@ fn priced(
     channel: SaleChannel,
     service_waived: bool,
 ) -> Vector {
+    let subtotal = Minor::new(subtotal);
     let discount = discount_amount(subtotal, discount_from_wire(kind, value));
     let b = compute(
         subtotal,
@@ -287,7 +288,7 @@ mod conformance {
 
     #[derive(Debug, Deserialize)]
     struct Vector {
-        subtotal: i64,
+        subtotal: Minor,
         discount_kind: String,
         discount_value: String,
         tax_rate: String,
@@ -296,11 +297,11 @@ mod conformance {
         service_charge_taxable: bool,
         channel: String,
         service_waived: bool,
-        discount: i64,
-        service_charge: i64,
-        tax: i64,
-        total: i64,
-        net: i64,
+        discount: Minor,
+        service_charge: Minor,
+        tax: Minor,
+        total: Minor,
+        net: Minor,
     }
 
     /// The fixture's words for a discount, as the engine's type. Mirrors

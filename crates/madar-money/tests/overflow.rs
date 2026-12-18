@@ -19,7 +19,7 @@ use madar_money::line::{
     cart_subtotal, charged_subtotal, checked_cart_subtotal, checked_charged_subtotal,
     checked_line_total, line_total, Addon, CartLineShape, ComboShape, LineShape, PickShape,
 };
-use madar_money::{alloc, loyalty, metrics, tax};
+use madar_money::{alloc, loyalty, metrics, tax, Minor};
 use rust_decimal::Decimal;
 use serde::Deserialize;
 use serde_json::Value;
@@ -75,12 +75,12 @@ fn every_hand_computed_edge_holds() {
     }
     for c in v["covered_minor"].as_array().unwrap() {
         let got = loyalty::covered_minor(
-            c["charged_per_unit"].as_i64().unwrap(),
-            c["line_subtotal"].as_i64().unwrap(),
+            Minor::new(c["charged_per_unit"].as_i64().unwrap()),
+            Minor::new(c["line_subtotal"].as_i64().unwrap()),
             c["units"].as_i64().unwrap(),
         );
         assert_eq!(
-            got,
+            got.get(),
             c["expected"].as_i64().unwrap(),
             "covered_minor {}",
             c["name"]
@@ -88,17 +88,17 @@ fn every_hand_computed_edge_holds() {
     }
     for c in v["charged_subtotal"].as_array().unwrap() {
         let (p, q) = (
-            c["charged_per_unit"].as_i64().unwrap(),
+            Minor::new(c["charged_per_unit"].as_i64().unwrap()),
             c["quantity"].as_i64().unwrap(),
         );
         assert_eq!(
-            charged_subtotal(p, q),
+            charged_subtotal(p, q).get(),
             c["expected"].as_i64().unwrap(),
             "{}",
             c["name"]
         );
         assert_eq!(
-            checked_charged_subtotal(p, q),
+            checked_charged_subtotal(p, q).map(Minor::get),
             c["checked"].as_i64(),
             "{}",
             c["name"]
@@ -106,12 +106,12 @@ fn every_hand_computed_edge_holds() {
     }
     for c in v["change_due"].as_array().unwrap() {
         let got = change_due(
-            c["tendered"].as_i64(),
-            c["total"].as_i64().unwrap(),
-            c["cash_tip"].as_i64().unwrap(),
+            c["tendered"].as_i64().map(Minor::new),
+            Minor::new(c["total"].as_i64().unwrap()),
+            Minor::new(c["cash_tip"].as_i64().unwrap()),
         );
         assert_eq!(
-            got,
+            got.get(),
             c["expected"].as_i64().unwrap(),
             "change_due {}",
             c["name"]
@@ -123,19 +123,19 @@ fn every_hand_computed_edge_holds() {
             ..tax::TaxPolicy::default()
         };
         let b = tax::compute(
-            c["subtotal"].as_i64().unwrap(),
-            c["discount"].as_i64().unwrap(),
+            Minor::new(c["subtotal"].as_i64().unwrap()),
+            Minor::new(c["discount"].as_i64().unwrap()),
             &policy,
         );
         let n = |k: &str| c[k].as_i64().unwrap();
         assert_eq!(
             (
-                b.subtotal,
-                b.discount,
-                b.service_charge,
-                b.tax,
-                b.total,
-                b.net
+                b.subtotal.get(),
+                b.discount.get(),
+                b.service_charge.get(),
+                b.tax.get(),
+                b.total.get(),
+                b.net.get()
             ),
             (
                 n("subtotal_out"),
@@ -152,15 +152,15 @@ fn every_hand_computed_edge_holds() {
     // Legs past i64 never cover a bill, and say so with a saturated sum.
     let legs = [
         Leg {
-            amount: i64::MAX,
+            amount: Minor::MAX,
             is_cash: true,
         },
         Leg {
-            amount: 1,
+            amount: Minor::new(1),
             is_cash: false,
         },
     ];
-    assert_eq!(legs_cover(&legs, 0), Err(i64::MAX));
+    assert_eq!(legs_cover(&legs, Minor::ZERO), Err(Minor::MAX));
 }
 
 // ── The pre-M2 bodies, with checked arithmetic ──────────────────────────────
@@ -333,51 +333,53 @@ fn every_kernel_agrees_with_its_old_body_wherever_that_did_not_overflow() {
 
         // covered_minor: exact for every input.
         let (p, s, u) = (rng.i64(), rng.i64(), rng.i64());
+        let (pm, sm) = (Minor::new(p), Minor::new(s));
         let exact = (i128::from(p.max(0)) * i128::from(u.max(0))).min(i128::from(s.max(0)));
         assert_eq!(
-            i128::from(loyalty::covered_minor(p, s, u)),
+            i128::from(loyalty::covered_minor(pm, sm, u).get()),
             exact,
             "covered_minor({p}, {s}, {u})"
         );
         if let Some(old) = old_covered_minor(p, s, u) {
-            assert_eq!(loyalty::covered_minor(p, s, u), old);
+            assert_eq!(loyalty::covered_minor(pm, sm, u).get(), old);
         }
 
         // change_due: exact for every input.
         let (t, total, tip) = (rng.i64(), rng.i64(), rng.i64());
         let exact = (i128::from(t) - i128::from(total) - i128::from(tip)).clamp(0, 999_999);
-        assert_eq!(i128::from(change_due(Some(t), total, tip)), exact);
+        let (tm, totalm, tipm) = (Minor::new(t), Minor::new(total), Minor::new(tip));
+        assert_eq!(i128::from(change_due(Some(tm), totalm, tipm).get()), exact);
         if let Some(old) = old_change_due(Some(t), total, tip) {
-            assert_eq!(change_due(Some(t), total, tip), old);
+            assert_eq!(change_due(Some(tm), totalm, tipm).get(), old);
         }
 
         // A sale line and a cart: saturating equals checked wherever checked
         // answers (checked is the old arithmetic, step by step).
         let addon = || Addon {
-            price_modifier: 0,
+            price_modifier: Minor::ZERO,
             quantity: 0,
         };
         let mut addons = vec![addon(), addon()];
         for a in &mut addons {
-            a.price_modifier = rng.i64();
+            a.price_modifier = Minor::new(rng.i64());
             a.quantity = rng.i64();
         }
         let line = LineShape {
             quantity: rng.i64(),
-            unit_price: rng.i64(),
+            unit_price: Minor::new(rng.i64()),
             addons,
-            optionals: vec![rng.i64(), rng.i64()],
+            optionals: vec![Minor::new(rng.i64()), Minor::new(rng.i64())],
         };
         if let Some(c) = checked_line_total(&line) {
             assert_eq!(line_total(&line), c, "{line:?}");
         }
         let combo = ComboShape {
             quantity: rng.i64(),
-            price: rng.i64(),
+            price: Minor::new(rng.i64()),
             picks: vec![PickShape {
                 quantity: rng.i64(),
-                surcharge_unit: rng.i64(),
-                extras_unit: rng.i64(),
+                surcharge_unit: Minor::new(rng.i64()),
+                extras_unit: Minor::new(rng.i64()),
             }],
         };
         let cart = [CartLineShape::Item(line), CartLineShape::Combo(combo)];
@@ -399,17 +401,17 @@ fn realistic_lines_are_unchanged_and_never_near_a_bound() {
     use madar_money::caps::{ADDON_QTY_MAX, LINE_QTY_MAX, UNIT_PRICE_MAX};
     let line = LineShape {
         quantity: LINE_QTY_MAX,
-        unit_price: UNIT_PRICE_MAX,
+        unit_price: Minor::new(UNIT_PRICE_MAX),
         addons: vec![
             Addon {
-                price_modifier: UNIT_PRICE_MAX,
+                price_modifier: Minor::new(UNIT_PRICE_MAX),
                 quantity: ADDON_QTY_MAX
             };
             10
         ],
-        optionals: vec![UNIT_PRICE_MAX; 10],
+        optionals: vec![Minor::new(UNIT_PRICE_MAX); 10],
     };
     let total = checked_line_total(&line).unwrap();
     assert_eq!(line_total(&line), total);
-    assert!(total < i64::MAX / 1_000);
+    assert!(total.get() < i64::MAX / 1_000);
 }

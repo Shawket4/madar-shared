@@ -153,6 +153,10 @@ impl Minor {
         self.0 < 0
     }
 
+    pub const fn is_positive(self) -> bool {
+        self.0 > 0
+    }
+
     // ── division, allocation, rounding (each one an existing rule) ──────────
 
     /// Divided by `n`, truncating toward zero: the `charged / quantity` a
@@ -339,6 +343,8 @@ mod tests {
         assert_eq!(Minor::new(-4).saturating_times(i64::MAX), Minor::MIN);
         assert_eq!(Minor::MIN.checked_neg(), None);
         assert_eq!(Minor::MIN.abs(), Minor::MAX);
+        assert!(Minor::new(1).is_positive() && !Minor::ZERO.is_positive());
+        assert!(!Minor::new(-1).is_positive() && Minor::new(-1).is_negative());
         let figures = [Minor::new(100), Minor::new(250), Minor::new(-50)];
         assert_eq!(Minor::checked_sum(figures), Some(Minor::new(300)));
         assert_eq!(Minor::try_sum([max, one]), Err(Overflow));

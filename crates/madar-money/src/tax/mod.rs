@@ -55,9 +55,9 @@ pub mod refund_vectors;
 )]
 pub mod vectors;
 
-/// Minor units (piastres). Signed because a discount can exceed a line and the
-/// clamping has to be visible rather than wrapping.
-pub type Minor = i64;
+/// Minor units (piastres): [`crate::Minor`]. Signed because a discount can
+/// exceed a line and the clamping has to be visible rather than wrapping.
+pub use crate::Minor;
 
 /// How one organisation (or one branch overriding it) taxes a bill.
 ///
@@ -130,6 +130,7 @@ pub struct Breakdown {
 fn round_minor(d: Decimal) -> Minor {
     d.round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero)
         .to_i64()
+        .map(Minor::new)
         .unwrap_or(if d.is_sign_negative() {
             Minor::MIN
         } else {
@@ -138,7 +139,7 @@ fn round_minor(d: Decimal) -> Minor {
 }
 
 fn minor(v: Minor) -> Decimal {
-    Decimal::from(v)
+    Decimal::from(v.get())
 }
 
 /// Price a bill.
@@ -151,8 +152,8 @@ pub fn compute(subtotal: Minor, discount: Minor, policy: &TaxPolicy) -> Breakdow
     // as at the call sites because this is the function the books trust.
     // The adds and subtractions below saturate: a figure past i64 (never a
     // real bill) stays at the bound instead of wrapping into another number.
-    let discount = discount.clamp(0, subtotal.max(0));
-    let base = subtotal.saturating_sub(discount).max(0);
+    let discount = discount.clamp(Minor::ZERO, subtotal.max(Minor::ZERO));
+    let base = subtotal.saturating_sub(discount).max(Minor::ZERO);
 
     let one = Decimal::ONE;
     let service_charge = round_minor(minor(base) * policy.service_charge_rate);
@@ -225,11 +226,11 @@ pub enum Discount {
 /// on its discount line, so it has to be right on its own.
 pub fn discount_amount(subtotal: Minor, discount: Discount) -> Minor {
     let raw = match discount {
-        Discount::None => 0,
+        Discount::None => Minor::ZERO,
         Discount::Percentage(rate) => round_minor(minor(subtotal) * rate),
         Discount::Fixed(amount) => round_minor(amount),
     };
-    raw.clamp(0, subtotal.max(0))
+    raw.clamp(Minor::ZERO, subtotal.max(Minor::ZERO))
 }
 
 /// Where a sale happens, which decides whether it carries a service charge.
@@ -371,19 +372,19 @@ impl NegativePart {
 /// catching, because that subtotal is what the books store.
 #[must_use]
 pub fn negative_part(b: &Breakdown) -> Option<NegativePart> {
-    if b.subtotal < 0 {
+    if b.subtotal.is_negative() {
         return Some(NegativePart::Subtotal);
     }
-    if b.discount < 0 {
+    if b.discount.is_negative() {
         return Some(NegativePart::Discount);
     }
-    if b.service_charge < 0 {
+    if b.service_charge.is_negative() {
         return Some(NegativePart::ServiceCharge);
     }
-    if b.tax < 0 {
+    if b.tax.is_negative() {
         return Some(NegativePart::Tax);
     }
-    if b.total < 0 {
+    if b.total.is_negative() {
         return Some(NegativePart::Total);
     }
     None
@@ -409,17 +410,20 @@ pub fn refund_split(
     refunded_before: Minor,
     amount: Minor,
 ) -> (Minor, Minor) {
-    if order_total <= 0 {
-        return (0, 0);
+    if order_total <= Minor::ZERO {
+        return (Minor::ZERO, Minor::ZERO);
     }
-    let before = refunded_before.clamp(0, order_total);
-    let after = (refunded_before.max(0) + amount.max(0)).clamp(0, order_total);
+    let before = refunded_before.clamp(Minor::ZERO, order_total);
+    let after = refunded_before
+        .max(Minor::ZERO)
+        .saturating_add(amount.max(Minor::ZERO))
+        .clamp(Minor::ZERO, order_total);
     let share = |figure: Minor, upto: Minor| -> Minor {
-        round_minor(minor(figure.max(0)) * minor(upto) / minor(order_total))
+        round_minor(minor(figure.max(Minor::ZERO)) * minor(upto) / minor(order_total))
     };
     (
-        share(order_tax, after) - share(order_tax, before),
-        share(order_service_charge, after) - share(order_service_charge, before),
+        share(order_tax, after).saturating_sub(share(order_tax, before)),
+        share(order_service_charge, after).saturating_sub(share(order_service_charge, before)),
     )
 }
 
@@ -427,6 +431,10 @@ pub fn refund_split(
 mod tests {
     use super::*;
     use rust_decimal_macros::dec;
+
+    fn m(v: i64) -> Minor {
+        Minor::new(v)
+    }
 
     fn exclusive(rate: Decimal) -> TaxPolicy {
         TaxPolicy {
@@ -445,10 +453,10 @@ mod tests {
 
     #[test]
     fn exclusive_adds_tax_on_top() {
-        let b = compute(5000, 0, &exclusive(dec!(0.14)));
-        assert_eq!(b.tax, 700);
-        assert_eq!(b.total, 5700);
-        assert_eq!(b.net, 5000);
+        let b = compute(m(5000), m(0), &exclusive(dec!(0.14)));
+        assert_eq!(b.tax.get(), 700);
+        assert_eq!(b.total.get(), 5700);
+        assert_eq!(b.net.get(), 5000);
     }
 
     #[test]
@@ -456,24 +464,24 @@ mod tests {
         // The whole point of the two modes: 5000 net at 14% and 5700 gross at
         // 14% are ONE bill described two ways, and must agree on every figure
         // the books read.
-        let ex = compute(5000, 0, &exclusive(dec!(0.14)));
-        let inc = compute(5700, 0, &inclusive(dec!(0.14)));
+        let ex = compute(m(5000), m(0), &exclusive(dec!(0.14)));
+        let inc = compute(m(5700), m(0), &inclusive(dec!(0.14)));
         assert_eq!(inc.tax, ex.tax);
         assert_eq!(inc.total, ex.total);
         assert_eq!(inc.net, ex.net);
         // Only the listed subtotal differs, which is exactly what the customer
         // sees differ on the menu.
-        assert_eq!(inc.subtotal, 5700);
-        assert_eq!(ex.subtotal, 5000);
+        assert_eq!(inc.subtotal.get(), 5700);
+        assert_eq!(ex.subtotal.get(), 5000);
     }
 
     #[test]
     fn a_zero_rate_is_a_bill_with_no_tax_line() {
         for policy in [exclusive(Decimal::ZERO), inclusive(Decimal::ZERO)] {
-            let b = compute(4321, 0, &policy);
-            assert_eq!(b.tax, 0);
-            assert_eq!(b.total, 4321);
-            assert_eq!(b.net, 4321);
+            let b = compute(m(4321), m(0), &policy);
+            assert_eq!(b.tax.get(), 0);
+            assert_eq!(b.total.get(), 4321);
+            assert_eq!(b.net.get(), 4321);
         }
     }
 
@@ -485,10 +493,10 @@ mod tests {
             service_charge_taxable: true,
             tax_inclusive: false,
         };
-        let b = compute(5000, 0, &p);
-        assert_eq!(b.service_charge, 600);
-        assert_eq!(b.tax, 784, "tax is charged on 5600, not 5000");
-        assert_eq!(b.total, 6384);
+        let b = compute(m(5000), m(0), &p);
+        assert_eq!(b.service_charge.get(), 600);
+        assert_eq!(b.tax.get(), 784, "tax is charged on 5600, not 5000");
+        assert_eq!(b.total.get(), 6384);
     }
 
     #[test]
@@ -499,35 +507,35 @@ mod tests {
             service_charge_taxable: false,
             tax_inclusive: false,
         };
-        let b = compute(5000, 0, &p);
-        assert_eq!(b.service_charge, 600);
-        assert_eq!(b.tax, 700, "tax is charged on 5000 only");
-        assert_eq!(b.total, 6300);
+        let b = compute(m(5000), m(0), &p);
+        assert_eq!(b.service_charge.get(), 600);
+        assert_eq!(b.tax.get(), 700, "tax is charged on 5000 only");
+        assert_eq!(b.total.get(), 6300);
     }
 
     #[test]
     fn discount_is_taxed_after_not_before() {
-        let b = compute(5000, 1000, &exclusive(dec!(0.14)));
-        assert_eq!(b.tax, 560, "14% of 4000, not of 5000");
-        assert_eq!(b.total, 4560);
+        let b = compute(m(5000), m(1000), &exclusive(dec!(0.14)));
+        assert_eq!(b.tax.get(), 560, "14% of 4000, not of 5000");
+        assert_eq!(b.total.get(), 4560);
     }
 
     #[test]
     fn a_discount_cannot_drive_a_bill_negative() {
-        let b = compute(1000, 99_999, &exclusive(dec!(0.14)));
-        assert_eq!(b.discount, 1000);
-        assert_eq!(b.total, 0);
-        assert_eq!(b.tax, 0);
-        assert_eq!(b.net, 0);
+        let b = compute(m(1000), m(99_999), &exclusive(dec!(0.14)));
+        assert_eq!(b.discount.get(), 1000);
+        assert_eq!(b.total.get(), 0);
+        assert_eq!(b.tax.get(), 0);
+        assert_eq!(b.net.get(), 0);
     }
 
     #[test]
     fn the_default_policy_invents_no_tax() {
         // The old code fell back to 0.14 whenever it failed to read a rate,
         // which silently charged Egyptian VAT to a shop that never set one.
-        let b = compute(5000, 0, &TaxPolicy::default());
-        assert_eq!(b.tax, 0);
-        assert_eq!(b.total, 5000);
+        let b = compute(m(5000), m(0), &TaxPolicy::default());
+        assert_eq!(b.tax.get(), 0);
+        assert_eq!(b.total.get(), 5000);
     }
 
     #[test]
@@ -566,8 +574,8 @@ mod tests {
         // server's and the till's) that round from different code can land on
         // different sides of that half, and with the server now REJECTING
         // mismatches a one-piastre disagreement is a refused sale.
-        let b = compute(100, 0, &exclusive(dec!(0.145)));
-        assert_eq!(b.tax, 15);
+        let b = compute(m(100), m(0), &exclusive(dec!(0.145)));
+        assert_eq!(b.tax.get(), 15);
         assert_eq!(
             (100.0_f64 * 0.145).round(),
             14.0,
@@ -590,11 +598,11 @@ mod tests {
                                     service_charge_rate: sc,
                                     service_charge_taxable: sc_taxable,
                                 };
-                                let b = compute(sub, disc, &p);
-                                assert_eq!(b.net + b.tax, b.total, "{b:?} / {p:?}");
-                                assert!(b.total >= 0, "{b:?} / {p:?}");
-                                assert!(b.tax >= 0, "{b:?} / {p:?}");
-                                assert!(b.service_charge >= 0, "{b:?} / {p:?}");
+                                let b = compute(m(sub), m(disc), &p);
+                                assert_eq!(b.net.saturating_add(b.tax), b.total, "{b:?} / {p:?}");
+                                assert!(!b.total.is_negative(), "{b:?} / {p:?}");
+                                assert!(!b.tax.is_negative(), "{b:?} / {p:?}");
+                                assert!(!b.service_charge.is_negative(), "{b:?} / {p:?}");
                             }
                         }
                     }
@@ -611,8 +619,8 @@ mod tests {
         // different tax systems wearing one name.
         for rate in [dec!(0), dec!(0.05), dec!(0.10), dec!(0.14), dec!(0.20)] {
             for net in [0, 100, 1000, 5000, 12_500, 250_000] {
-                let ex = compute(net, 0, &exclusive(rate));
-                let inc = compute(ex.total, 0, &inclusive(rate));
+                let ex = compute(m(net), m(0), &exclusive(rate));
+                let inc = compute(ex.total, m(0), &inclusive(rate));
                 assert_eq!(inc.tax, ex.tax, "rate {rate} net {net}");
                 assert_eq!(inc.net, ex.net, "rate {rate} net {net}");
                 assert_eq!(inc.total, ex.total, "rate {rate} net {net}");
@@ -626,16 +634,28 @@ mod tests {
         // till used to compute this as `subtotal as f64 * 0.145`, which is
         // 14.499999999999998 and rounds to 14 — one piastre more for the
         // customer than the server charged, and a refused order.
-        assert_eq!(discount_amount(100, Discount::Percentage(dec!(0.145))), 15);
+        assert_eq!(
+            discount_amount(m(100), Discount::Percentage(dec!(0.145))).get(),
+            15
+        );
         assert_eq!(
             (100.0_f64 * 0.145).round(),
             14.0,
             "the f64 derivation this replaces really did lose the piastre"
         );
         // The classic halves, for good measure.
-        assert_eq!(discount_amount(5, Discount::Percentage(dec!(0.10))), 1);
-        assert_eq!(discount_amount(25, Discount::Percentage(dec!(0.10))), 3);
-        assert_eq!(discount_amount(105, Discount::Percentage(dec!(0.10))), 11);
+        assert_eq!(
+            discount_amount(m(5), Discount::Percentage(dec!(0.10))).get(),
+            1
+        );
+        assert_eq!(
+            discount_amount(m(25), Discount::Percentage(dec!(0.10))).get(),
+            3
+        );
+        assert_eq!(
+            discount_amount(m(105), Discount::Percentage(dec!(0.10))).get(),
+            11
+        );
     }
 
     #[test]
@@ -643,36 +663,60 @@ mod tests {
         // The reason the value is a fraction: an integer percentage could not
         // say 12.5% at all.
         assert_eq!(
-            discount_amount(1000, Discount::Percentage(dec!(0.125))),
+            discount_amount(m(1000), Discount::Percentage(dec!(0.125))).get(),
             125
         );
     }
 
     #[test]
     fn a_discount_takes_at_most_the_whole_bill() {
-        assert_eq!(discount_amount(5000, Discount::Percentage(dec!(1))), 5000);
-        assert_eq!(discount_amount(5000, Discount::Percentage(dec!(1.5))), 5000);
-        assert_eq!(discount_amount(5000, Discount::Fixed(dec!(99_999))), 5000);
-        assert_eq!(discount_amount(1, Discount::Fixed(dec!(1))), 1);
+        assert_eq!(
+            discount_amount(m(5000), Discount::Percentage(dec!(1))).get(),
+            5000
+        );
+        assert_eq!(
+            discount_amount(m(5000), Discount::Percentage(dec!(1.5))).get(),
+            5000
+        );
+        assert_eq!(
+            discount_amount(m(5000), Discount::Fixed(dec!(99_999))).get(),
+            5000
+        );
+        assert_eq!(discount_amount(m(1), Discount::Fixed(dec!(1))).get(), 1);
         // Half a piastre off a one-piastre bill swallows it.
-        assert_eq!(discount_amount(1, Discount::Percentage(dec!(0.5))), 1);
+        assert_eq!(
+            discount_amount(m(1), Discount::Percentage(dec!(0.5))).get(),
+            1
+        );
     }
 
     #[test]
     fn a_negative_discount_is_no_discount() {
         // A discount that ADDS to the bill is the sign flipped somewhere
         // upstream, and the books must not inherit it.
-        assert_eq!(discount_amount(1000, Discount::Percentage(dec!(-0.10))), 0);
-        assert_eq!(discount_amount(1000, Discount::Fixed(dec!(-50))), 0);
-        assert_eq!(discount_amount(-7, Discount::Fixed(dec!(50))), 0);
-        assert_eq!(discount_amount(1000, Discount::None), 0);
+        assert_eq!(
+            discount_amount(m(1000), Discount::Percentage(dec!(-0.10))).get(),
+            0
+        );
+        assert_eq!(
+            discount_amount(m(1000), Discount::Fixed(dec!(-50))).get(),
+            0
+        );
+        assert_eq!(discount_amount(m(-7), Discount::Fixed(dec!(50))).get(), 0);
+        assert_eq!(discount_amount(m(1000), Discount::None), 0);
     }
 
     #[test]
     fn a_fixed_amount_with_a_fraction_rounds_like_the_rest_of_the_bill() {
         // The column is NUMERIC, so a fraction of a piastre can arrive.
-        assert_eq!(discount_amount(5000, Discount::Fixed(dec!(250.5))), 251);
-        assert_eq!(discount_amount(5000, Discount::Fixed(dec!(250.4))), 250);
+        assert_eq!(
+            discount_amount(m(5000), Discount::Fixed(dec!(250.5))).get(),
+            251
+        );
+        assert_eq!(
+            discount_amount(m(5000), Discount::Fixed(dec!(250.4))).get(),
+            250
+        );
     }
 
     #[test]
@@ -684,7 +728,9 @@ mod tests {
             service_charge_taxable: true,
         };
         assert_eq!(
-            compute(10000, 0, &p.for_sale(SaleChannel::DineIn, false)).service_charge,
+            compute(m(10000), m(0), &p.for_sale(SaleChannel::DineIn, false))
+                .service_charge
+                .get(),
             1200
         );
         for ch in [
@@ -692,15 +738,18 @@ mod tests {
             SaleChannel::Delivery,
             SaleChannel::Online,
         ] {
-            let b = compute(10000, 0, &p.for_sale(ch, false));
+            let b = compute(m(10000), m(0), &p.for_sale(ch, false));
             assert_eq!(
-                (b.service_charge, b.tax, b.total),
+                (b.service_charge.get(), b.tax.get(), b.total.get()),
                 (0, 1400, 11400),
                 "{ch:?}"
             );
         }
-        let waived = compute(10000, 0, &p.for_sale(SaleChannel::DineIn, true));
-        assert_eq!((waived.service_charge, waived.total), (0, 11400));
+        let waived = compute(m(10000), m(0), &p.for_sale(SaleChannel::DineIn, true));
+        assert_eq!(
+            (waived.service_charge.get(), waived.total.get()),
+            (0, 11400)
+        );
         for ch in [
             SaleChannel::DineIn,
             SaleChannel::Takeaway,
@@ -716,7 +765,7 @@ mod tests {
     #[allow(clippy::type_complexity)]
     fn refunds_take_back_tax_and_service_pro_rata_and_add_up_exactly() {
         // Shared with madar-core `tax::tests` — the same table on both sides.
-        let cases: &[(Minor, Minor, Minor, Minor, Minor, (Minor, Minor))] = &[
+        let cases: &[(i64, i64, i64, i64, i64, (i64, i64))] = &[
             (11400, 1400, 0, 0, 5700, (700, 0)),
             (11400, 1400, 0, 5700, 5700, (700, 0)),
             (12768, 1568, 1200, 0, 1000, (123, 94)),
@@ -729,8 +778,9 @@ mod tests {
             (0, 0, 0, 0, 100, (0, 0)),
         ];
         for &(total, tax, sc, before, amount, want) in cases {
+            let (rt, rs) = refund_split(m(total), m(tax), m(sc), m(before), m(amount));
             assert_eq!(
-                refund_split(total, tax, sc, before, amount),
+                (rt.get(), rs.get()),
                 want,
                 "{total} {tax} {sc} {before} {amount}"
             );
@@ -740,9 +790,9 @@ mod tests {
         let mut before = 0;
         let (mut t, mut s) = (0, 0);
         for amount in [1, 333, 4999, 12345, 40000, 41087] {
-            let (dt, ds) = refund_split(total, tax, sc, before, amount);
-            t += dt;
-            s += ds;
+            let (dt, ds) = refund_split(m(total), m(tax), m(sc), m(before), m(amount));
+            t += dt.get();
+            s += ds.get();
             before += amount;
         }
         assert_eq!((before, t, s), (total, tax, sc));
