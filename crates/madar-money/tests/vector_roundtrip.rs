@@ -67,6 +67,32 @@ fn waste() {
     round_trips::<waste::vectors::Vectors>("waste", vectors::WASTE);
 }
 
+/// `PickShape::extras_unit` is `#[serde(default)]`: a pick that leaves it out
+/// decodes as 0 and encodes with `extras_unit: 0`, so that one key is put back
+/// into the file's pick before comparing. Nothing else is touched.
+fn pick_as_encoded(pick: &Value) -> Value {
+    let mut want = pick.clone();
+    if let Some(obj) = want.as_object_mut() {
+        obj.entry("extras_unit").or_insert(Value::from(0));
+    }
+    want
+}
+
+/// A cart line as it encodes: a combo line's picks with their default put back.
+fn line_as_encoded(line: &Value) -> Value {
+    let mut want = line.clone();
+    if let Some(picks) = want
+        .get_mut("combo")
+        .and_then(|c| c.get_mut("picks"))
+        .and_then(Value::as_array_mut)
+    {
+        for p in picks.iter_mut() {
+            *p = pick_as_encoded(p);
+        }
+    }
+    want
+}
+
 /// `cart_vectors.json` has no public typed root (its case structs are private
 /// to the crate's tests, and carry `name`/`why` notes), so the round trip is
 /// done on the typed parts it holds: every cart line and every combo pick.
@@ -77,30 +103,28 @@ fn cart_lines_and_picks() {
     let mut lines = 0;
     for case in raw["lines"].as_array().unwrap() {
         let typed: CartLineShape = serde_json::from_value(case["line"].clone()).unwrap();
-        assert_eq!(encode(&typed), case["line"], "{}", case["name"]);
+        assert_eq!(
+            encode(&typed),
+            line_as_encoded(&case["line"]),
+            "{}",
+            case["name"]
+        );
         lines += 1;
     }
     for case in raw["carts"].as_array().unwrap() {
         for l in case["lines"].as_array().unwrap() {
             let typed: CartLineShape = serde_json::from_value(l.clone()).unwrap();
-            assert_eq!(&encode(&typed), l, "{}", case["name"]);
+            assert_eq!(encode(&typed), line_as_encoded(l), "{}", case["name"]);
             lines += 1;
         }
     }
     assert!(lines >= 10);
-    // `PickShape::extras_unit` is `#[serde(default)]`: a pick that leaves it
-    // out encodes with `extras_unit: 0`, so that one key is put back first.
     for case in raw["combo_extras"].as_array().unwrap() {
         for p in case["picks"].as_array().unwrap() {
             let typed: PickShape = serde_json::from_value(p.clone()).unwrap();
-            let mut want = p.clone();
-            want.as_object_mut()
-                .unwrap()
-                .entry("extras_unit")
-                .or_insert(Value::from(0));
             assert_eq!(
                 serde_json::to_value(typed).unwrap(),
-                want,
+                pick_as_encoded(p),
                 "{}",
                 case["name"]
             );
