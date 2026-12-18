@@ -30,9 +30,10 @@ not `2 * num + den`, which overflowed past `num` about 8.5e37.
 the safety, termination and the property in `Spec.lean` for every pair of i128
 arguments (about 640 lines). Pinned `cargo-anneal 0.2.0-alpha.18`, Lean 4.35.0.
 
-Effort: the first session (spec fixes, arithmetic lemmas, the entry-argument
-inversion, `property`/`verify` from `exec_post`) about 35 minutes of wall time;
-the second (the MIR execution) about 45 minutes, on 2026-12-19. The earlier
+Effort, measured with `date` on 2026-12-19: about 50 minutes of wall time in total
+(00:09 to 00:57, including the 6 minute toolchain setup): the first 25 minutes
+for the spec fixes, arithmetic lemmas, the entry-argument inversion and
+`property`/`verify` from `exec_post`; the next 25 for the MIR execution. The earlier
 estimate of 6 to 10 hours for the MIR execution was far too high: the step
 macros below made each MIR statement one line.
 
