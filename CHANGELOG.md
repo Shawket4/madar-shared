@@ -3,6 +3,45 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.25.0 (unreleased): Release B
+
+### madar-money: money limits, kernels that never wrap, an additive `Minor` (sweep M2)
+
+**What changes:** a result changes ONLY for an input whose old arithmetic left i64 or i128 (it wrapped
+in a release build and panicked in a debug one; every such input needs more than about 4.6e18
+piastres). Every existing vector file passes unchanged.
+
+- `alloc::round_half_away` is computed as `q + [r ≥ den − r]` instead of `(2·num + den) div (2·den)`:
+  the same answer wherever the old form fitted, and exact for every i128 input. Its spec and the
+  weekly proof job are in `verify/round_half_away/` and `.github/workflows/anneal.yml` (not a PR
+  gate; the proof is unfinished, so the receipt says `sorry_in_proof`).
+- `alloc::split`: today's loop wherever `total · Σweights` fits; past that, the weights are scaled
+  down by one power of two first, so the shares still sum to the total and none is negative (it
+  used to return a negative share, e.g. `split(i64::MAX, [i64::MAX, i64::MAX])`).
+- `metrics::average_ticket` computes in i128 (the result always fits).
+- `loyalty::covered_minor` saturates, which makes it exact for every input (`(2^62, 100, 2)` gave
+  `i64::MIN`).
+- `line`: `charged_subtotal`, `extras_per_unit`, `line_total`, `combo_extras`, `cart_line_unit`,
+  `cart_line_total`, `cart_subtotal` saturate at the i64 bounds; each has a `checked_*` twin
+  (`Option<i64>`, `None` past i64) for a caller that must refuse instead.
+- `bill`: the sums saturate, `change_due` is exact (i128, then the clamp), `legs_cover` with legs
+  past i64 is "not covered" with a saturated sum. `tax::compute`'s adds and `round_minor` saturate:
+  a figure past i64 used to round to **0** (an impossible bill became a free one).
+- New `caps`: `UNIT_PRICE_MAX` 100,000,000 (1,000,000.00 EGP for one unit of anything),
+  `LINE_QTY_MAX` 10,000, `ADDON_QTY_MAX` 99 per unit, `STORED_MAX` the most one `integer` money cell
+  holds (21,474,836.47 EGP), with `OverCap {field, value, max}` and `unit_price`, `line_qty`,
+  `addon_qty`, `stored`. The backend answers 422 `AMOUNT_OUT_OF_RANGE` with these figures; a sale a
+  till already rang is booked and flagged `orders.create:amount_over_cap`, never refused for a cap.
+- New `Minor`: whole piastres with no arithmetic operators (`checked_*`/`try_*`/`saturating_*`),
+  serde-transparent (exactly an `i64` on the wire), optional feature `sqlx` (binds as `bigint`,
+  decodes `smallint`/`integer`/`bigint`), deliberately no `utoipa` impl. Additive: nothing uses it
+  yet and `tax::Minor` stays the `i64` alias.
+- Pinned by `vectors/overflow_vectors.json` (hand-computed) and `tests/overflow.rs` (each kernel
+  against its old body, written with checked arithmetic, over 100,000 deterministic inputs).
+
+**Consumers:** no signature changes. Re-pin only. The web re-vendors the release wasm (the binary
+changes, the `.d.ts` does not).
+
 ## v0.24.0 (2026-12-12): Release A, one rule for a person's name; named stops on the dose dial
 
 ### madar-ids: `person_name` (sign-in by name)
