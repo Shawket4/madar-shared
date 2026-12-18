@@ -76,6 +76,12 @@ pub fn stored(field: &'static str, piastres: i64) -> Result<i32, OverCap> {
     })
 }
 
+/// A figure an old till may read (v0.19-v0.26 decode 32-bit money): within
+/// `i32::MIN..=STORED_MAX`, returned WIDE for a BIGINT column. Same refusal as [`stored`].
+pub fn till_range(field: &'static str, piastres: i64) -> Result<i64, OverCap> {
+    stored(field, piastres).map(i64::from)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -115,6 +121,28 @@ mod tests {
         assert_eq!(stored("total", i64::from(i32::MIN)), Ok(i32::MIN));
         assert_eq!(
             stored("total", i64::from(i32::MIN) - 1).map_err(|e| e.max),
+            Err(i64::from(i32::MIN))
+        );
+    }
+
+    #[test]
+    fn a_till_range_figure_is_returned_wide_with_the_same_refusal() {
+        assert_eq!(till_range("total", 0), Ok(0));
+        assert_eq!(till_range("total", STORED_MAX), Ok(i64::from(i32::MAX)));
+        assert_eq!(
+            till_range("total", STORED_MAX + 1),
+            Err(OverCap {
+                field: "total",
+                value: STORED_MAX + 1,
+                max: STORED_MAX
+            })
+        );
+        assert_eq!(
+            till_range("total", i64::from(i32::MIN)),
+            Ok(i64::from(i32::MIN))
+        );
+        assert_eq!(
+            till_range("total", i64::from(i32::MIN) - 1).map_err(|e| e.max),
             Err(i64::from(i32::MIN))
         );
     }

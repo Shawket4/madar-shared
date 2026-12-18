@@ -113,7 +113,7 @@ pub struct DiscountFields<'a> {
     pub has_preset: bool,
     pub discount_type: Option<&'a str>,
     pub discount_value: Option<Decimal>,
-    pub discount_amount: Option<i32>,
+    pub discount_amount: Option<i64>,
     pub discount_kind: Option<&'a str>,
     pub discount_percent_bps: Option<i32>,
 }
@@ -130,7 +130,7 @@ pub fn ask_from(body: &DiscountFields<'_>, preset: Option<(&str, Decimal)>) -> O
             body.discount_value.unwrap_or(Decimal::ZERO),
         ),
     };
-    let amount = body.discount_amount.filter(|a| *a > 0).map(i64::from);
+    let amount = body.discount_amount.filter(|a| *a > 0);
     let is_percent = dtype == Some("percentage");
     let is_fixed = dtype == Some("fixed");
     let has_discount =
@@ -264,7 +264,7 @@ pub mod vectors {
         pub has_preset: bool,
         pub discount_type: Option<String>,
         pub discount_value: Option<String>,
-        pub discount_amount: Option<i32>,
+        pub discount_amount: Option<i64>,
         pub discount_kind: Option<String>,
         pub discount_percent_bps: Option<i32>,
     }
@@ -346,7 +346,7 @@ pub mod vectors {
         ];
         let types: [Option<&str>; 3] = [None, Some("percentage"), Some("fixed")];
         let values: [Option<&str>; 5] = [None, Some("0"), Some("0.125"), Some("12"), Some("12.5")];
-        let amounts: [Option<i32>; 3] = [None, Some(0), Some(150)];
+        let amounts: [Option<i64>; 3] = [None, Some(0), Some(150)];
         let kinds: [Option<&str>; 5] = [
             None,
             Some(KIND_PRESET),

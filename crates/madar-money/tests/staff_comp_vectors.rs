@@ -60,12 +60,12 @@ fn every_vector_adds_up_and_never_goes_negative() {
         );
         assert_eq!(
             r.free_per_unit,
-            b.size_comp + b.groups.iter().map(|g| g.comp).sum::<i32>(),
+            b.size_comp + b.groups.iter().map(|g| g.comp).sum::<i64>(),
             "[{name}] parts"
         );
         assert_eq!(
-            b.picks.iter().map(|p| p.comp).sum::<i32>(),
-            b.groups.iter().map(|g| g.comp).sum::<i32>(),
+            b.picks.iter().map(|p| p.comp).sum::<i64>(),
+            b.groups.iter().map(|g| g.comp).sum::<i64>(),
             "[{name}] the group comps are the pick comps"
         );
         for g in &b.groups {

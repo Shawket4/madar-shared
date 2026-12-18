@@ -53,21 +53,21 @@ fn one() -> i32 {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct CompSize {
     pub label: String,
-    pub price: i32,
+    pub price: i64,
     #[serde(default = "yes")]
     pub is_active: bool,
     /// The branch's own price for this size, when it has one. Wins over `price`.
     #[serde(default)]
-    pub branch_price: Option<i32>,
+    pub branch_price: Option<i64>,
 }
 
 /// One option of a choice group.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct CompOption {
     pub id: String,
-    pub price: i32,
+    pub price: i64,
     #[serde(default)]
-    pub branch_price: Option<i32>,
+    pub branch_price: Option<i64>,
     #[serde(default)]
     pub is_default: bool,
     #[serde(default = "yes")]
@@ -88,7 +88,7 @@ pub struct CompGroup {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct CompPick {
     pub option_id: String,
-    pub unit_price: i32,
+    pub unit_price: i64,
     #[serde(default = "one")]
     pub quantity: i32,
 }
@@ -100,7 +100,7 @@ pub struct CompInput {
     pub eligible: bool,
     /// What one unit of the CHOSEN size rings at (the item's price when it has
     /// no sizes), before any pick.
-    pub unit_price: i32,
+    pub unit_price: i64,
     /// Every size of the item. EMPTY = the item has no sizes (or the line named
     /// none): `unit_price` itself is the free amount.
     #[serde(default)]
@@ -111,7 +111,7 @@ pub struct CompInput {
     pub picks: Vec<CompPick>,
     /// Priced optional fields per unit. Never free.
     #[serde(default)]
-    pub optionals_per_unit: i32,
+    pub optionals_per_unit: i64,
     #[serde(default = "one")]
     pub quantity: i32,
 }
@@ -120,11 +120,11 @@ pub struct CompInput {
 pub struct GroupComp {
     pub group_id: String,
     /// Default (else cheapest active) option × `required_min`.
-    pub allowance: i32,
+    pub allowance: i64,
     /// What the picks made in this group rang at, per unit.
-    pub picked: i32,
+    pub picked: i64,
     /// `min(picked, allowance)`.
-    pub comp: i32,
+    pub comp: i64,
 }
 
 /// How much of one pick the comp absorbed, per unit of the line. Allocated in
@@ -132,17 +132,17 @@ pub struct GroupComp {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct PickComp {
     pub option_id: String,
-    pub comp: i32,
+    pub comp: i64,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct CompBreakdown {
     /// One unit at normal prices: size + every pick + optionals.
-    pub normal_per_unit: i32,
+    pub normal_per_unit: i64,
     /// The cheapest active size (or `unit_price` with no sizes).
-    pub free_size: i32,
+    pub free_size: i64,
     /// `min(free_size, unit_price)` — what the size part actually gave.
-    pub size_comp: i32,
+    pub size_comp: i64,
     pub groups: Vec<GroupComp>,
     /// One entry per input pick, in input order.
     pub picks: Vec<PickComp>,
@@ -150,29 +150,34 @@ pub struct CompBreakdown {
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct CompResult {
-    pub free_per_unit: i32,
-    pub charged_per_unit: i32,
+    pub free_per_unit: i64,
+    pub charged_per_unit: i64,
     /// `free_per_unit × quantity` — `order_items.staff_comp_minor`.
-    pub line_comp: i32,
+    pub line_comp: i64,
     /// `charged_per_unit × quantity` — `staff_drinks.extras_minor`.
-    pub line_charged: i32,
+    pub line_charged: i64,
     pub breakdown: CompBreakdown,
 }
 
-fn nn(v: i32) -> i32 {
+fn nn(v: i64) -> i64 {
     v.max(0)
 }
 
-fn size_price(s: &CompSize) -> i32 {
+/// A count (quantity, pick count) floored at zero.
+fn nn_count(v: i32) -> i32 {
+    v.max(0)
+}
+
+fn size_price(s: &CompSize) -> i64 {
     nn(s.branch_price.unwrap_or(s.price))
 }
 
-fn option_price(o: &CompOption) -> i32 {
+fn option_price(o: &CompOption) -> i64 {
     nn(o.branch_price.unwrap_or(o.price))
 }
 
 /// The group's free allowance per unit.
-pub fn group_allowance(g: &CompGroup) -> i32 {
+pub fn group_allowance(g: &CompGroup) -> i64 {
     if g.required_min < 1 {
         return 0;
     }
@@ -182,17 +187,19 @@ pub fn group_allowance(g: &CompGroup) -> i32 {
         .map(option_price)
         .or_else(|| active().map(option_price).min())
         .unwrap_or(0);
-    per_pick.saturating_mul(g.required_min)
+    per_pick.saturating_mul(i64::from(g.required_min))
 }
 
 /// THE rule. See the module note.
 pub fn comp(input: &CompInput) -> CompResult {
-    let quantity = nn(input.quantity);
+    let quantity = i64::from(nn_count(input.quantity));
     let unit_price = nn(input.unit_price);
-    let picks_total: i32 = input
+    let picks_total: i64 = input
         .picks
         .iter()
-        .map(|p| nn(p.unit_price).saturating_mul(nn(p.quantity)))
+        .map(|p| {
+            nn(p.unit_price).saturating_mul(i64::from(nn_count(p.quantity)))
+        })
         .sum();
     let normal_per_unit = unit_price + picks_total + nn(input.optionals_per_unit);
 
@@ -229,7 +236,8 @@ pub fn comp(input: &CompInput) -> CompResult {
                     continue;
                 }
                 taken[i] = true;
-                let rang = nn(p.unit_price).saturating_mul(nn(p.quantity));
+                let rang =
+                    nn(p.unit_price).saturating_mul(i64::from(nn_count(p.quantity)));
                 picked += rang;
                 let absorbed = rang.min(left);
                 pick_comps[i].comp += absorbed;
@@ -245,7 +253,7 @@ pub fn comp(input: &CompInput) -> CompResult {
     }
 
     let free_per_unit =
-        (size_comp + groups.iter().map(|g| g.comp).sum::<i32>()).min(normal_per_unit);
+        (size_comp + groups.iter().map(|g| g.comp).sum::<i64>()).min(normal_per_unit);
     let charged_per_unit = normal_per_unit - free_per_unit;
     CompResult {
         free_per_unit,

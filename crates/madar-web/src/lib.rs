@@ -821,7 +821,7 @@ mod full {
     pub struct TillInput {
         pub method: String,
         pub status: String,
-        pub declared_amount: Option<i32>,
+        pub declared_amount: Option<i64>,
         pub note: Option<String>,
     }
 
@@ -832,10 +832,10 @@ mod full {
         pub method: String,
         pub payment_method_id: Option<String>,
         pub is_cash: bool,
-        pub system_total: i32,
+        pub system_total: i64,
         pub order_count: i32,
         pub status: String,
-        pub declared_amount: Option<i32>,
+        pub declared_amount: Option<i64>,
         pub note: Option<String>,
     }
 
