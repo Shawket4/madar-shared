@@ -23,12 +23,12 @@ jobs:
       # Bump by hand only: alpha versions ship weekly.
       ANNEAL_VERSION: "0.2.0-alpha.18"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # bwrap tier as a fallback (anneal's own hint).
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/bin/cargo-anneal
@@ -50,7 +50,7 @@ jobs:
           jq -e '((.taint_reasons | length) == 0 or .taint_reasons == ["sorry_in_proof"]) and .elaboration_sandbox != "none"' receipt.json
 
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: anneal-receipt
           path: receipt.json
