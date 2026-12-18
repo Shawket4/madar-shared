@@ -10,13 +10,27 @@
 //! Pinned by `vectors/alloc_vectors.json` (hand-computed).
 
 /// `num / den` rounded half away from zero, for `num ≥ 0` and `den > 0`:
-/// `(2·num + den) div (2·den)`. A `den` of 0 gives 0.
+/// `(2·num + den) div (2·den)`, exactly, for EVERY input. A `den` of 0 or
+/// less gives 0; a negative `num` counts as 0.
+///
+/// Computed as the quotient plus one when the remainder is at least half of
+/// `den` (`r ≥ den − r`), never as `2·num + den`, which overflowed i128 past
+/// `num ≈ 8.5e37`. The two agree wherever the old form did not overflow:
+/// with `num = q·den + r`, `0 ≤ r < den`, `(2·num + den) div (2·den) =
+/// q + [2r ≥ den]`. `q + 1` cannot overflow: it needs `r ≥ 1`, so `den ≥ 2`
+/// and `q ≤ i128::MAX / 2`. Proven in Lean by `verify/round_half_away`.
 pub fn round_half_away(num: i128, den: i128) -> i128 {
     if den <= 0 {
         return 0;
     }
     let num = num.max(0);
-    (2 * num + den) / (2 * den)
+    let q = num / den;
+    let r = num % den;
+    if r >= den - r {
+        q + 1
+    } else {
+        q
+    }
 }
 
 /// `total` over `weights`: one share per weight, in order.
@@ -24,7 +38,13 @@ pub fn round_half_away(num: i128, den: i128) -> i128 {
 /// - No weights → no shares.
 /// - A negative total or weight counts as 0.
 /// - When every weight is 0 the split is equal (every weight 1).
-/// - Σ shares == total (after the clamp), and every share ≥ 0.
+/// - Σ shares == total (after the clamp), and every share ≥ 0, for EVERY
+///   input.
+///
+/// Weights summing past about 1.8e19 with a large total (never a price nor a
+/// unit count) used to overflow `total · cum` and could return a negative
+/// share. There the weights are scaled down by one power of two first; every
+/// other input is split by exactly the arithmetic it always was.
 pub fn split(total: i64, weights: &[i64]) -> Vec<i64> {
     if weights.is_empty() {
         return Vec::new();
@@ -34,7 +54,18 @@ pub fn split(total: i64, weights: &[i64]) -> Vec<i64> {
     if w.iter().all(|&x| x == 0) {
         w.iter_mut().for_each(|x| *x = 1);
     }
-    let big_w: i128 = w.iter().sum();
+    let mut big_w: i128 = w.iter().sum();
+    // Every `total · cum` below fits when `total · Σw` does (`cum ≤ Σw`).
+    if total.checked_mul(big_w).is_none() {
+        // Here `Σw > i128::MAX / total ≥ 2^64`. Shift every weight right by
+        // the same k so that `Σw < 2^63`; `total · Σw` then fits (< 2^126).
+        let k = (128 - big_w.leading_zeros()).saturating_sub(63);
+        w.iter_mut().for_each(|x| *x >>= k);
+        if w.iter().all(|&x| x == 0) {
+            w.iter_mut().for_each(|x| *x = 1);
+        }
+        big_w = w.iter().sum();
+    }
     let mut cum: i128 = 0;
     let mut prev: i128 = 0;
     let mut out = Vec::with_capacity(w.len());

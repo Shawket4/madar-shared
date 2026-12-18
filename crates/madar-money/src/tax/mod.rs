@@ -124,10 +124,17 @@ pub struct Breakdown {
 
 /// Half-away-from-zero to the whole minor unit, matching the `f64::round()`
 /// this replaces so existing orders re-price to what is already recorded.
+///
+/// A figure past i64 saturates at the bound of its sign. It used to become 0,
+/// which turned an impossible bill into a free one.
 fn round_minor(d: Decimal) -> Minor {
     d.round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero)
         .to_i64()
-        .unwrap_or(0)
+        .unwrap_or(if d.is_sign_negative() {
+            Minor::MIN
+        } else {
+            Minor::MAX
+        })
 }
 
 fn minor(v: Minor) -> Decimal {
@@ -142,8 +149,10 @@ fn minor(v: Minor) -> Decimal {
 pub fn compute(subtotal: Minor, discount: Minor, policy: &TaxPolicy) -> Breakdown {
     // A bill cannot be discounted below nothing. The clamp lives here as well
     // as at the call sites because this is the function the books trust.
+    // The adds and subtractions below saturate: a figure past i64 (never a
+    // real bill) stays at the bound instead of wrapping into another number.
     let discount = discount.clamp(0, subtotal.max(0));
-    let base = (subtotal - discount).max(0);
+    let base = subtotal.saturating_sub(discount).max(0);
 
     let one = Decimal::ONE;
     let service_charge = round_minor(minor(base) * policy.service_charge_rate);
@@ -153,7 +162,7 @@ pub fn compute(subtotal: Minor, discount: Minor, policy: &TaxPolicy) -> Breakdow
         // multiplying: `gross - gross/(1+rate)` is the only form that makes an
         // inclusive bill agree with the exclusive bill it represents.
         let taxed_gross = if policy.service_charge_taxable {
-            base + service_charge
+            base.saturating_add(service_charge)
         } else {
             base
         };
@@ -165,16 +174,16 @@ pub fn compute(subtotal: Minor, discount: Minor, policy: &TaxPolicy) -> Breakdow
         } else {
             round_minor(minor(taxed_gross) / divisor)
         };
-        let tax = taxed_gross - net_of_tax;
-        (tax, base + service_charge)
+        let tax = taxed_gross.saturating_sub(net_of_tax);
+        (tax, base.saturating_add(service_charge))
     } else {
         let tax_base = if policy.service_charge_taxable {
-            base + service_charge
+            base.saturating_add(service_charge)
         } else {
             base
         };
         let tax = round_minor(minor(tax_base) * policy.tax_rate);
-        (tax, base + service_charge + tax)
+        (tax, base.saturating_add(service_charge).saturating_add(tax))
     };
 
     Breakdown {
@@ -183,7 +192,7 @@ pub fn compute(subtotal: Minor, discount: Minor, policy: &TaxPolicy) -> Breakdow
         service_charge,
         tax,
         total,
-        net: total - tax,
+        net: total.saturating_sub(tax),
     }
 }
 

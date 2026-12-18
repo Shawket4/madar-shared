@@ -11,12 +11,18 @@ pub const MAX_DAYS: i64 = 366;
 pub const TOP_ITEMS: i64 = 10;
 
 /// Rounded half up; 0 when there is nothing to divide by.
+///
+/// `(2·net + count) div_euclid (2·count)`, computed in i128 so it never
+/// overflows (the i64 form wrapped past `|net_sales| ≈ 4.6e18`). The result
+/// always fits an i64: it is `⌊net/count + ½⌋` with `count ≥ 1`, and both
+/// i64 extremes over a count of 1 give themselves back.
 pub fn average_ticket(net_sales: i64, order_count: i64) -> i64 {
     if order_count <= 0 {
-        0
-    } else {
-        (2 * net_sales + order_count).div_euclid(2 * order_count)
+        return 0;
     }
+    let (net, count) = (i128::from(net_sales), i128::from(order_count));
+    let avg = (2 * net + count).div_euclid(2 * count);
+    i64::try_from(avg).unwrap_or(if avg < 0 { i64::MIN } else { i64::MAX })
 }
 
 #[cfg(test)]
