@@ -1256,7 +1256,9 @@ mod full {
 
     /// The five starting points of a new choice, with whether each fits.
     #[wasm_bindgen(unchecked_return_type = "TemplateOffer[]")]
-    pub fn choice_templates(ctx: Ts<madar_catalog::choice::TemplateContext>) -> Result<JsValue, JsError> {
+    pub fn choice_templates(
+        ctx: Ts<madar_catalog::choice::TemplateContext>,
+    ) -> Result<JsValue, JsError> {
         out(&madar_catalog::choice::offers(&ctx.to_rust()?))
     }
 }
