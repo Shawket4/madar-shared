@@ -54,6 +54,10 @@ pub const CATEGORY_IMAGE: &str = include_str!("../vectors/category_image_vectors
 /// what each contains, its picture and the till's category row.
 pub const COMBINED_CATEGORY: &str = include_str!("../vectors/combined_category_vectors.json");
 
+/// `choice_vectors.json` (hand-written): [`crate::choice`] — every problem
+/// code of `check`, the templates' offers and documents, the preview sheets.
+pub const CHOICE: &str = include_str!("../vectors/choice_vectors.json");
+
 /// One case of `follow_vectors.json`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FollowVector {
@@ -192,5 +196,178 @@ mod tests {
             line("latte_no_size_is_the_branch_item_price").unit_price,
             3500
         );
+    }
+}
+
+#[cfg(test)]
+mod choice_tests {
+    use std::collections::BTreeSet;
+
+    use serde_json::{json, Value};
+
+    use super::CHOICE;
+    use crate::choice::{
+        check, fill, offers, preview, CheckContext, ChoiceDoc, PreviewSheets, Problem,
+        TemplateContext, TemplateOffer,
+    };
+
+    /// JSON merge patch (RFC 7386): objects merge, `null` deletes, anything
+    /// else (arrays included) replaces.
+    fn merge(target: &mut Value, patch: &Value) {
+        let Value::Object(p) = patch else {
+            *target = patch.clone();
+            return;
+        };
+        if !target.is_object() {
+            *target = json!({});
+        }
+        let t = target.as_object_mut().unwrap();
+        for (k, v) in p {
+            if v.is_null() {
+                t.remove(k);
+            } else {
+                merge(t.entry(k.clone()).or_insert(Value::Null), v);
+            }
+        }
+    }
+
+    fn file() -> Value {
+        serde_json::from_str(CHOICE).expect("choice_vectors.json parses")
+    }
+
+    /// Every code the contract lists, so a vector file that drops one fails.
+    const CODES: [&str; 50] = [
+        "name_required",
+        "name_too_long",
+        "kind_locked",
+        "options_empty",
+        "option_name_required",
+        "option_name_duplicate",
+        "option_id_taken",
+        "option_price_negative",
+        "option_price_too_high",
+        "pick_min_negative",
+        "pick_max_below_one",
+        "pick_min_above_max",
+        "pick_min_above_options",
+        "replace_needs_single",
+        "amount_missing",
+        "amount_range_invalid",
+        "amount_step_invalid",
+        "amount_start_outside",
+        "amount_too_precise",
+        "amount_unit_too_long",
+        "level_label_required",
+        "level_outside",
+        "level_duplicate",
+        "levels_too_many",
+        "price_per_unit_negative",
+        "stock_replace_on_amount",
+        "stock_category_required",
+        "stock_category_unknown",
+        "pour_required",
+        "pour_outside_category",
+        "recipe_quantity_invalid",
+        "recipe_line_duplicate",
+        "stock_no_ingredients",
+        "doubles_up",
+        "drink_has_no_target",
+        "untouched_sell_none_with_start",
+        "used_on_duplicate",
+        "used_on_offers_empty",
+        "used_on_offers_unknown",
+        "used_on_pick_invalid",
+        "owner_mismatch",
+        "size_unknown",
+        "size_start_outside",
+        "size_max_outside",
+        "size_max_below_start",
+        "prices_option_unknown",
+        "prices_price_invalid",
+        "prices_channel_unknown",
+        "prices_scope_required",
+        "prices_duplicate",
+    ];
+
+    #[test]
+    fn every_check_case_answers_as_pinned() {
+        let f = file();
+        let mut seen = BTreeSet::new();
+        for c in f["checks"].as_array().unwrap() {
+            let name = c["name"].as_str().unwrap();
+            let mut doc = f["bases"][c["base"].as_str().unwrap()].clone();
+            merge(&mut doc, &c["patch"]);
+            let mut ctx = f["context"].clone();
+            if let Some(p) = c.get("ctx_patch") {
+                merge(&mut ctx, p);
+            }
+            let doc: ChoiceDoc =
+                serde_json::from_value(doc).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let ctx: CheckContext =
+                serde_json::from_value(ctx).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let want: Vec<Problem> = serde_json::from_value(c["expect"].clone()).unwrap();
+            assert_eq!(check(&doc, &ctx), want, "{name}");
+            seen.extend(want.into_iter().map(|p| p.code));
+        }
+        let missing: Vec<&str> = CODES.into_iter().filter(|c| !seen.contains(*c)).collect();
+        assert!(missing.is_empty(), "no check case for {missing:?}");
+        let extra: Vec<&String> = seen
+            .iter()
+            .filter(|c| !CODES.contains(&c.as_str()))
+            .collect();
+        assert!(extra.is_empty(), "codes outside the contract: {extra:?}");
+    }
+
+    #[test]
+    fn every_template_case_offers_and_fills_as_pinned() {
+        let f = file();
+        for c in f["templates"].as_array().unwrap() {
+            let name = c["name"].as_str().unwrap();
+            let ctx: TemplateContext = serde_json::from_value(c["ctx"].clone()).unwrap();
+            let want: Vec<TemplateOffer> = serde_json::from_value(c["expect"].clone())
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            let got = offers(&ctx);
+            assert_eq!(got, want, "{name}");
+            // `fill` agrees with `offers`.
+            for o in &got {
+                assert_eq!(fill(o.key, &ctx), o.doc, "{name}: fill {:?}", o.key);
+            }
+            // What a template starts says only what the pinned list says.
+            let check_ctx = CheckContext {
+                inventory_on: true,
+                categories: ctx.categories.clone(),
+                drinks: ctx
+                    .drink
+                    .iter()
+                    .map(|d| (d.item_id.clone(), d.clone()))
+                    .collect(),
+                ..CheckContext::default()
+            };
+            for o in got
+                .iter()
+                .filter_map(|o| o.doc.as_ref().map(|d| (o.key, d)))
+            {
+                let codes: Vec<String> =
+                    check(o.1, &check_ctx).into_iter().map(|p| p.code).collect();
+                let key = o.0.as_str();
+                let pinned: Vec<String> = c["problems"]
+                    .get(key)
+                    .map(|v| serde_json::from_value(v.clone()).unwrap())
+                    .unwrap_or_default();
+                assert_eq!(codes, pinned, "{name}: the {key} template's problems");
+            }
+        }
+    }
+
+    #[test]
+    fn every_preview_case_shows_as_pinned() {
+        let f = file();
+        for c in f["previews"].as_array().unwrap() {
+            let name = c["name"].as_str().unwrap();
+            let doc: ChoiceDoc = serde_json::from_value(c["doc"].clone()).unwrap();
+            let want: PreviewSheets = serde_json::from_value(c["expect"].clone())
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(preview(&doc, c["lang"].as_str().unwrap()), want, "{name}");
+        }
     }
 }

@@ -1639,8 +1639,8 @@ group = "delivery"
 tier = "configurable"
 risk = "money"
 defaults = "om"
-en = "Edit delivery zones, fees and hours"
-ar = "تعديل مناطق التوصيل والرسوم والمواعيد"
+en = "Edit delivery zones, fees and hours, and booking settings"
+ar = "تعديل مناطق التوصيل والرسوم والمواعيد وإعدادات الحجز"
 
 [[cap]]
 id = 136

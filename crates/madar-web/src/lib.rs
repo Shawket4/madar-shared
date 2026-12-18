@@ -1230,6 +1230,40 @@ mod full {
     ) -> Result<JsValue, JsError> {
         out(&madar_catalog::combined::row(&each(shown)?, &category_ids))
     }
+
+    // ── choices (madar-catalog `choice`), dashboard only ──
+    // The editors validate through the server in Release B; these are the
+    // same rules for the build that wants them without a round trip.
+
+    /// Every problem of a choice document, blocking ones first.
+    #[wasm_bindgen(unchecked_return_type = "Problem[]")]
+    pub fn choice_check(
+        doc: Ts<madar_catalog::choice::ChoiceDoc>,
+        ctx: Ts<madar_catalog::choice::CheckContext>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::choice::check(
+            &doc.to_rust()?,
+            &ctx.to_rust()?,
+        ))
+    }
+
+    /// What a choice document shows on the till and the storefront, in `lang`
+    /// (`en` | `ar`).
+    #[wasm_bindgen(unchecked_return_type = "PreviewSheets")]
+    pub fn choice_preview(
+        doc: Ts<madar_catalog::choice::ChoiceDoc>,
+        lang: &str,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::choice::preview(&doc.to_rust()?, lang))
+    }
+
+    /// The five starting points of a new choice, with whether each fits.
+    #[wasm_bindgen(unchecked_return_type = "TemplateOffer[]")]
+    pub fn choice_templates(
+        ctx: Ts<madar_catalog::choice::TemplateContext>,
+    ) -> Result<JsValue, JsError> {
+        out(&madar_catalog::choice::offers(&ctx.to_rust()?))
+    }
 }
 
 #[cfg(feature = "menu")]
