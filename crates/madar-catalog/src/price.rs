@@ -388,8 +388,8 @@ pub fn price_options(
     // the range. Settling twice changes nothing.
     let settled = crate::dose::apply(&view.item, selection);
     let selection = &settled;
-    let dosed: Vec<(&str, u8)> = crate::dose::doses(&view.item)
-        .map(|(_, rule, option)| (option, rule.decimals))
+    let dosed: Vec<(&str, u8, bool)> = crate::dose::doses(&view.item)
+        .map(|(_, rule, option)| (option, rule.decimals, rule.optional))
         .collect();
     let size = selection.size_label.as_deref();
     let mut notes = Vec::new();
@@ -454,9 +454,10 @@ pub fn price_options(
             dose: None,
             removes: o.removes.clone(),
         };
-        // A dose: one line, charged for the whole amount; none at zero.
-        if let Some((_, decimals)) = dosed.iter().find(|(id, _)| *id == o.id) {
-            if pick.quantity <= 0 {
+        // A dose: one line, charged for the whole amount; none at zero,
+        // except an optional dose's: zero was asked for, and the chit says so.
+        if let Some((_, decimals, optional)) = dosed.iter().find(|(id, ..)| *id == o.id) {
+            if pick.quantity < 0 || (pick.quantity == 0 && !optional) {
                 continue;
             }
             priced.dose = Some(SoldDose {

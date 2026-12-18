@@ -49,6 +49,7 @@ pub const OPS: &[&str] = &[
     "seat_booking",
     "no_show_booking",
     "create_customer",
+    "update_customer",
     "attach_customer",
     "set_ticket_customer",
     "record_waste",
@@ -226,6 +227,28 @@ pub enum ReplayOp {
     },
     CreateCustomer {
         teller_id: Uuid,
+        /// When the till made the customer (its corrected clock), for a LAN
+        /// peer that stamps the copy with it. The server ignores it, so it
+        /// is optional and an older till's envelope has none.
+        #[serde(default)]
+        created_at: Option<String>,
+        request: Value,
+    },
+    /// A customer's name or phone edited at the till (the Customers tab,
+    /// 2026-12-12). The server never refuses it over its data and applies it
+    /// as of `edited_at`, field by field, so a re-flush is the same edit.
+    UpdateCustomer {
+        teller_id: Uuid,
+        customer_id: Uuid,
+        /// Client-minted: names the edit for approvals, flags and the LAN log.
+        #[serde(default)]
+        edit_id: Option<Uuid>,
+        /// The till's branch, where the edit was made.
+        #[serde(default)]
+        branch_id: Option<Uuid>,
+        /// When the edit was made (the till's clock, corrected by the skew).
+        #[serde(default)]
+        edited_at: Option<String>,
         request: Value,
     },
     AttachCustomer {
@@ -313,6 +336,7 @@ impl ReplayOp {
             ReplayOp::SeatBooking { .. } => "seat_booking",
             ReplayOp::NoShowBooking { .. } => "no_show_booking",
             ReplayOp::CreateCustomer { .. } => "create_customer",
+            ReplayOp::UpdateCustomer { .. } => "update_customer",
             ReplayOp::AttachCustomer { .. } => "attach_customer",
             ReplayOp::SetTicketCustomer { .. } => "set_ticket_customer",
             ReplayOp::RecordWaste { .. } => "record_waste",
@@ -376,6 +400,48 @@ mod tests {
             assert_eq!(parsed.op(), op);
             assert!(OPS.contains(&op), "{op} is not in OPS");
         }
+    }
+
+    /// A customer edited at the till (`update_customer`) and a customer
+    /// created with the time it was made, as `replay_envelope` builds them.
+    /// Every field beyond the ids is optional, so an older till's envelope
+    /// (no `created_at`, no `edit_id`) still reads.
+    #[test]
+    fn the_customer_edit_is_a_current_op_and_its_extras_are_optional() {
+        let t = "00000000-0000-4000-8000-000000000001";
+        let edit = serde_json::json!({
+            "op": "update_customer", "teller_id": t, "customer_id": t, "edit_id": t,
+            "branch_id": t, "edited_at": "2026-09-24T09:00:00Z",
+            "request": { "name": "Mona Adel", "phone": "" }
+        });
+        match serde_json::from_value::<ReplayOp>(edit).unwrap() {
+            ReplayOp::UpdateCustomer { edit_id, branch_id, edited_at, .. } => {
+                assert!(edit_id.is_some() && branch_id.is_some());
+                assert_eq!(edited_at.as_deref(), Some("2026-09-24T09:00:00Z"));
+            }
+            other => panic!("landed on {}", other.op()),
+        }
+        let bare = serde_json::json!({
+            "op": "update_customer", "teller_id": t, "customer_id": t, "request": {}
+        });
+        assert_eq!(serde_json::from_value::<ReplayOp>(bare).unwrap().op(), "update_customer");
+        assert!(OPS.contains(&"update_customer"));
+
+        let created = serde_json::json!({
+            "op": "create_customer", "teller_id": t, "created_at": "2026-09-24T09:00:00Z",
+            "request": { "id": t, "name": "Mona" }
+        });
+        match serde_json::from_value::<ReplayOp>(created).unwrap() {
+            ReplayOp::CreateCustomer { created_at, .. } => {
+                assert_eq!(created_at.as_deref(), Some("2026-09-24T09:00:00Z"));
+            }
+            other => panic!("landed on {}", other.op()),
+        }
+        // An older till sends no `created_at`.
+        let old = serde_json::json!({
+            "op": "create_customer", "teller_id": t, "request": { "id": t, "name": "Mona" }
+        });
+        assert_eq!(serde_json::from_value::<ReplayOp>(old).unwrap().op(), "create_customer");
     }
 
     #[test]

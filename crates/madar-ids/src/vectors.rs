@@ -9,3 +9,5 @@ pub const ORDER_REF: &str = include_str!("../vectors/order_ref_vectors.json");
 pub const MEMBER: &str = include_str!("../vectors/member_vectors.json");
 /// `scan::classify`: `[[input, kind, value], …]`.
 pub const SCAN: &str = include_str!("../vectors/scan_vectors.json");
+/// `person_name::{tidy, key}`: `[{"raw", "tidy", "key"}, …]`.
+pub const PERSON_NAME: &str = include_str!("../vectors/person_name_vectors.json");

@@ -3,17 +3,19 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
-## Unreleased (v0.24.0): sweep chores
+## Unreleased (v0.25.0): sweep chores
 
-**What changes:** nothing a rule answers. Two replay ops join the shared list, the compat helpers
+**What changes:** nothing a rule answers. Three replay ops join the shared list, the compat helpers
 move here from the consumers, and one capability label gets new words.
 
 - **madar-sync.** `drawer_opened` (the till's "Open drawer" record) and `record_discard` (the
   record of a refused op thrown away) join `replay::OPS` and `ReplayOp`. The server has read both
   since the 2026-12-11 till-trust sweep. The approval-carrying variants (`void_order`,
   `settle_open_ticket`, `void_open_ticket`, `void_ticket_line`, `record_discard`) carry the
-  optional `device_id` the server reads. `vectors/replay_current.json` is regenerated from the
-  till (madar-core `replay_fixture`).
+  optional `device_id` the server reads. `update_customer` (a customer's name or phone edited at
+  the till; optional `edit_id`, `branch_id`, `edited_at`) joins them, and `create_customer` carries
+  the till's optional `created_at`; all additive. `vectors/replay_current.json` is regenerated from
+  the till (madar-core `replay_fixture`).
 - **madar-time `compat`.** The chrono helpers both consumers wrote locally during the move:
   `ymd`, `hms`, `utc_ymd_hms`, `wall_instant_once`, `zoned`, `ymds`, `date_vec`, `PathDate`,
   `unix_micros`, `OwnOffset::rfc3339_own`, `api_instant`, `api_ymd`, `serde_text`, `rebase_text`,
@@ -25,6 +27,46 @@ move here from the consumers, and one capability label gets new words.
   settings" (AR "تعديل مناطق التوصيل والرسوم والمواعيد وإعدادات الحجز"). It also guards booking
   settings since CUST-B8. Only the words change: the id, key, tier and defaults stay the same.
   Both spec hashes move.
+
+## v0.24.0 (2026-12-12): Release A, one rule for a person's name; named stops on the dose dial
+
+### madar-ids: `person_name` (sign-in by name)
+
+**What changes:** a new rule, no existing result. `madar_ids::person_name` holds the form a person's
+name is stored in (`tidy`: trimmed, every run of Unicode white space made one space, invisible
+direction and zero-width marks dropped, case kept) and the key a person is found by (`key`: `tidy`,
+then lower case). The backend's PIN sign-in by name, its per-account throttle key and the till's
+offline sign-in compare `key` on BOTH sides; the backend stores new and edited names `tidy`.
+Pinned by `vectors/person_name_vectors.json` (trailing, leading and double spaces, NBSP and the
+other Unicode spaces, Arabic, mixed case). Fixes the live bug where a stored `"Ali "` could never
+sign in by name.
+
+### madar-catalog dose: an optional dose, named stops, an Arabic unit word
+
+**What changes:** a dose rule may now be OPTIONAL and may name STOPS. Every dose made before
+(neither set) gives exactly the answers it gave: the dose, charge and format vectors pass
+unchanged, and its line still reads `Coffee 9.5 g (standard 7.0 g)`.
+
+- `AmountView.optional` (omitted when false): a line that says nothing about the dose sells
+  NONE (no line, not the default; the default is only where the dial opens), and a line that
+  dials an amount sells it, ZERO included, as a free line, so "no sugar" reaches the chit.
+  `dose::sold` (an `Option`) is the rule; `apply` and `price_options` follow it.
+- `AmountView.stops: Vec<DoseStop {label, label_ar, amount}>` (omitted when empty): named
+  amounts, in ticks, the EFFECTIVE list for the branch and the item (the server resolves drink >
+  branch > group). `dose::fits`, `dose::stops_problem` (inside the range, on the step, named,
+  at most 12, no two on one amount), `dose::stop_at`, `dose::stop_label`.
+- `dose::line_name(option, rule, size, ticks, lang)`: the whole name of a sold dose, one copy for
+  the server's sale line and the till's slip. With stops or optional: `Sugar: Mazboot (1 tsp)`
+  on a stop, `Sugar: 1.5 tsp` off one; otherwise today's `written` wording.
+- `AmountView.unit_ar` (omitted when absent): the unit's Arabic word ("معلقة"). An Arabic line reads it
+  (`dose::unit_in`), in `line_name` and `written` alike; without one the unit word is read in every
+  language, as before ("سكر: مظبوط (1 معلقة)").
+- `dose::sugar_preset()`: the built-in Egyptian sugar levels ("tsp" / "معلقة") (Sada 0, Ala el-riha 0.5,
+  Mazboot 1, Ziyada 2 tsp; 0 to 4 tsp in halves, optional, opening at 0). A preset the
+  dashboards offer, never a fallback.
+- `dose_vectors.json`: new `optional` and `named` arrays.
+- **The wasm changes** (`price_line` sells no line for an untouched optional dose and a free
+  line for an asked-for zero): MadarDashboard must vendor this tag's CI build of madar-web.
 
 ## v0.23.0 (2026-12-11) — chrono and chrono-tz are gone; utoipa 6
 
