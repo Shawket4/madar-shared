@@ -2,6 +2,11 @@
 //! same JSON value as the file: the typed money (`Minor`) is the same number
 //! on the wire as the `i64` it replaced, so no vector byte can have moved.
 
+#![allow(
+    clippy::unwrap_used,
+    reason = "a test: a malformed vector file should fail loudly"
+)]
+
 use madar_money::line::{CartLineShape, PickShape};
 use madar_money::{bill, discount, line, loyalty, tax, vectors, waste};
 use serde::de::DeserializeOwned;
