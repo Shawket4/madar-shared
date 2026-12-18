@@ -340,7 +340,7 @@ mod conformance {
         assert!(
             vectors.iter().any(|v| v.channel == "takeaway"
                 && v.service_charge_rate != "0"
-                && v.service_charge == 0),
+                && v.service_charge == Minor::ZERO),
             "the shared fixture no longer pins the dine-in-only service charge"
         );
 

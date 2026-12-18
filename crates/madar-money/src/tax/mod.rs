@@ -703,7 +703,7 @@ mod tests {
             0
         );
         assert_eq!(discount_amount(m(-7), Discount::Fixed(dec!(50))).get(), 0);
-        assert_eq!(discount_amount(m(1000), Discount::None), 0);
+        assert_eq!(discount_amount(m(1000), Discount::None), Minor::ZERO);
     }
 
     #[test]
