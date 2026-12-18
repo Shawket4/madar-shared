@@ -1,5 +1,7 @@
 module
 prelude
+public import Init.Data.Int.DivMod
+public import Init.Data.Int.Order
 public import Trusted.MirSemantics
 
 /-!
@@ -29,7 +31,7 @@ open Trusted.MirAst Trusted.MirSemantics
 
 /-- The mathematical result, over `Int` (no wrap-around anywhere). -/
 def expectedInt (n d : Int) : Int :=
-  if d ≤ 0 then 0 else (2 * max n 0 + d) / (2 * d)
+  if d ≤ 0 then 0 else (2 * (if n ≤ 0 then 0 else n) + d) / (2 * d)
 
 /-- An i128 argument as MIR passes it: a signed 128-bit scalar. -/
 def i128Val (x : BitVec 128) : Val :=
@@ -38,8 +40,8 @@ def i128Val (x : BitVec 128) : Val :=
 /-- The result as MIR returns it. The mathematical result always fits i128
 (it is at most `n / d + 1` with `n < 2^127`; the `+1` needs `d ≥ 2`), and
 the proof shows that, so `BitVec.ofInt` never wraps. -/
-def i128Result (n d : Int) : Val :=
-  .scalar ⟨.i128, true, BitVec.ofInt 128 (expectedInt n d)⟩
+noncomputable def i128Result (n d : Int) : Val :=
+  .scalar ⟨.i128, true, bvOfInt 128 (expectedInt n d)⟩
 
 /-- For two i128 arguments `a` (num) and `b` (den), the returned value is
 `expectedInt` of their signed values. -/
@@ -49,13 +51,13 @@ def contract : SafeContractV2 where
   postReturn := fun q out =>
     ∀ a b : BitVec 128,
       q.args = [i128Val a, i128Val b] →
-      out.ret = i128Result a.toInt b.toInt
+      out.ret = i128Result (bvToInt a) (bvToInt b)
 
 /-- The program-wide property: body 0 (the selected unit) exists, satisfies
 the contract for every valid entry query, and never diverges. -/
 noncomputable def property (program : Program) : Prop :=
   ∃ body : Body,
-    getElem? program.bodies 0 = some body ∧
+    Trusted.MirSemantics.getElem? program.bodies 0 = some body ∧
     BodySatisfiesSafeContractV2 program 0 body contract ∧
     ∀ q : Query, ValidEntryArgsV2 body q →
       ¬ DivergesV2 (entryProgForBody program 0) q

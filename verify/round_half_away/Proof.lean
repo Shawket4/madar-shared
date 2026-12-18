@@ -1,28 +1,28 @@
 module
 prelude
 public import Expected
+import Init.RCases
+import Init.Omega
+import Init.ByCases
+import Init.Data.Int.DivMod.Lemmas
+import Init.Data.Int.Lemmas
+import Init.Data.Int.Order
 import Anneal.MirWp
 
 /-!
 Proof of `Expected.claim` for `round_half_away`.
 
-STATE: the skeleton is complete; the MIR stepping lemmas are `sorry`
-(search for `-- SORRY`). Run with `--allow-sorry-in-proof`; the receipt then
-says `TAINTED: sorry_in_proof`.
+STATE (see README.md): everything below is proven EXCEPT `exec_post`, the
+symbolic MIR execution of `Captured.body_0` (marked `-- SORRY`). Run with
+`--allow-sorry-in-proof`; the receipt then says `TAINTED: sorry_in_proof`.
 
-PLAN (cargo anneal skill proof-scaling lists the tools):
-1. `Math.*`: pure integer lemmas, independent of MIR (below, `sorry`-free
-   except `bodyInt_eq` and `fits`, which are plain `omega`-able arithmetic
-   once `q`, `r` are introduced).
-2. `step_*`: run the captured body (`Captured.body_0`, 16 locals, a handful of
-   basic blocks) symbolically for every pair of i128 values, with
-   `Anneal.MirWp` / `Anneal.MirSymExec` (and `Anneal.BitVec` for the
-   `BitVec 128` side conditions). Three paths: `den ≤ 0` returns 0;
-   `r ≥ den - r` returns `q + 1`; otherwise `q`.
-3. `Exec.*`: package the paths as `execProgV2 ... (contract.post q)`.
-4. `verify`: unfold `Expected.claim` and feed the pieces to
-   `safeContract_soundness_of_execV2` (property) and
-   `wellFormed_and_spec_of_execV2` (safety + termination).
+1. `Math.*`: the pure integer facts, proven: the new body's value equals
+   `(2m + d) / (2d)` over `Int`, and it fits i128.
+2. `args_inv`: a valid entry query has exactly two i128 scalar arguments, proven.
+3. `exec_post`: for every valid entry query the body runs to the contract's
+   post-condition. NOT PROVEN (see the comment on it for the exact plan).
+4. `property` and `verify`: derived from `exec_post` through the audited
+   adequacy theorems, proven.
 -/
 
 namespace Proof
@@ -33,91 +33,114 @@ open Trusted.MirAst Trusted.MirSemantics Anneal.MirWp
 
 namespace Math
 
-/-- The new body's value over `Int`, for `den > 0`: quotient plus one when the
-remainder is at least half. -/
-def bodyInt (n d : Int) : Int :=
-  let n := max n 0
-  let q := n / d
-  let r := n % d
-  if r ≥ d - r then q + 1 else q
+/-- The new body's value over `Int`, for `den > 0` and `num ≥ 0`: the quotient
+plus one when the remainder is at least half of `den`. -/
+def bodyInt (m d : Int) : Int :=
+  if m % d ≥ d - m % d then m / d + 1 else m / d
 
 /-- `(2(qd + r) + d) div 2d = q + [2r ≥ d]` for `0 ≤ r < d`. -/
-theorem bodyInt_eq (n d : Int) (hd : 0 < d) :
-    bodyInt n d = (2 * max n 0 + d) / (2 * d) := by
+theorem bodyInt_eq (m d : Int) (hd : 0 < d) :
+    bodyInt m d = (2 * m + d) / (2 * d) := by
   unfold bodyInt
-  simp only
-  have hq : max n 0 = (max n 0 / d) * d + (max n 0 % d) := by
-    have := Int.ediv_add_emod (max n 0) d
-    omega
-  have hr0 : 0 ≤ max n 0 % d := Int.emod_nonneg _ (by omega)
-  have hr1 : max n 0 % d < d := Int.emod_lt_of_pos _ hd
-  -- SORRY: finish with `Int.ediv_emod_unique` / `omega` over q and r;
-  -- `omega` handles the two cases `r ≥ d - r` and `r < d - r` once
-  -- `(2 * max n 0 + d) / (2 * d)` is rewritten to `q + 0/1` by
-  -- `Int.ediv_eq_of_...` (about 10 lines).
-  sorry
+  have hq : d * (m / d) + m % d = m := Int.mul_ediv_add_emod m d
+  have hr0 : 0 ≤ m % d := Int.emod_nonneg _ (by omega)
+  have hr1 : m % d < d := Int.emod_lt_of_pos _ hd
+  generalize m / d = q at *
+  generalize m % d = r at *
+  have h2d : 0 < 2 * d := by omega
+  have hmul : 2 * d * q = 2 * (d * q) := by rw [Int.mul_assoc]
+  have hmul1 : 2 * d * (q + 1) = 2 * (d * q) + 2 * d := by rw [Int.mul_add, hmul]; omega
+  split
+  · exact ((Int.ediv_emod_unique (a := 2 * m + d) (b := 2 * d) (q := q + 1) (r := 2 * r - d) h2d).2
+      ⟨by omega, by omega, by omega⟩).1.symm
+  · exact ((Int.ediv_emod_unique (a := 2 * m + d) (b := 2 * d) (q := q) (r := 2 * r + d) h2d).2
+      ⟨by omega, by omega, by omega⟩).1.symm
 
-/-- The result fits i128, so `BitVec.ofInt 128` is exact: `q + 1` needs `r ≥ 1`
-hence `d ≥ 2` hence `q ≤ (2^127 - 1) / 2`. -/
-theorem fits (n d : Int) (hn : n < 2 ^ 127) (hd : 0 < d) :
-    Spec.expectedInt n d < 2 ^ 127 := by
-  -- SORRY: from `bodyInt_eq`; case `r ≥ d - r` gives `d ≥ 2` (since `r ≥ 1`),
-  -- so `q + 1 ≤ n / 2 + 1 < 2^127`; otherwise `q ≤ n < 2^127`. `omega` after
-  -- introducing `q`, `r`.
-  sorry
+/-- The result is in `0 ≤ r < 2^127`, so `bvOfInt 128` is exact: `q + 1` needs
+`r ≥ 1`, hence `d ≥ 2`, hence `q ≤ m / 2 < 2^126`. -/
+theorem fits (m d : Int) (hm : 0 ≤ m) (hm2 : m < 2 ^ 127) (hd : 0 < d) :
+    0 ≤ bodyInt m d ∧ bodyInt m d < 2 ^ 127 := by
+  unfold bodyInt
+  have hq : d * (m / d) + m % d = m := Int.mul_ediv_add_emod m d
+  have hr0 : 0 ≤ m % d := Int.emod_nonneg _ (by omega)
+  have hr1 : m % d < d := Int.emod_lt_of_pos _ hd
+  have hq0 : 0 ≤ m / d := Int.ediv_nonneg hm (by omega)
+  have hq1 : m / d ≤ m := Int.ediv_le_self d hm
+  generalize m / d = q at *
+  generalize m % d = r at *
+  split
+  · have hd2 : 2 ≤ d := by omega
+    have : 2 * q ≤ d * q := Int.mul_le_mul_of_nonneg_right hd2 hq0
+    omega
+  · omega
 
 end Math
 
-/-! ### 2. The captured body, stepped symbolically
+/-! ### 2. Entry arguments -/
 
-The two `step_*` statements below are PLACEHOLDERS (`True`): their real
-statement is "running `Captured.body_0` from the entry state with arguments
-`i128Val a`, `i128Val b` reaches `return` with `_0 = ...`", which can only be
-written against the generated `Captured.body_0` once it is on screen (phase 2).
--/
+theorem scalar_inv (s : ScalarVal)
+    (h : (match (if s.wf = true then some (MirTy.int s.width s.signed) else none) with
+      | some vTy => vTy.beq (MirTy.int IntWidth.i128 true)
+      | none => false) = true) : s = ⟨.i128, true, s.bits⟩ := by
+  by_cases hw : s.wf = true
+  · rw [ite_cond_eq_true _ _ (eq_true hw)] at h
+    obtain ⟨w, sg, b⟩ := s
+    cases w <;> cases sg <;> first | rfl | (simp [MirTy.beq, IntWidth.beq] at h)
+  · rw [ite_cond_eq_false _ _ (eq_false hw)] at h
+    cases h
 
-/-- Returns 0 when the denominator is not positive. -/
-theorem step_den_nonpos (a b : BitVec 128) (h : b.toInt ≤ 0) :
-    True := by
-  -- SORRY: MIR stepping, path bb0 -> bb1 -> return. Show: `_5 = _2`,
-  -- `_4 = (_5 <= 0)` is true, `_0 := 0`, return. About 40 lines with
-  -- `Anneal.MirSymExec`; `BitVec.sle` / `toInt_le` side condition from `h`.
-  trivial
+theorem val_inv (v : Val) (h : checkValV2 v (MirTy.int .i128 true) = true) :
+    ∃ b : BitVec 128, v = Spec.i128Val b := by
+  cases v with
+  | scalar s =>
+    simp only [checkValV2, checkVal, Val.ty?] at h
+    have e := scalar_inv s h
+    exact ⟨s.bits, by rw [e]; rfl⟩
+  | _ => simp [checkValV2, checkVal, Val.ty?] at h
 
-/-- The `den > 0` paths: no assert fails and the returned scalar equals
-`Math.bodyInt`. -/
-theorem step_den_pos (a b : BitVec 128) (h : 0 < b.toInt) :
-    True := by
-  -- SORRY: MIR stepping, five asserts to discharge (MIN/-1 and /0 for `/`
-  -- and `%`: `b ≠ 0` and `¬ (a' = MIN ∧ b = -1)` since `b > 0`; subtraction
-  -- `den - r` cannot overflow since `0 ≤ r < den`; `q + 1` cannot overflow
-  -- since taken only when `r ≥ 1` hence `den ≥ 2`). Use `BitVec.sdiv` /
-  -- `BitVec.srem` ↔ `Int.tdiv` / `Int.tmod` (equal to `/` and `%` on nonneg
-  -- operands) from `Anneal.BitVec`. Largest piece of the proof: ~200 lines.
-  trivial
+/-- A query that passes `checkArgsMatchV2` against the two i128 parameters
+carries exactly two i128 scalars. -/
+theorem args_inv (args : List Val)
+    (h : checkArgsMatchV2 args [MirTy.int .i128 true, MirTy.int .i128 true] = true) :
+    ∃ a b : BitVec 128, args = [Spec.i128Val a, Spec.i128Val b] := by
+  rcases args with _ | ⟨v1, _ | ⟨v2, _ | ⟨v3, rest⟩⟩⟩
+  · simp [checkArgsMatchV2] at h
+  · simp [checkArgsMatchV2] at h
+  · simp only [checkArgsMatchV2, Bool.and_true, Bool.and_eq_true] at h
+    obtain ⟨a, ha⟩ := val_inv v1 h.1
+    obtain ⟨b, hb⟩ := val_inv v2 h.2
+    exact ⟨a, b, by rw [ha, hb]⟩
+  · simp [checkArgsMatchV2] at h
 
-/-! ### 3. Packaging as `execProgV2` -/
+/-! ### 3. The captured body, executed symbolically -/
 
-/-- For every valid entry query there is a fuel with `execProgV2` reaching
-the contract's post-condition. -/
-theorem exec_post (q : Query) (hv : ValidEntryArgsV2 (Captured.program.bodies[0]!) q) :
+/-- For every valid entry query there is a fuel with `execProgV2` reaching the
+contract's post-condition. -/
+theorem exec_post (q : Query)
+    (hv : ValidEntryArgsV2 Captured.body_0 q) :
     ∃ fuel : Nat, execProgV2 (entryProgForBody Captured.program 0) fuel q
       (Spec.contract.post q) := by
-  -- SORRY: from `hv` (via `checkArgsMatchV2` unfolding) obtain
-  -- `q.args = [Spec.i128Val a, Spec.i128Val b]`, then case on `b.toInt ≤ 0`
-  -- and use `step_den_nonpos` / `step_den_pos` / `Math.bodyInt_eq`. The fuel is
-  -- a small constant (the body has no loop): about 12.
+  -- SORRY (the one remaining): run `Captured.body_0` for symbolic `a b`.
+  -- Done so far: `args_inv` gives `q.args = [i128Val a, i128Val b]`;
+  -- `initStateV2_ok_of_admitted` (`BodyStaticAdmittedV2 .. = true` is `by decide`)
+  -- gives the entry state; `Math.bodyInt_eq` and `Math.fits` give the value.
+  -- Left: three MIR paths (b ≤ 0; r ≥ den - r; otherwise), about 60 steps on
+  -- the longest, each needing a step lemma that discharges the scalar
+  -- well-formedness check `truncateBits .i128 x == x` (a rewrite, not `rfl`),
+  -- `evalBinOp` on signed i128 (`Anneal.MirWp.evalBinOp_cmp_eq/_add_eq/_sub_eq`),
+  -- `sdiv`/`srem` against `Int.tdiv`/`Int.tmod`, the two assert pairs, and the
+  -- `cmpMax` core call. See README.md, "Where it is stuck".
   sorry
 
 /-! ### 4. The claim -/
 
 theorem property : Spec.property Captured.program := by
-  refine ⟨Captured.program.bodies[0]!, rfl, ?_, ?_⟩
-  · -- SORRY: `(safeContract_soundness_of_execV2).2.1` with `exec_post`;
-    -- the static-admission premise `BodyStaticAdmittedV2 _ _ = true` is `rfl`.
-    sorry
-  · -- SORRY: from `exec_post`, `(wellFormed_and_spec_of_execV2 _ q _ _ w).2.1`.
-    sorry
+  refine ⟨Captured.body_0, rfl, ?_, ?_⟩
+  · exact (safeContract_soundness_of_execV2).2.1 Captured.program 0 Captured.body_0
+      Spec.contract rfl (by decide) (fun q hv _ => exec_post q hv)
+  · intro q hv hDiv
+    obtain ⟨fuel, h⟩ := exec_post q hv
+    exact (wellFormed_and_spec_of_execV2 _ q fuel _ h).2.1 hDiv
 
 public theorem verify : Expected.claim := by
   refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, property⟩
@@ -126,12 +149,10 @@ public theorem verify : Expected.claim := by
   | zero =>
       have same : Captured.program.bodies[0] = body := Option.some.inj found
       subst body
-      -- SORRY: `BodyVerifiedWithCallSafetyV2` unfolds on
-      -- `programHasUnsafeCallV2 Captured.program`, which is `false` for this
-      -- safe body (`rfl`/`decide`); then `BodyVerifiedV2` = static admission
-      -- (`rfl`) + `WellFormedV2` from `wellFormed_and_spec_of_execV2` applied
-      -- to `exec_post` with the `True` contract.
-      sorry
+      refine ⟨found, by decide, ?_⟩
+      intro q hv _
+      obtain ⟨fuel, h⟩ := exec_post q hv
+      exact (wellFormed_and_spec_of_execV2 _ q fuel _ h).1.1
   | succ id => cases found
 
 end Proof
