@@ -1,7 +1,7 @@
 name: anneal (weekly)
 
-# Not a PR gate: weekly and on demand only. Proves (so far: skeleton, with
-# `sorry`) verify/round_half_away. It never builds or touches shipped binaries.
+# Not a PR gate: weekly and on demand only. Proves (so far: everything but
+# the MIR execution lemma `exec_post`, one `sorry`) verify/round_half_away. It never builds or touches shipped binaries.
 on:
   workflow_dispatch: {}
   schedule:

@@ -26,16 +26,83 @@ not `2 * num + den`, which overflowed past `num` about 8.5e37.
 
 ## State
 
-**Spec complete, proof unfinished.** Effort so far: about 1 hour, writing only
-(the spec, the proof skeleton, the arithmetic lemma statements); the checker has
-not been run on any of it yet. The MIR stepping lemmas are `sorry`, marked
-`-- SORRY` with what remains (the design's estimate is 300 to 600 lines of
-Lean). Owner asked to measure effort before writing more, so the proof stops
-here until that measurement is read.
+**Spec complete and compiling; proof 1 `sorry` away from done.** Effort: about
+2.5 hours of checker-driven work on 2026-12-19 (the first time the checker ran
+on any of it; the earlier skeleton did not compile: the Spec lacked `Int`
+division imports and used names that do not exist, and `Proof.lean` had
+placeholder `True` lemmas). Pinned `cargo-anneal 0.2.0-alpha.18`, Lean 4.35.0.
+
+Local receipt (this box has no sandbox, so it is also `unsandboxed_elaboration`):
+`tainted_selected_unit_verified`, taints `sorry_in_proof` (exactly one
+declaration, `Proof.exec_post`) and `unsandboxed_elaboration`; axioms
+`[propext, sorryAx]`; about 80 s per verify run.
+
+Proven (no `sorry`):
+
+- `Math.bodyInt_eq`: for `d > 0`, `(if m % d >= d - m % d then m / d + 1 else m / d) = (2m + d) / (2d)`
+  over `Int` (no precondition on `m`).
+- `Math.fits`: for `0 <= m < 2^127`, `d > 0` the result is in `[0, 2^127)`, so
+  the spec's `bvOfInt 128` never wraps: `q + 1` needs `r >= 1`, hence `d >= 2`,
+  hence `q < 2^126`.
+- `args_inv`: a query that passes `checkArgsMatchV2` against the two i128
+  parameters is exactly `[i128Val a, i128Val b]`.
+- `property` and `verify` (the whole `Expected.claim`: `UnitTheoremV2`, the
+  contract, termination, `BodyVerifiedV2`) are derived from `exec_post` through
+  the audited adequacy theorems (`safeContract_soundness_of_execV2`,
+  `wellFormed_and_spec_of_execV2`).
+
+### Where it is stuck: `Proof.exec_post`
+
+`exec_post q (hv : ValidEntryArgsV2 body_0 q) : ∃ fuel, execProgV2 P fuel q (contract.post q)`:
+run the captured MIR (`capture/Captured.lean`, 12 basic blocks, 29 locals) for
+symbolic `a b : BitVec 128`. No spec weakening was needed; the spec is right
+for the shipped code (the capture has `overflowChecks := false`, so `den - r`
+and `q + 1` wrap in the model, and the proof must show they do not, which
+`Math.fits` supplies).
+
+What was tried and learned:
+
+1. `refine runsV2_step (s' := ?_) (by with_unfolding_all rfl) ?_` repeated
+   steps the entry state through `storageLive`, `storageLive`, `storageLive`
+   (3 steps) and then stops: the 4th statement `_5 = copy _2` is an `assign`,
+   whose `writePlaceDestV2` first checks `checkValV2 val ty`, which for a scalar
+   is `truncateBits .i128 bits == bits` on SYMBOLIC `bits`. That is a rewrite
+   (`truncateBits` of a 128-bit vector is the identity), not a defeq, so `rfl`
+   is stuck. Every later assign hits the same wall, plus `evalBinOp` on signed
+   i128 (`evalBinOp_cmp_eq/_add_eq/_sub_eq` exist in `Anneal.MirWp.Scalars`; div
+   and rem need `intTdiv/intTmod` against `Int./`,`%` on non-negative operands),
+   the two `assert` pairs (`/0`, `MIN/-1`), the `cmpMax` core call, a
+   `switchInt` on a computed bool (twice), and the return with
+   `deallocateFrameLocalsV2`.
+2. `simp [evalStepV2, evalStatementV2, ...]` unfolds the whole body and leaves
+   `getElem?` terms stuck; not usable as an interpreter without a curated
+   simp set.
+3. The intended route (`V2StepShield.lean`) is per-statement lemmas
+   (`evalStepV2_assign_local` takes `hRv`, `hW`, `hHaz`; `evalStepV2_storageLive`,
+   `_storageDead`, `evalStepV2_coreCall_ok`, `evalStepV2_return_entry_ok`,
+   `runsV2_switchInt_bool`) with the state written as explicit
+   `stateV2 (frameV2 0 b i L) cm m`. `hW` is proven by
+   `unfold writePlaceDestV2; rw [checkValV2_i128 x]`, the one missing helper.
+   `initStateV2_ok_of_admitted` gives the entry state; `BodyStaticAdmittedV2 .. = true`
+   is `by decide` (works).
+
+Estimate of what remains: about 6 to 10 more hours: (a) four small helper lemmas
+(`checkValV2` of an i128/bool scalar; `decodeScalar ⟨.i128,true,x⟩ = bvToInt x`;
+`truncateBits .i128 x = x`; `bvToInt (bvOfInt 128 z) = z` in range), (b) about 25
+distinct assign/assert/switch steps over three paths (den <= 0: 11 steps; the
+other two: about 60 each, sharing a prefix of about 50), each a few lines once the
+helpers exist, (c) the `cmpMax` and return-memory side conditions.
+
+Local fast loop that made the above cheap (about 1 s per file): compile `Captured`,
+`Spec`, `Expected`, `Proof` directly with the bundled `lean`
+(`~/.cache/anneal/toolchain/*/lean/bin/lean`) and
+`LEAN_PATH=<toolchain>/lean/lib/lean:<toolchain>/share/anneal/prebuilt/lib:<out dir>`,
+using the files from `cargo anneal verify --artifacts <dir>`; the full verify only
+for the final receipt (it rebuilds the theory every time when unsandboxed).
 
 Until the proof is finished, the receipt says `TAINTED: sorry_in_proof`
-(`taint_reasons == ["sorry_in_proof"]`). That is accepted. A tainted receipt
-is not a proof.
+(`taint_reasons == ["sorry_in_proof"]`). That is accepted by the workflow. A tainted
+receipt is not a proof.
 
 ## Run it locally
 
