@@ -19,6 +19,10 @@ crate-type = ["cdylib", "rlib"]
 [features]
 # The customer pages (ordering, menu, loyalty, bookings): what they compute.
 public = [
+    "dep:wasm-bindgen",
+    "dep:serde",
+    "dep:serde-wasm-bindgen",
+    "dep:tsify",
     "dep:madar-catalog",
     "dep:madar-money",
     "madar-money/tsify",
@@ -42,18 +46,32 @@ full = [
 # The self-serve menu import (madar-menu with its Foodics reader), a package of
 # its own: the dashboard loads it when the import dialog opens, so neither boot
 # package carries the reader.
-menu = ["dep:madar-menu"]
+menu = [
+    "dep:wasm-bindgen",
+    "dep:serde",
+    "dep:serde-wasm-bindgen",
+    "dep:tsify",
+    "dep:madar-menu",
+]
 # The Rewards card designer and its rules (madar-card: designs, tracks,
 # audiences, messages), a package of its own: the dashboard loads it when a
 # Rewards page that needs it opens, so neither boot package carries it.
-card = ["dep:madar-card"]
+card = [
+    "dep:wasm-bindgen",
+    "dep:serde",
+    "dep:serde-wasm-bindgen",
+    "dep:tsify",
+    "dep:madar-card",
+]
 
 [dependencies]
+# Optional, enabled by public/menu/card: lib.rs is empty without one of them, so a
+# default-feature build would otherwise carry them unused (cargo::unused_dependencies).
 # Exactly the wasm-bindgen CLI's version: the glue it writes must match.
-wasm-bindgen = "=0.2.129"
-serde = { version = "1", features = ["derive"] }
-serde-wasm-bindgen = "0.6"
-tsify = { version = "0.5", default-features = false, features = ["js"] }
+wasm-bindgen = { version = "=0.2.129", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+serde-wasm-bindgen = { version = "0.6", optional = true }
+tsify = { version = "0.5", default-features = false, features = ["js"], optional = true }
 
 madar-catalog = { path = "../madar-catalog", features = ["tsify"], optional = true }
 madar-money = { path = "../madar-money", optional = true }

@@ -19,7 +19,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::tax::Minor;
+use crate::Minor;
 
 /// A selected add-on: its CHARGED delta per unit (already resolved at
 /// selection time — swap families clamp upstream) and how many.
@@ -27,14 +27,14 @@ use crate::tax::Minor;
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub struct Addon {
     pub price_modifier: Minor,
-    pub quantity: Minor,
+    pub quantity: i64,
 }
 
 /// A sale line as both sides state it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub struct LineShape {
-    pub quantity: Minor,
+    pub quantity: i64,
     /// The size-resolved unit price.
     pub unit_price: Minor,
     pub addons: Vec<Addon>,
@@ -46,8 +46,8 @@ pub struct LineShape {
 /// optional's price. (The server's `charged_addon_per_unit +
 /// optional_per_unit`.)
 pub fn extras_per_unit(addons: &[Addon], optionals: &[Minor]) -> Minor {
-    let addons = addons.iter().fold(0, |sum: Minor, a| {
-        sum.saturating_add(a.price_modifier.saturating_mul(a.quantity))
+    let addons = addons.iter().fold(Minor::ZERO, |sum: Minor, a| {
+        sum.saturating_add(a.price_modifier.saturating_times(a.quantity))
     });
     optionals
         .iter()
@@ -56,8 +56,8 @@ pub fn extras_per_unit(addons: &[Addon], optionals: &[Minor]) -> Minor {
 
 /// [`extras_per_unit`], or `None` when a step leaves i64.
 pub fn checked_extras_per_unit(addons: &[Addon], optionals: &[Minor]) -> Option<Minor> {
-    let addons = addons.iter().try_fold(0, |sum: Minor, a| {
-        sum.checked_add(a.price_modifier.checked_mul(a.quantity)?)
+    let addons = addons.iter().try_fold(Minor::ZERO, |sum: Minor, a| {
+        sum.checked_add(a.price_modifier.checked_times(a.quantity)?)
     })?;
     optionals
         .iter()
@@ -66,13 +66,13 @@ pub fn checked_extras_per_unit(addons: &[Addon], optionals: &[Minor]) -> Option<
 
 /// A line as charged, before any reward: the charged price of one unit ×
 /// quantity. The server's `ResolvedItem::charged_subtotal`.
-pub fn charged_subtotal(charged_per_unit: Minor, quantity: Minor) -> Minor {
-    charged_per_unit.saturating_mul(quantity)
+pub fn charged_subtotal(charged_per_unit: Minor, quantity: i64) -> Minor {
+    charged_per_unit.saturating_times(quantity)
 }
 
 /// [`charged_subtotal`], or `None` past i64.
-pub fn checked_charged_subtotal(charged_per_unit: Minor, quantity: Minor) -> Option<Minor> {
-    charged_per_unit.checked_mul(quantity)
+pub fn checked_charged_subtotal(charged_per_unit: Minor, quantity: i64) -> Option<Minor> {
+    charged_per_unit.checked_times(quantity)
 }
 
 /// What `line` comes to, before any reward, staff comp or discount.
@@ -104,7 +104,7 @@ const MINOR_TS: &str = "/** Whole piastres. */\nexport type Minor = number;";
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub struct PickShape {
     /// Units of the pick per combo unit.
-    pub quantity: Minor,
+    pub quantity: i64,
     /// What one unit of it adds to the combo's price: its choice's surcharge
     /// plus a bigger size's extra (`PartQuote::surcharge_unit`).
     pub surcharge_unit: Minor,
@@ -118,7 +118,7 @@ pub struct PickShape {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "tsify", derive(tsify::Tsify))]
 pub struct ComboShape {
-    pub quantity: Minor,
+    pub quantity: i64,
     /// P: the combo's own price.
     pub price: Minor,
     pub picks: Vec<PickShape>,
@@ -137,20 +137,22 @@ pub enum CartLineShape {
 /// What a combo's picks add to ONE combo unit: Σ pick quantity × (its
 /// surcharge + its extras). The server's `ComboQuote::unit_total` less P.
 pub fn combo_extras(picks: &[PickShape]) -> Minor {
-    picks.iter().fold(0, |sum: Minor, p| {
+    picks.iter().fold(Minor::ZERO, |sum: Minor, p| {
         sum.saturating_add(
-            p.quantity
-                .saturating_mul(p.surcharge_unit.saturating_add(p.extras_unit)),
+            p.surcharge_unit
+                .saturating_add(p.extras_unit)
+                .saturating_times(p.quantity),
         )
     })
 }
 
 /// [`combo_extras`], or `None` when a step leaves i64.
 pub fn checked_combo_extras(picks: &[PickShape]) -> Option<Minor> {
-    picks.iter().try_fold(0, |sum: Minor, p| {
+    picks.iter().try_fold(Minor::ZERO, |sum: Minor, p| {
         sum.checked_add(
-            p.quantity
-                .checked_mul(p.surcharge_unit.checked_add(p.extras_unit)?)?,
+            p.surcharge_unit
+                .checked_add(p.extras_unit)?
+                .checked_times(p.quantity)?,
         )
     })
 }
@@ -177,7 +179,7 @@ pub fn checked_cart_line_unit(line: &CartLineShape) -> Option<Minor> {
     }
 }
 
-fn quantity_of(line: &CartLineShape) -> Minor {
+fn quantity_of(line: &CartLineShape) -> i64 {
     match line {
         CartLineShape::Item(l) => l.quantity,
         CartLineShape::Combo(c) => c.quantity,
@@ -198,14 +200,14 @@ pub fn checked_cart_line_total(line: &CartLineShape) -> Option<Minor> {
 /// A cart's items total: Σ [`cart_line_total`], before any deal, discount,
 /// tax or fee (the server's `CartQuote::items_total`).
 pub fn cart_subtotal(lines: &[CartLineShape]) -> Minor {
-    lines
-        .iter()
-        .fold(0, |sum: Minor, l| sum.saturating_add(cart_line_total(l)))
+    lines.iter().fold(Minor::ZERO, |sum: Minor, l| {
+        sum.saturating_add(cart_line_total(l))
+    })
 }
 
 /// [`cart_subtotal`], or `None` when a step leaves i64.
 pub fn checked_cart_subtotal(lines: &[CartLineShape]) -> Option<Minor> {
-    lines.iter().try_fold(0, |sum: Minor, l| {
+    lines.iter().try_fold(Minor::ZERO, |sum: Minor, l| {
         sum.checked_add(checked_cart_line_total(l)?)
     })
 }
@@ -312,44 +314,48 @@ pub mod vectors {
     pub fn generate() -> Vec<LineVector> {
         let mut out = Vec::new();
         // Normal lines: a grid over quantity, price, add-ons and optionals.
-        let addon_sets: [&[Addon]; 5] = [
-            &[],
-            &[Addon {
-                price_modifier: 500,
+        let addon_sets: [Vec<Addon>; 5] = [
+            vec![],
+            vec![Addon {
+                price_modifier: Minor::new(500),
                 quantity: 1,
             }],
-            &[
+            vec![
                 Addon {
-                    price_modifier: 250,
+                    price_modifier: Minor::new(250),
                     quantity: 2,
                 },
                 Addon {
-                    price_modifier: 1000,
+                    price_modifier: Minor::new(1000),
                     quantity: 1,
                 },
             ],
             // A swap priced as the base: charged at zero.
-            &[Addon {
-                price_modifier: 0,
+            vec![Addon {
+                price_modifier: Minor::ZERO,
                 quantity: 3,
             }],
             // A replayed modifier priced below nothing (the server refuses the
             // line later; the total itself is still plain arithmetic).
-            &[Addon {
-                price_modifier: -700,
+            vec![Addon {
+                price_modifier: Minor::new(-700),
                 quantity: 1,
             }],
         ];
-        let optional_sets: [&[Minor]; 3] = [&[], &[300], &[150, 0, 45]];
-        for &qty in &[0, 1, 2, 7] {
-            for &unit in &[0, 1, 2500, 5000] {
+        let optional_sets: [Vec<Minor>; 3] = [
+            vec![],
+            vec![Minor::new(300)],
+            vec![Minor::new(150), Minor::ZERO, Minor::new(45)],
+        ];
+        for &qty in &[0_i64, 1, 2, 7] {
+            for &unit in &[0_i64, 1, 2500, 5000] {
                 for (ai, addons) in addon_sets.iter().enumerate() {
                     for (oi, optionals) in optional_sets.iter().enumerate() {
                         out.push(case(
                             &format!("line q{qty} u{unit} a{ai} o{oi}"),
                             LineShape {
                                 quantity: qty,
-                                unit_price: unit,
+                                unit_price: Minor::new(unit),
                                 addons: addons.to_vec(),
                                 optionals: optionals.to_vec(),
                             },
@@ -391,19 +397,19 @@ mod tests {
     fn a_normal_line_multiplies_every_extra_by_the_quantity() {
         let l = LineShape {
             quantity: 3,
-            unit_price: 1500,
+            unit_price: Minor::new(1500),
             addons: vec![
                 Addon {
-                    price_modifier: 500,
+                    price_modifier: Minor::new(500),
                     quantity: 1,
                 },
                 Addon {
-                    price_modifier: 250,
+                    price_modifier: Minor::new(250),
                     quantity: 2,
                 },
             ],
-            optionals: vec![300],
+            optionals: vec![Minor::new(300)],
         };
-        assert_eq!(line_total(&l), (1500 + 500 + 500 + 300) * 3);
+        assert_eq!(line_total(&l), Minor::new((1500 + 500 + 500 + 300) * 3));
     }
 }

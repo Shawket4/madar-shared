@@ -30,7 +30,11 @@
 //! - [`caps`] (sweep M2): the largest unit price, line quantity, add-on
 //!   quantity and stored figure, with the refusal they share.
 //! - [`Minor`] (sweep M2): whole piastres with no arithmetic operators, every
-//!   operation checked or saturating; an `i64` on every wire.
+//!   operation checked or saturating; an `i64` on every wire. The money
+//!   modules ([`tax`], [`bill`], [`line`], [`loyalty`], [`serve`]) hold their
+//!   figures as `Minor` (counts stay `i64`); [`alloc`], [`metrics`], [`cost`],
+//!   [`waste`], [`discount`], [`staff_comp`], [`staff_pool`] and [`caps`] stay
+//!   raw integers.
 //! - [`vectors`]: the vector files, for consumer tests that pin their own
 //!   code (SQL, bill assembly) to the same bytes.
 //!

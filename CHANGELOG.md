@@ -3,6 +3,29 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.26.0 (unreleased): Release C
+
+### madar-money: money is `Minor` (M1, S3, breaking)
+
+**What changes:** the whole-piastre figures of `tax`, `bill`, `line`, `serve` and `loyalty::covered_minor` are
+the `Minor` newtype (no `+ - * /`, every operation named) instead of a raw `i64`. No behaviour changes: the
+arithmetic is the same wherever it stays inside i64, and past it a kernel saturates as before.
+
+- Converted modules: `tax`, `bill`, `line`, `serve`, `loyalty::covered_minor`. `tax::Minor` and `serve::Minor`
+  are now `pub use crate::Minor` (the paths keep working; they were `i64` aliases).
+- The quantity fields are counts, so they are `i64`, not money: `line::{Addon, LineShape, PickShape,
+  ComboShape}.quantity`, `bill::BillLine.reward_units`, and the `quantity` argument of
+  `charged_subtotal` / `checked_charged_subtotal`.
+- Stays raw: `alloc` (the anneal target compiles it standalone; `Minor::split` is the typed door), `metrics`,
+  `cost`, `waste`, `discount`, `staff_comp`, `staff_pool`, `caps`.
+- Callers in `madar-web`, `madar-till` and `madar-catalog` convert at the call (`Minor::new(x)` in, `.get()`
+  out); their own figures and the wasm exports keep `f64` / `i64`.
+- Every vector file is byte-identical; the wire (serde) is identical; the wasm `.d.ts` is identical except four
+  `quantity` fields (`Addon`, `LineShape`, `PickShape`, `ComboShape`), which print `number` instead of `Minor`
+  (the same TypeScript type).
+- New test `tests/vector_roundtrip.rs`: every vector file decoded into its typed structs and encoded again
+  equals the file as JSON.
+
 ## v0.25.0 (unreleased): Release B
 
 ### madar-money: money limits, kernels that never wrap, an additive `Minor` (sweep M2)
