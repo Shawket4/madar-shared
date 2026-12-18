@@ -21,6 +21,26 @@ server's replayed-sale window (30 minutes) does nothing.
   `madar-inventory`.
 - `vectors/replay_current.json` gains the op's envelope, regenerated from madar-core.
 
+### madar-money, madar-till, madar-catalog, madar-web: money is i64 (the money widening, breaking)
+
+**What changes:** every whole-piastre figure that was still an `i32` is an `i64`, as the backend's
+money columns become `bigint` (owner, 2026-12-19). No result changes for a figure inside the 32-bit
+range; counts, points, stamps, minutes and bps stay `i32`.
+
+- `madar-money::staff_comp`: every money field and `group_allowance()` are `i64` (`quantity` and
+  `required_min` stay `i32`); the saturating products now saturate at the `i64` limits.
+- `madar-money::discount::DiscountFields.discount_amount` is `Option<i64>`.
+- `madar-money::caps::till_range(field, piastres) -> Result<i64, OverCap>`: NEW. The same 32-bit
+  range check as `stored`, returning the figure wide: what a v0.19-v0.26 till can read stays in its
+  range while the cell is `bigint`.
+- `madar-till::reconcile`: `Input.declared_amount`, `PlannedLine.system_total/declared_amount` and
+  `plan_lines`' closing cash are `i64`; a line's system total still saturates at the 32-bit range
+  (it is stored where an old till reads it).
+- `madar-catalog::staff::StaffLine.unit_price/optionals_per_unit` are `i64`; `comp_input` no longer
+  clamps catalogue prices to `i32`.
+- `madar-web`: the till reconcile mirror's money is `i64` (the wasm boundary is unchanged: JS numbers).
+- Vectors: no byte changed.
+
 ## v0.26.0 (unreleased): Release C
 
 ### madar-money: money is `Minor` (M1, S3, breaking)
