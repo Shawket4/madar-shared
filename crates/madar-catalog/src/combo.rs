@@ -830,6 +830,7 @@ mod tests {
         use madar_money::line::{
             cart_line_total, cart_line_unit, CartLineShape, ComboShape, PickShape,
         };
+        use madar_money::Minor;
         let v = load();
         let mut quoted = 0;
         for c in &v.cases {
@@ -838,19 +839,19 @@ mod tests {
             };
             let line = CartLineShape::Combo(ComboShape {
                 quantity: q.quantity,
-                price: q.price,
+                price: Minor::new(q.price),
                 picks: q
                     .parts
                     .iter()
                     .map(|p| PickShape {
                         quantity: p.pick_quantity,
-                        surcharge_unit: p.surcharge_unit,
-                        extras_unit: p.extras_unit,
+                        surcharge_unit: Minor::new(p.surcharge_unit),
+                        extras_unit: Minor::new(p.extras_unit),
                     })
                     .collect(),
             });
-            assert_eq!(cart_line_unit(&line), q.unit_total, "{}", c.name);
-            assert_eq!(cart_line_total(&line), q.line_total(), "{}", c.name);
+            assert_eq!(cart_line_unit(&line).get(), q.unit_total, "{}", c.name);
+            assert_eq!(cart_line_total(&line).get(), q.line_total(), "{}", c.name);
             quoted += 1;
         }
         assert!(quoted >= 10);

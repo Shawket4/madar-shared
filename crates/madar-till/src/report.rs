@@ -22,6 +22,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use madar_money::Minor;
 use madar_time::OffsetDateTime;
 
 /// One tender of a sale (`order_payments`).
@@ -218,13 +219,14 @@ pub fn refund_splits(
     let mut out = Vec::with_capacity(refunds.len());
     for r in refunds {
         let split = r.known.unwrap_or_else(|| {
-            madar_money::tax::refund_split(
-                order_total,
-                order_tax,
-                order_service_charge,
-                before,
-                r.amount,
-            )
+            let (tax, service_charge) = madar_money::tax::refund_split(
+                Minor::new(order_total),
+                Minor::new(order_tax),
+                Minor::new(order_service_charge),
+                Minor::new(before),
+                Minor::new(r.amount),
+            );
+            (tax.get(), service_charge.get())
         });
         before += r.amount;
         out.push((r.key.clone(), split));
@@ -338,11 +340,12 @@ pub fn by_person(sales: &[Sale]) -> Vec<PersonLine> {
             e.2 += o.tip;
             continue;
         }
-        let totals: Vec<i64> = o.shares.iter().map(|s| s.total).collect();
-        let tips: Vec<i64> = o.shares.iter().map(|s| s.tip).collect();
-        let totals = madar_money::serve::over(tendered, &totals);
-        let tips = madar_money::serve::over(o.tip, &tips);
+        let totals: Vec<Minor> = o.shares.iter().map(|s| Minor::new(s.total)).collect();
+        let tips: Vec<Minor> = o.shares.iter().map(|s| Minor::new(s.tip)).collect();
+        let totals = madar_money::serve::over(Minor::new(tendered), &totals);
+        let tips = madar_money::serve::over(Minor::new(o.tip), &tips);
         for ((s, total), tip) in o.shares.iter().zip(totals).zip(tips) {
+            let (total, tip) = (total.get(), tip.get());
             let e = people.entry(Some(s.person.as_str())).or_insert((0, 0, 0));
             e.0 += 1;
             e.1 += total;
@@ -874,9 +877,13 @@ mod tests {
             ],
         );
         assert_eq!(out[0], ("b".to_string(), (152, 0)));
-        assert_eq!(
-            out[1].1,
-            madar_money::tax::refund_split(5700, 700, 0, 1234, 333)
+        let (tax, service_charge) = madar_money::tax::refund_split(
+            Minor::new(5700),
+            Minor::new(700),
+            Minor::ZERO,
+            Minor::new(1234),
+            Minor::new(333),
         );
+        assert_eq!(out[1].1, (tax.get(), service_charge.get()));
     }
 }

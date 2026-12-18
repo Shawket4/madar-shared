@@ -184,11 +184,12 @@ mod public {
         value: &str,
     ) -> Result<f64, JsError> {
         use madar_money::bill::{discount_on, rule_of, BillDiscount};
+        use madar_money::Minor;
         let value = value
             .parse::<rust_decimal::Decimal>()
             .map_err(|_| JsError::new("expected a decimal string"))?;
         let rule = rule_of(discount_type.as_deref(), value);
-        Ok(discount_on(int(subtotal)?, BillDiscount::Rule(rule)) as f64)
+        Ok(discount_on(Minor::new(int(subtotal)?), BillDiscount::Rule(rule)).get() as f64)
     }
 
     // ── the storefront cart (madar-money `line`, madar-catalog `combo`) ──
@@ -197,26 +198,26 @@ mod public {
     /// combo's price and what its picks add.
     #[wasm_bindgen]
     pub fn cart_line_unit(line: Ts<CartLineShape>) -> Result<f64, JsError> {
-        Ok(madar_money::line::cart_line_unit(&line.to_rust()?) as f64)
+        Ok(madar_money::line::cart_line_unit(&line.to_rust()?).get() as f64)
     }
 
     /// What a cart line is charged: one unit × its quantity.
     #[wasm_bindgen]
     pub fn cart_line_total(line: Ts<CartLineShape>) -> Result<f64, JsError> {
-        Ok(madar_money::line::cart_line_total(&line.to_rust()?) as f64)
+        Ok(madar_money::line::cart_line_total(&line.to_rust()?).get() as f64)
     }
 
     /// A cart's items total, before any deal, discount, tax or fee (the
     /// cart quote's `items_total`).
     #[wasm_bindgen]
     pub fn cart_subtotal(lines: Vec<Ts<CartLineShape>>) -> Result<f64, JsError> {
-        Ok(madar_money::line::cart_subtotal(&each(lines)?) as f64)
+        Ok(madar_money::line::cart_subtotal(&each(lines)?).get() as f64)
     }
 
     /// What a combo's picks add to ONE combo unit.
     #[wasm_bindgen]
     pub fn combo_extras(picks: Vec<Ts<PickShape>>) -> Result<f64, JsError> {
-        Ok(madar_money::line::combo_extras(&each(picks)?) as f64)
+        Ok(madar_money::line::combo_extras(&each(picks)?).get() as f64)
     }
 
     /// What one unit of a pick adds to the combo's price, from the public
