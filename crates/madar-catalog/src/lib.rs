@@ -60,6 +60,7 @@
 //! category pictures by hand-written `vectors/category_image_vectors.json`.
 
 pub mod category_image;
+pub mod choice;
 pub mod combined;
 pub mod combo;
 pub mod deal;
