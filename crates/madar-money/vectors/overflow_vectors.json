@@ -1,0 +1,48 @@
+{
+  "about": "Sweep M2 (2026-12-12): the shared integer kernels at and past the i64/i128 bounds, hand-computed. Every case here overflowed (wrapped in release, panicked in debug) before M2 unless marked `old_ok`. i128 figures are strings. `round_half_away`: (2*num + den) div (2*den) for num >= 0, den > 0 (num < 0 counts as 0, den <= 0 gives 0). `split`: shares sum to the total, each >= 0. `average_ticket`: floor(net/count + 1/2). `covered_minor`: min(per_unit*units, subtotal), clamps at 0. `charged_subtotal`: saturating, `checked` is None past i64. `change_due`: clamp(tendered - total - cash_tip, 0, 999999). `compute`: the tax engine, exclusive, no service charge.",
+  "round_half_away": [
+    {"name": "half_rounds_up", "num": "5", "den": "2", "expected": "3", "old_ok": true},
+    {"name": "below_half_rounds_down", "num": "3", "den": "2", "expected": "2", "old_ok": true},
+    {"name": "zero_den", "num": "7", "den": "0", "expected": "0", "old_ok": true},
+    {"name": "negative_num_counts_as_zero", "num": "-5", "den": "2", "expected": "0", "old_ok": true},
+    {"name": "max_over_one", "num": "170141183460469231731687303715884105727", "den": "1", "expected": "170141183460469231731687303715884105727"},
+    {"name": "max_over_two_rounds_half_up", "num": "170141183460469231731687303715884105727", "den": "2", "expected": "85070591730234615865843651857942052864"},
+    {"name": "max_over_max", "num": "170141183460469231731687303715884105727", "den": "170141183460469231731687303715884105727", "expected": "1"},
+    {"name": "just_under_one_rounds_to_one", "num": "170141183460469231731687303715884105726", "den": "170141183460469231731687303715884105727", "expected": "1"},
+    {"name": "just_under_half_rounds_to_zero", "num": "85070591730234615865843651857942052863", "den": "170141183460469231731687303715884105727", "expected": "0"}
+  ],
+  "split": [
+    {"name": "anneal_case_two_max_weights", "total": 9223372036854775807, "weights": [9223372036854775807, 9223372036854775807], "expected": [4611686018427387904, 4611686018427387903]},
+    {"name": "three_max_weights_scaled", "total": 9223372036854775807, "weights": [9223372036854775807, 9223372036854775807, 9223372036854775807], "expected": [3074457345618258602, 3074457345618258603, 3074457345618258602]},
+    {"name": "large_three_quarters", "total": 9000000000000000000, "weights": [3, 1], "expected": [6750000000000000000, 2250000000000000000], "old_ok": true}
+  ],
+  "average_ticket": [
+    {"name": "anneal_case_half_of_max_plus_one", "net_sales": 4611686018427387904, "order_count": 1, "expected": 4611686018427387904},
+    {"name": "max_over_one", "net_sales": 9223372036854775807, "order_count": 1, "expected": 9223372036854775807},
+    {"name": "min_over_one", "net_sales": -9223372036854775808, "order_count": 1, "expected": -9223372036854775808},
+    {"name": "max_over_max", "net_sales": 9223372036854775807, "order_count": 9223372036854775807, "expected": 1},
+    {"name": "min_over_max", "net_sales": -9223372036854775808, "order_count": 9223372036854775807, "expected": -1},
+    {"name": "one_over_max", "net_sales": 1, "order_count": 9223372036854775807, "expected": 0},
+    {"name": "negative_half_rounds_up", "net_sales": -5, "order_count": 2, "expected": -2, "old_ok": true}
+  ],
+  "covered_minor": [
+    {"name": "anneal_case_2_62_times_2", "charged_per_unit": 4611686018427387904, "line_subtotal": 100, "units": 2, "expected": 100},
+    {"name": "all_max", "charged_per_unit": 9223372036854775807, "line_subtotal": 9223372036854775807, "units": 9223372036854775807, "expected": 9223372036854775807},
+    {"name": "normal", "charged_per_unit": 3, "line_subtotal": 100, "units": 2, "expected": 6, "old_ok": true},
+    {"name": "negative_price_covers_nothing", "charged_per_unit": -5, "line_subtotal": 100, "units": 2, "expected": 0, "old_ok": true}
+  ],
+  "charged_subtotal": [
+    {"name": "normal", "charged_per_unit": 2500, "quantity": 3, "expected": 7500, "checked": 7500, "old_ok": true},
+    {"name": "past_max_saturates", "charged_per_unit": 4611686018427387904, "quantity": 2, "expected": 9223372036854775807, "checked": null},
+    {"name": "past_min_saturates", "charged_per_unit": -4611686018427387904, "quantity": 4, "expected": -9223372036854775808, "checked": null},
+    {"name": "uncapped_till_quantity", "charged_per_unit": 5000, "quantity": 9223372036854775807, "expected": 9223372036854775807, "checked": null}
+  ],
+  "change_due": [
+    {"name": "max_tender_negative_tip_caps", "tendered": 9223372036854775807, "total": 0, "cash_tip": -1, "expected": 999999},
+    {"name": "min_tender_is_no_change", "tendered": -9223372036854775808, "total": 1, "cash_tip": 0, "expected": 0},
+    {"name": "normal", "tendered": 20000, "total": 15550, "cash_tip": 450, "expected": 4000, "old_ok": true}
+  ],
+  "compute": [
+    {"name": "max_subtotal_at_14_percent_saturates_the_total", "subtotal": 9223372036854775807, "discount": 0, "tax_rate": "0.14", "subtotal_out": 9223372036854775807, "discount_out": 0, "service_charge": 0, "tax": 1291272085159668613, "total": 9223372036854775807, "net": 7932099951695107194}
+  ]
+}

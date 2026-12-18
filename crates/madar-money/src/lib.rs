@@ -27,6 +27,10 @@
 //!   person's units and their value, each order figure and the tip given out
 //!   over the people exactly, the lead person, the strict check and the
 //!   lenient repair.
+//! - [`caps`] (sweep M2): the largest unit price, line quantity, add-on
+//!   quantity and stored figure, with the refusal they share.
+//! - [`Minor`] (sweep M2): whole piastres with no arithmetic operators, every
+//!   operation checked or saturating; an `i64` on every wire.
 //! - [`vectors`]: the vector files, for consumer tests that pin their own
 //!   code (SQL, bill assembly) to the same bytes.
 //!
@@ -34,14 +38,18 @@
 
 pub mod alloc;
 pub mod bill;
+pub mod caps;
 pub mod cost;
 pub mod discount;
 pub mod line;
 pub mod loyalty;
 pub mod metrics;
+pub mod minor;
 pub mod serve;
 pub mod staff_comp;
 pub mod staff_pool;
 pub mod tax;
 pub mod vectors;
 pub mod waste;
+
+pub use minor::Minor;
