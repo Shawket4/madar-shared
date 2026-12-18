@@ -77,7 +77,7 @@ fn every_vector_adds_up_and_never_goes_negative() {
         assert!(b.size_comp <= input.unit_price.max(0), "[{name}] size cap");
         assert_eq!(
             r.line_comp,
-            r.free_per_unit * input.quantity.max(0),
+            r.free_per_unit * i64::from(input.quantity.max(0)),
             "[{name}] line"
         );
     }
