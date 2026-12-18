@@ -99,7 +99,7 @@ pub fn check(doc: &ChoiceDoc, ctx: &CheckContext) -> Vec<Problem> {
     kind_step(doc, ctx, &mut out);
     let amount_rule = match doc.kind {
         ChoiceKind::List => {
-            list_step(doc, &mut out);
+            list_step(doc, ctx, &mut out);
             None
         }
         ChoiceKind::Amount => amount_step(doc, &mut out),
@@ -144,7 +144,7 @@ fn pick_problem(pick: PickRule, active: usize) -> Option<&'static str> {
     None
 }
 
-fn list_step(doc: &ChoiceDoc, out: &mut Out) {
+fn list_step(doc: &ChoiceDoc, ctx: &CheckContext, out: &mut Out) {
     if doc.options.is_empty() {
         out.block(Step::Options, "options", "options_empty");
     }
@@ -155,6 +155,9 @@ fn list_step(doc: &ChoiceDoc, out: &mut Out) {
             out.block(Step::Options, format!("options[{i}].name"), "option_name_required");
         } else if !seen.insert(name.to_lowercase()) {
             out.block(Step::Options, format!("options[{i}].name"), "option_name_duplicate");
+        }
+        if ctx.foreign_option_ids.contains(&o.id) {
+            out.block(Step::Options, format!("options[{i}].id"), "option_id_taken");
         }
         if o.price < 0 {
             out.block(Step::Options, format!("options[{i}].price"), "option_price_negative");
@@ -187,7 +190,7 @@ fn too_fine(decimals: u8, x: f64) -> bool {
 }
 
 /// Decimals are 1 iff any number of the document has a tenth, else 0.
-fn decimals_of(doc: &ChoiceDoc, a: &AmountRule) -> u8 {
+pub(super) fn decimals_of(doc: &ChoiceDoc, a: &AmountRule) -> u8 {
     let mut nums = vec![a.min, a.max, a.step, a.start];
     nums.extend(a.stops.iter().map(|l| l.amount));
     for u in &doc.used_on {

@@ -1,0 +1,3698 @@
+{
+ "about": "Hand-written. madar-catalog `choice`: `checks` pin every problem code of choice::check (a case is a base document with a JSON merge patch, null deletes a key, arrays replace; ctx_patch the same over the base context; expect is the exact ordered answer: blocking first, then step order, then document order); `templates` pin choice::template::offers for three contexts, and every document a template starts is run through check (problems lists the codes a key is expected to carry, none otherwise) with inventory on; `previews` pin choice::preview. The amount rule mirrors the old dose endpoint, not stricter: a start (or a size's start and ceiling) only has to be inside the range.",
+ "catalog_version": 1,
+ "bases": {
+  "list": {
+   "name": "Syrup",
+   "kind": "list",
+   "pick": {
+    "min": 0,
+    "max": 1
+   },
+   "stock": {
+    "effect": "none"
+   },
+   "options": [
+    {
+     "id": "o1",
+     "name": "Vanilla"
+    },
+    {
+     "id": "o2",
+     "name": "Caramel"
+    }
+   ]
+  },
+  "amount": {
+   "name": "Espresso",
+   "kind": "amount",
+   "stock": {
+    "effect": "recipe"
+   },
+   "amount": {
+    "min": 0,
+    "max": 30,
+    "step": 0.5,
+    "start": 18,
+    "unit": "g",
+    "unit_ar": "جم",
+    "if_untouched": "sell_start",
+    "stops": [],
+    "price_per_unit": 0,
+    "unit_recipe": [
+     {
+      "ingredient_id": "ib",
+      "quantity": 1
+     }
+    ],
+    "unit_option_id": "u1"
+   }
+  }
+ },
+ "context": {
+  "inventory_on": false,
+  "categories": [
+   {
+    "id": "cm",
+    "slug": "milk",
+    "name": "Milk",
+    "ingredients": [
+     {
+      "id": "im_whole",
+      "name": "Whole",
+      "unit": "ml"
+     },
+     {
+      "id": "im_oat",
+      "name": "Oat",
+      "name_ar": "شوفان",
+      "unit": "ml"
+     }
+    ]
+   },
+   {
+    "id": "cb",
+    "slug": "coffee_bean",
+    "name": "Beans",
+    "ingredients": [
+     {
+      "id": "ib",
+      "name": "House",
+      "unit": "g"
+     }
+    ]
+   }
+  ],
+  "drinks": {
+   "latte": {
+    "item_id": "latte",
+    "name": "Latte",
+    "size_labels": [
+     "Single",
+     "Double"
+    ],
+    "recipe": [
+     {
+      "ingredient_id": "im_whole",
+      "category_id": "cm",
+      "quantity": 200
+     }
+    ]
+   }
+  }
+ },
+ "checks": [
+  {
+   "name": "list_is_clean",
+   "base": "list",
+   "patch": {},
+   "expect": []
+  },
+  {
+   "name": "amount_is_clean",
+   "base": "amount",
+   "patch": {},
+   "expect": []
+  },
+  {
+   "name": "amount_with_max_equal_min_is_clean",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "min": 5,
+     "max": 5,
+     "step": 1,
+     "start": 5
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "amount_price_override_on_the_unit_option_is_clean",
+   "base": "amount",
+   "patch": {
+    "prices": [
+     {
+      "option_id": "u1",
+      "channel": "pickup",
+      "price": 5
+     }
+    ]
+   },
+   "expect": []
+  },
+  {
+   "name": "name_required",
+   "base": "list",
+   "patch": {
+    "name": "  "
+   },
+   "expect": [
+    {
+     "step": "kind",
+     "field": "name",
+     "code": "name_required",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "name_too_long",
+   "base": "list",
+   "patch": {
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "expect": [
+    {
+     "step": "kind",
+     "field": "name",
+     "code": "name_too_long",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "name_of_80_is_fine",
+   "base": "list",
+   "patch": {
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "expect": []
+  },
+  {
+   "name": "kind_locked",
+   "base": "list",
+   "patch": {},
+   "expect": [
+    {
+     "step": "kind",
+     "field": "kind",
+     "code": "kind_locked",
+     "blocking": true
+    }
+   ],
+   "ctx_patch": {
+    "sold": true,
+    "saved_kind": "amount"
+   }
+  },
+  {
+   "name": "kind_same_when_sold_is_fine",
+   "base": "list",
+   "patch": {},
+   "expect": [],
+   "ctx_patch": {
+    "sold": true,
+    "saved_kind": "list"
+   }
+  },
+  {
+   "name": "options_empty",
+   "base": "list",
+   "patch": {
+    "options": []
+   },
+   "expect": [
+    {
+     "step": "options",
+     "field": "options",
+     "code": "options_empty",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "option_name_required",
+   "base": "list",
+   "patch": {
+    "options": [
+     {
+      "id": "o1",
+      "name": ""
+     },
+     {
+      "id": "o2",
+      "name": "Caramel"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "options",
+     "field": "options[0].name",
+     "code": "option_name_required",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "option_name_duplicate",
+   "base": "list",
+   "patch": {
+    "options": [
+     {
+      "id": "o1",
+      "name": "Vanilla"
+     },
+     {
+      "id": "o2",
+      "name": " vanilla "
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "options",
+     "field": "options[1].name",
+     "code": "option_name_duplicate",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "option_id_taken",
+   "base": "list",
+   "patch": {},
+   "expect": [
+    {
+     "step": "options",
+     "field": "options[1].id",
+     "code": "option_id_taken",
+     "blocking": true
+    }
+   ],
+   "ctx_patch": {
+    "foreign_option_ids": [
+     "o2"
+    ]
+   }
+  },
+  {
+   "name": "option_price_negative",
+   "base": "list",
+   "patch": {
+    "options": [
+     {
+      "id": "o1",
+      "name": "Vanilla",
+      "price": -1
+     },
+     {
+      "id": "o2",
+      "name": "Caramel"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "options",
+     "field": "options[0].price",
+     "code": "option_price_negative",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "option_price_too_high",
+   "base": "list",
+   "patch": {
+    "options": [
+     {
+      "id": "o1",
+      "name": "Vanilla",
+      "price": 10000001
+     },
+     {
+      "id": "o2",
+      "name": "Caramel"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "options",
+     "field": "options[0].price",
+     "code": "option_price_too_high",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "option_price_at_the_limit_is_fine",
+   "base": "list",
+   "patch": {
+    "options": [
+     {
+      "id": "o1",
+      "name": "Vanilla",
+      "price": 10000000
+     },
+     {
+      "id": "o2",
+      "name": "Caramel"
+     }
+    ]
+   },
+   "expect": []
+  },
+  {
+   "name": "pick_min_negative",
+   "base": "list",
+   "patch": {
+    "pick": {
+     "min": -1,
+     "max": 1
+    }
+   },
+   "expect": [
+    {
+     "step": "options",
+     "field": "pick",
+     "code": "pick_min_negative",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "pick_max_below_one",
+   "base": "list",
+   "patch": {
+    "pick": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "expect": [
+    {
+     "step": "options",
+     "field": "pick",
+     "code": "pick_max_below_one",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "pick_min_above_max",
+   "base": "list",
+   "patch": {
+    "pick": {
+     "min": 2,
+     "max": 1
+    }
+   },
+   "expect": [
+    {
+     "step": "options",
+     "field": "pick",
+     "code": "pick_min_above_max",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "pick_min_above_options",
+   "base": "list",
+   "patch": {
+    "pick": {
+     "min": 3,
+     "max": null
+    }
+   },
+   "expect": [
+    {
+     "step": "options",
+     "field": "pick",
+     "code": "pick_min_above_options",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "an_inactive_option_does_not_count_for_the_minimum",
+   "base": "list",
+   "patch": {
+    "pick": {
+     "min": 2,
+     "max": null
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Vanilla"
+     },
+     {
+      "id": "o2",
+      "name": "Caramel",
+      "is_active": false
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "options",
+     "field": "pick",
+     "code": "pick_min_above_options",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "replace_needs_single",
+   "base": "list",
+   "patch": {
+    "stock": {
+     "effect": "replace",
+     "category_id": "cm"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Whole",
+      "pours_ingredient_id": "im_whole"
+     },
+     {
+      "id": "o2",
+      "name": "Oat",
+      "pours_ingredient_id": "im_oat"
+     }
+    ],
+    "pick": {
+     "min": 0,
+     "max": null
+    }
+   },
+   "expect": [
+    {
+     "step": "options",
+     "field": "pick",
+     "code": "replace_needs_single",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "replace_with_a_required_single_is_fine",
+   "base": "list",
+   "patch": {
+    "stock": {
+     "effect": "replace",
+     "category_id": "cm"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Whole",
+      "pours_ingredient_id": "im_whole"
+     },
+     {
+      "id": "o2",
+      "name": "Oat",
+      "pours_ingredient_id": "im_oat"
+     }
+    ],
+    "pick": {
+     "min": 1,
+     "max": 1
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "amount_missing",
+   "base": "amount",
+   "patch": {
+    "amount": null
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount",
+     "code": "amount_missing",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "amount_range_negative_min",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "min": -1
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.min",
+     "code": "amount_range_invalid",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "amount_range_upside_down",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "min": 10,
+     "max": 5,
+     "start": 7
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.min",
+     "code": "amount_range_invalid",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "amount_range_absurd_max",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "max": 1000000
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.min",
+     "code": "amount_range_invalid",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "amount_step_zero",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "step": 0
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.step",
+     "code": "amount_step_invalid",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "amount_start_above_max",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "start": 31
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.start",
+     "code": "amount_start_outside",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "amount_start_off_the_step_is_accepted_as_the_old_endpoint_does",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "start": 17.5,
+     "step": 2
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "amount_step_finer_than_a_tenth",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "step": 0.25
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.step",
+     "code": "amount_too_precise",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "amount_unit_too_long",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "unit": "abcdefghijklm"
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.unit",
+     "code": "amount_unit_too_long",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "amount_unit_ar_too_long",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "unit_ar": "abcdefghijklm"
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.unit_ar",
+     "code": "amount_unit_too_long",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "level_label_required",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "stops": [
+      {
+       "label": " ",
+       "amount": 1
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.stops[0].label",
+     "code": "level_label_required",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "level_outside_the_range",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "stops": [
+      {
+       "label": "Big",
+       "amount": 31
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.stops[0].amount",
+     "code": "level_outside",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "level_off_the_step",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "stops": [
+      {
+       "label": "Odd",
+       "amount": 1.5
+      }
+     ],
+     "step": 1,
+     "start": 18
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.stops[0].amount",
+     "code": "level_outside",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "level_duplicate",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "stops": [
+      {
+       "label": "A",
+       "amount": 1
+      },
+      {
+       "label": "B",
+       "amount": 1
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.stops[1].amount",
+     "code": "level_duplicate",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "levels_too_many",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "stops": [
+      {
+       "label": "L0",
+       "amount": 0
+      },
+      {
+       "label": "L1",
+       "amount": 1
+      },
+      {
+       "label": "L2",
+       "amount": 2
+      },
+      {
+       "label": "L3",
+       "amount": 3
+      },
+      {
+       "label": "L4",
+       "amount": 4
+      },
+      {
+       "label": "L5",
+       "amount": 5
+      },
+      {
+       "label": "L6",
+       "amount": 6
+      },
+      {
+       "label": "L7",
+       "amount": 7
+      },
+      {
+       "label": "L8",
+       "amount": 8
+      },
+      {
+       "label": "L9",
+       "amount": 9
+      },
+      {
+       "label": "L10",
+       "amount": 10
+      },
+      {
+       "label": "L11",
+       "amount": 11
+      },
+      {
+       "label": "L12",
+       "amount": 12
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.stops",
+     "code": "levels_too_many",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "levels_twelve_is_fine",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "stops": [
+      {
+       "label": "L0",
+       "amount": 0
+      },
+      {
+       "label": "L1",
+       "amount": 1
+      },
+      {
+       "label": "L2",
+       "amount": 2
+      },
+      {
+       "label": "L3",
+       "amount": 3
+      },
+      {
+       "label": "L4",
+       "amount": 4
+      },
+      {
+       "label": "L5",
+       "amount": 5
+      },
+      {
+       "label": "L6",
+       "amount": 6
+      },
+      {
+       "label": "L7",
+       "amount": 7
+      },
+      {
+       "label": "L8",
+       "amount": 8
+      },
+      {
+       "label": "L9",
+       "amount": 9
+      },
+      {
+       "label": "L10",
+       "amount": 10
+      },
+      {
+       "label": "L11",
+       "amount": 11
+      }
+     ]
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "price_per_unit_negative",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "price_per_unit": -1
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.price_per_unit",
+     "code": "price_per_unit_negative",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "stock_replace_on_amount",
+   "base": "amount",
+   "patch": {
+    "stock": {
+     "effect": "replace",
+     "category_id": "cm"
+    }
+   },
+   "expect": [
+    {
+     "step": "stock",
+     "field": "stock.effect",
+     "code": "stock_replace_on_amount",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "untouched_sell_none_with_start",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "if_untouched": "sell_none"
+    }
+   },
+   "expect": [
+    {
+     "step": "amount",
+     "field": "amount.if_untouched",
+     "code": "untouched_sell_none_with_start",
+     "blocking": false
+    }
+   ]
+  },
+  {
+   "name": "untouched_sell_none_starting_at_zero_is_fine",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "if_untouched": "sell_none",
+     "start": 0
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "stock_category_required",
+   "base": "list",
+   "patch": {
+    "stock": {
+     "effect": "replace"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Whole",
+      "pours_ingredient_id": "im_whole"
+     },
+     {
+      "id": "o2",
+      "name": "Oat",
+      "pours_ingredient_id": "im_oat"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "stock",
+     "field": "stock.category_id",
+     "code": "stock_category_required",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "stock_category_unknown",
+   "base": "list",
+   "patch": {
+    "stock": {
+     "effect": "replace",
+     "category_id": "zz"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Whole",
+      "pours_ingredient_id": "im_whole"
+     },
+     {
+      "id": "o2",
+      "name": "Oat",
+      "pours_ingredient_id": "im_oat"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "stock",
+     "field": "stock.category_id",
+     "code": "stock_category_unknown",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "pour_required",
+   "base": "list",
+   "patch": {
+    "stock": {
+     "effect": "replace",
+     "category_id": "cm"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Whole"
+     },
+     {
+      "id": "o2",
+      "name": "Oat",
+      "pours_ingredient_id": "im_oat"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "stock",
+     "field": "options[0].pours_ingredient_id",
+     "code": "pour_required",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "an_inactive_option_needs_no_pour",
+   "base": "list",
+   "patch": {
+    "stock": {
+     "effect": "replace",
+     "category_id": "cm"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Whole",
+      "is_active": false
+     },
+     {
+      "id": "o2",
+      "name": "Oat",
+      "pours_ingredient_id": "im_oat"
+     }
+    ]
+   },
+   "expect": []
+  },
+  {
+   "name": "pour_outside_category",
+   "base": "list",
+   "patch": {
+    "stock": {
+     "effect": "replace",
+     "category_id": "cm"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Whole",
+      "pours_ingredient_id": "im_whole"
+     },
+     {
+      "id": "o2",
+      "name": "Oat",
+      "pours_ingredient_id": "ib"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "stock",
+     "field": "options[1].pours_ingredient_id",
+     "code": "pour_outside_category",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "recipe_quantity_zero",
+   "base": "list",
+   "patch": {
+    "options": [
+     {
+      "id": "o1",
+      "name": "Vanilla",
+      "recipe": [
+       {
+        "ingredient_id": "im_whole",
+        "quantity": 0
+       }
+      ]
+     },
+     {
+      "id": "o2",
+      "name": "Caramel"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "stock",
+     "field": "options[0].recipe[0].quantity",
+     "code": "recipe_quantity_invalid",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "recipe_line_duplicate",
+   "base": "list",
+   "patch": {
+    "options": [
+     {
+      "id": "o1",
+      "name": "Vanilla",
+      "recipe": [
+       {
+        "ingredient_id": "im_whole",
+        "quantity": 5
+       },
+       {
+        "ingredient_id": "im_whole",
+        "quantity": 6
+       }
+      ]
+     },
+     {
+      "id": "o2",
+      "name": "Caramel"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "stock",
+     "field": "options[0].recipe[1].ingredient_id",
+     "code": "recipe_line_duplicate",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "the_same_ingredient_for_two_sizes_is_fine",
+   "base": "list",
+   "patch": {
+    "options": [
+     {
+      "id": "o1",
+      "name": "Vanilla",
+      "recipe": [
+       {
+        "ingredient_id": "im_whole",
+        "quantity": 5,
+        "size_label": "Single"
+       },
+       {
+        "ingredient_id": "im_whole",
+        "quantity": 6,
+        "size_label": "Double"
+       }
+      ]
+     },
+     {
+      "id": "o2",
+      "name": "Caramel"
+     }
+    ]
+   },
+   "expect": []
+  },
+  {
+   "name": "unit_recipe_quantity_negative",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "unit_recipe": [
+      {
+       "ingredient_id": "ib",
+       "quantity": -1
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "step": "stock",
+     "field": "amount.unit_recipe[0].quantity",
+     "code": "recipe_quantity_invalid",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "stock_no_ingredients_on_a_list",
+   "base": "list",
+   "patch": {
+    "stock": {
+     "effect": "recipe"
+    }
+   },
+   "expect": [
+    {
+     "step": "stock",
+     "field": "stock.effect",
+     "code": "stock_no_ingredients",
+     "blocking": false
+    }
+   ],
+   "ctx_patch": {
+    "inventory_on": true
+   }
+  },
+  {
+   "name": "stock_no_ingredients_is_quiet_with_inventory_off",
+   "base": "list",
+   "patch": {
+    "stock": {
+     "effect": "recipe"
+    }
+   },
+   "expect": []
+  },
+  {
+   "name": "stock_no_ingredients_on_an_amount",
+   "base": "amount",
+   "patch": {
+    "amount": {
+     "unit_recipe": []
+    }
+   },
+   "expect": [
+    {
+     "step": "stock",
+     "field": "stock.effect",
+     "code": "stock_no_ingredients",
+     "blocking": false
+    }
+   ],
+   "ctx_patch": {
+    "inventory_on": true
+   }
+  },
+  {
+   "name": "doubles_up",
+   "base": "amount",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0]",
+     "code": "doubles_up",
+     "blocking": false
+    }
+   ],
+   "ctx_patch": {
+    "inventory_on": true,
+    "drinks": {
+     "latte": {
+      "recipe": [
+       {
+        "ingredient_id": "ib",
+        "category_id": "cb",
+        "quantity": 18
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "drink_has_no_target",
+   "base": "list",
+   "patch": {
+    "stock": {
+     "effect": "replace",
+     "category_id": "cm"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Whole",
+      "pours_ingredient_id": "im_whole"
+     },
+     {
+      "id": "o2",
+      "name": "Oat",
+      "pours_ingredient_id": "im_oat"
+     }
+    ],
+    "used_on": [
+     {
+      "item_id": "latte"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0]",
+     "code": "drink_has_no_target",
+     "blocking": false
+    }
+   ],
+   "ctx_patch": {
+    "inventory_on": true,
+    "drinks": {
+     "latte": {
+      "recipe": [
+       {
+        "ingredient_id": "ib",
+        "category_id": "cb",
+        "quantity": 18
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "used_on_a_drink_with_the_milk_is_clean",
+   "base": "list",
+   "patch": {
+    "stock": {
+     "effect": "replace",
+     "category_id": "cm"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Whole",
+      "pours_ingredient_id": "im_whole"
+     },
+     {
+      "id": "o2",
+      "name": "Oat",
+      "pours_ingredient_id": "im_oat"
+     }
+    ],
+    "used_on": [
+     {
+      "item_id": "latte"
+     }
+    ]
+   },
+   "expect": [],
+   "ctx_patch": {
+    "inventory_on": true
+   }
+  },
+  {
+   "name": "used_on_duplicate",
+   "base": "list",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte"
+     },
+     {
+      "item_id": "latte"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[1].item_id",
+     "code": "used_on_duplicate",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "used_on_offers_empty",
+   "base": "list",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "offers_all": false,
+      "offered_option_ids": []
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0].offered_option_ids",
+     "code": "used_on_offers_empty",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "used_on_offers_unknown",
+   "base": "list",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "offers_all": false,
+      "offered_option_ids": [
+       "o1",
+       "nope"
+      ]
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0].offered_option_ids[1]",
+     "code": "used_on_offers_unknown",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "used_on_pick_invalid",
+   "base": "list",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "pick": {
+       "min": 5,
+       "max": null
+      }
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0].pick",
+     "code": "used_on_pick_invalid",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "used_on_pick_inside_the_offered_is_fine",
+   "base": "list",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "offers_all": false,
+      "offered_option_ids": [
+       "o1"
+      ],
+      "pick": {
+       "min": 1,
+       "max": 1
+      }
+     }
+    ]
+   },
+   "expect": []
+  },
+  {
+   "name": "owner_mismatch",
+   "base": "list",
+   "patch": {
+    "owner_item_id": "cortado",
+    "used_on": [
+     {
+      "item_id": "latte"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0].item_id",
+     "code": "owner_mismatch",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "size_unknown",
+   "base": "amount",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "sizes": [
+       {
+        "label": "Huge"
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0].sizes[0].label",
+     "code": "size_unknown",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "a_drink_missing_from_the_context_is_not_judged_on_its_sizes",
+   "base": "amount",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "other",
+      "sizes": [
+       {
+        "label": "Huge",
+        "start": 7,
+        "max": 15
+       }
+      ]
+     }
+    ]
+   },
+   "expect": []
+  },
+  {
+   "name": "size_start_outside",
+   "base": "amount",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "sizes": [
+       {
+        "label": "Single",
+        "start": 40
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0].sizes[0].start",
+     "code": "size_start_outside",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "size_max_outside",
+   "base": "amount",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "sizes": [
+       {
+        "label": "Single",
+        "max": 40
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0].sizes[0].max",
+     "code": "size_max_outside",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "size_max_below_the_rules_start",
+   "base": "amount",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "sizes": [
+       {
+        "label": "Single",
+        "max": 10
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0].sizes[0].max",
+     "code": "size_max_below_start",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "size_max_below_its_own_start",
+   "base": "amount",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "sizes": [
+       {
+        "label": "Single",
+        "start": 12,
+        "max": 10
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0].sizes[0].max",
+     "code": "size_max_below_start",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "size_start_and_max_that_hold_are_clean",
+   "base": "amount",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "sizes": [
+       {
+        "label": "Single",
+        "start": 7,
+        "max": 15
+       },
+       {
+        "label": "Double",
+        "start": 14,
+        "max": 20
+       }
+      ]
+     }
+    ]
+   },
+   "expect": []
+  },
+  {
+   "name": "size_start_with_a_hundredth",
+   "base": "amount",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "sizes": [
+       {
+        "label": "Single",
+        "start": 7.25
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0].sizes[0].start",
+     "code": "amount_too_precise",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "a_drinks_own_level_outside",
+   "base": "amount",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "stops": [
+       {
+        "label": "X",
+        "amount": 99
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "used_on[0].stops[0].amount",
+     "code": "level_outside",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "a_drinks_own_levels_that_hold_are_clean",
+   "base": "amount",
+   "patch": {
+    "used_on": [
+     {
+      "item_id": "latte",
+      "stops": [
+       {
+        "label": "X",
+        "amount": 9
+       }
+      ]
+     }
+    ]
+   },
+   "expect": []
+  },
+  {
+   "name": "a_branchs_level_outside",
+   "base": "amount",
+   "patch": {
+    "branches": [
+     {
+      "branch_id": "b1",
+      "stops": [
+       {
+        "label": "X",
+        "amount": 99
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "branches[0].stops[0].amount",
+     "code": "level_outside",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "a_branchs_duplicate_levels",
+   "base": "amount",
+   "patch": {
+    "branches": [
+     {
+      "branch_id": "b1",
+      "stops": [
+       {
+        "label": "X",
+        "amount": 9
+       },
+       {
+        "label": "Y",
+        "amount": 9
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "used_on",
+     "field": "branches[0].stops[1].amount",
+     "code": "level_duplicate",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "prices_option_unknown",
+   "base": "list",
+   "patch": {
+    "prices": [
+     {
+      "option_id": "nope",
+      "channel": "pickup",
+      "price": 100
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "prices",
+     "field": "prices[0].option_id",
+     "code": "prices_option_unknown",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "prices_price_negative",
+   "base": "list",
+   "patch": {
+    "prices": [
+     {
+      "option_id": "o1",
+      "channel": "pickup",
+      "price": -5
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "prices",
+     "field": "prices[0].price",
+     "code": "prices_price_invalid",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "prices_price_too_high",
+   "base": "list",
+   "patch": {
+    "prices": [
+     {
+      "option_id": "o1",
+      "channel": "pickup",
+      "price": 10000001
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "prices",
+     "field": "prices[0].price",
+     "code": "prices_price_invalid",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "prices_channel_unknown",
+   "base": "list",
+   "patch": {
+    "prices": [
+     {
+      "option_id": "o1",
+      "channel": "mars",
+      "price": 100
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "prices",
+     "field": "prices[0].channel",
+     "code": "prices_channel_unknown",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "prices_scope_required",
+   "base": "list",
+   "patch": {
+    "prices": [
+     {
+      "option_id": "o1",
+      "price": 100
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "prices",
+     "field": "prices[0]",
+     "code": "prices_scope_required",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "prices_duplicate",
+   "base": "list",
+   "patch": {
+    "prices": [
+     {
+      "option_id": "o1",
+      "branch_id": "b1",
+      "price": 100
+     },
+     {
+      "option_id": "o1",
+      "branch_id": "b1",
+      "is_available": false
+     }
+    ]
+   },
+   "expect": [
+    {
+     "step": "prices",
+     "field": "prices[1]",
+     "code": "prices_duplicate",
+     "blocking": true
+    }
+   ]
+  },
+  {
+   "name": "prices_on_a_branch_and_on_a_channel_are_two_scopes",
+   "base": "list",
+   "patch": {
+    "prices": [
+     {
+      "option_id": "o1",
+      "branch_id": "b1",
+      "price": 100
+     },
+     {
+      "option_id": "o1",
+      "branch_id": "b1",
+      "channel": "pickup",
+      "price": 120
+     },
+     {
+      "option_id": "o1",
+      "channel": "pickup",
+      "price": 130
+     }
+    ]
+   },
+   "expect": []
+  },
+  {
+   "name": "blocking_first_then_step_order",
+   "base": "amount",
+   "patch": {
+    "name": "",
+    "amount": {
+     "if_untouched": "sell_none",
+     "price_per_unit": -1
+    },
+    "stock": {
+     "effect": "replace",
+     "category_id": "cm"
+    }
+   },
+   "expect": [
+    {
+     "step": "kind",
+     "field": "name",
+     "code": "name_required",
+     "blocking": true
+    },
+    {
+     "step": "amount",
+     "field": "amount.price_per_unit",
+     "code": "price_per_unit_negative",
+     "blocking": true
+    },
+    {
+     "step": "stock",
+     "field": "stock.effect",
+     "code": "stock_replace_on_amount",
+     "blocking": true
+    },
+    {
+     "step": "amount",
+     "field": "amount.if_untouched",
+     "code": "untouched_sell_none_with_start",
+     "blocking": false
+    }
+   ]
+  }
+ ],
+ "templates": [
+  {
+   "name": "a_shop_with_milk_and_beans_fits_everything",
+   "ctx": {
+    "categories": [
+     {
+      "id": "cm",
+      "slug": "milk",
+      "name": "Milk",
+      "ingredients": [
+       {
+        "id": "im_whole",
+        "name": "Whole",
+        "unit": "ml"
+       },
+       {
+        "id": "im_oat",
+        "name": "Oat",
+        "unit": "ml",
+        "name_ar": "شوفان"
+       }
+      ]
+     },
+     {
+      "id": "cb",
+      "slug": "coffee_bean",
+      "name": "Beans",
+      "ingredients": [
+       {
+        "id": "ib",
+        "name": "House",
+        "unit": "g"
+       }
+      ]
+     }
+    ]
+   },
+   "expect": [
+    {
+     "key": "milk",
+     "kind": "list",
+     "fits": true,
+     "doc": {
+      "name": "Milk",
+      "name_ar": "اللبن",
+      "kind": "list",
+      "template": "milk",
+      "is_active": true,
+      "sort": 0,
+      "pick": {
+       "min": 0,
+       "max": 1
+      },
+      "stock": {
+       "effect": "replace",
+       "category_id": "cm"
+      },
+      "options": [
+       {
+        "id": "",
+        "name": "Whole",
+        "price": 0,
+        "is_active": true,
+        "staff_default": false,
+        "pours_ingredient_id": "im_whole",
+        "recipe": []
+       },
+       {
+        "id": "",
+        "name": "Oat",
+        "price": 0,
+        "is_active": true,
+        "staff_default": false,
+        "pours_ingredient_id": "im_oat",
+        "recipe": [],
+        "name_ar": "شوفان"
+       }
+      ],
+      "used_on": []
+     }
+    },
+    {
+     "key": "beans",
+     "kind": "list",
+     "fits": true,
+     "doc": {
+      "name": "Coffee beans",
+      "name_ar": "البن",
+      "kind": "list",
+      "template": "beans",
+      "is_active": true,
+      "sort": 0,
+      "pick": {
+       "min": 0,
+       "max": 1
+      },
+      "stock": {
+       "effect": "replace",
+       "category_id": "cb"
+      },
+      "options": [
+       {
+        "id": "",
+        "name": "House",
+        "price": 0,
+        "is_active": true,
+        "staff_default": false,
+        "pours_ingredient_id": "ib",
+        "recipe": []
+       }
+      ],
+      "used_on": []
+     }
+    },
+    {
+     "key": "extras",
+     "kind": "list",
+     "fits": true,
+     "doc": {
+      "name": "Extras",
+      "name_ar": "إضافات",
+      "kind": "list",
+      "template": "extras",
+      "is_active": true,
+      "sort": 0,
+      "pick": {
+       "min": 0,
+       "max": null
+      },
+      "stock": {
+       "effect": "recipe"
+      },
+      "used_on": []
+     }
+    },
+    {
+     "key": "sugar",
+     "kind": "amount",
+     "fits": true,
+     "doc": {
+      "name": "Sugar",
+      "name_ar": "السكر",
+      "kind": "amount",
+      "template": "sugar",
+      "is_active": true,
+      "sort": 0,
+      "stock": {
+       "effect": "none"
+      },
+      "amount": {
+       "min": 0,
+       "max": 4,
+       "step": 0.5,
+       "start": 0,
+       "unit": "tsp",
+       "unit_ar": "معلقة",
+       "if_untouched": "sell_none",
+       "stops": [
+        {
+         "label": "Sada",
+         "label_ar": "سادة",
+         "amount": 0
+        },
+        {
+         "label": "Ala el-riha",
+         "label_ar": "ع الريحة",
+         "amount": 0.5
+        },
+        {
+         "label": "Mazboot",
+         "label_ar": "مظبوط",
+         "amount": 1
+        },
+        {
+         "label": "Ziyada",
+         "label_ar": "زيادة",
+         "amount": 2
+        }
+       ],
+       "price_per_unit": 0,
+       "unit_recipe": []
+      },
+      "used_on": []
+     }
+    },
+    {
+     "key": "espresso",
+     "kind": "amount",
+     "fits": true,
+     "doc": {
+      "name": "Espresso",
+      "name_ar": "إسبريسو",
+      "kind": "amount",
+      "template": "espresso",
+      "is_active": true,
+      "sort": 0,
+      "stock": {
+       "effect": "recipe"
+      },
+      "amount": {
+       "min": 0,
+       "max": 30,
+       "step": 0.5,
+       "start": 18,
+       "unit": "g",
+       "unit_ar": "جم",
+       "if_untouched": "sell_start",
+       "stops": [],
+       "price_per_unit": 0,
+       "unit_recipe": [
+        {
+         "ingredient_id": "ib",
+         "quantity": 1
+        }
+       ]
+      },
+      "used_on": []
+     }
+    }
+   ],
+   "problems": {
+    "extras": [
+     "options_empty",
+     "stock_no_ingredients"
+    ]
+   }
+  },
+  {
+   "name": "opened_from_a_drink_with_milk_only",
+   "ctx": {
+    "categories": [
+     {
+      "id": "cm",
+      "slug": "milk",
+      "name": "Milk",
+      "ingredients": [
+       {
+        "id": "im_whole",
+        "name": "Whole",
+        "unit": "ml"
+       },
+       {
+        "id": "im_oat",
+        "name": "Oat",
+        "unit": "ml",
+        "name_ar": "شوفان"
+       }
+      ]
+     },
+     {
+      "id": "cb",
+      "slug": "coffee_bean",
+      "name": "Beans",
+      "ingredients": [
+       {
+        "id": "ib",
+        "name": "House",
+        "unit": "g"
+       }
+      ]
+     }
+    ],
+    "drink": {
+     "item_id": "latte",
+     "name": "Latte",
+     "size_labels": [
+      "Single",
+      "Double"
+     ],
+     "recipe": [
+      {
+       "ingredient_id": "im_whole",
+       "category_id": "cm",
+       "quantity": 200
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "key": "milk",
+     "kind": "list",
+     "fits": true,
+     "doc": {
+      "name": "Milk",
+      "name_ar": "اللبن",
+      "kind": "list",
+      "template": "milk",
+      "is_active": true,
+      "sort": 0,
+      "pick": {
+       "min": 0,
+       "max": 1
+      },
+      "stock": {
+       "effect": "replace",
+       "category_id": "cm"
+      },
+      "options": [
+       {
+        "id": "",
+        "name": "Whole",
+        "price": 0,
+        "is_active": true,
+        "staff_default": false,
+        "pours_ingredient_id": "im_whole",
+        "recipe": []
+       },
+       {
+        "id": "",
+        "name": "Oat",
+        "price": 0,
+        "is_active": true,
+        "staff_default": false,
+        "pours_ingredient_id": "im_oat",
+        "recipe": [],
+        "name_ar": "شوفان"
+       }
+      ],
+      "used_on": [
+       {
+        "item_id": "latte",
+        "sort": 0,
+        "offers_all": true,
+        "offered_option_ids": [],
+        "sizes": [],
+        "item_name": "Latte",
+        "size_labels": [
+         "Single",
+         "Double"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "key": "beans",
+     "kind": "list",
+     "fits": false,
+     "reason": "drink_has_no_beans"
+    },
+    {
+     "key": "extras",
+     "kind": "list",
+     "fits": true,
+     "doc": {
+      "name": "Extras",
+      "name_ar": "إضافات",
+      "kind": "list",
+      "template": "extras",
+      "is_active": true,
+      "sort": 0,
+      "pick": {
+       "min": 0,
+       "max": null
+      },
+      "stock": {
+       "effect": "recipe"
+      },
+      "used_on": [
+       {
+        "item_id": "latte",
+        "sort": 0,
+        "offers_all": true,
+        "offered_option_ids": [],
+        "sizes": [],
+        "item_name": "Latte",
+        "size_labels": [
+         "Single",
+         "Double"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "key": "sugar",
+     "kind": "amount",
+     "fits": true,
+     "doc": {
+      "name": "Sugar",
+      "name_ar": "السكر",
+      "kind": "amount",
+      "template": "sugar",
+      "is_active": true,
+      "sort": 0,
+      "stock": {
+       "effect": "none"
+      },
+      "amount": {
+       "min": 0,
+       "max": 4,
+       "step": 0.5,
+       "start": 0,
+       "unit": "tsp",
+       "unit_ar": "معلقة",
+       "if_untouched": "sell_none",
+       "stops": [
+        {
+         "label": "Sada",
+         "label_ar": "سادة",
+         "amount": 0
+        },
+        {
+         "label": "Ala el-riha",
+         "label_ar": "ع الريحة",
+         "amount": 0.5
+        },
+        {
+         "label": "Mazboot",
+         "label_ar": "مظبوط",
+         "amount": 1
+        },
+        {
+         "label": "Ziyada",
+         "label_ar": "زيادة",
+         "amount": 2
+        }
+       ],
+       "price_per_unit": 0,
+       "unit_recipe": []
+      },
+      "used_on": [
+       {
+        "item_id": "latte",
+        "sort": 0,
+        "offers_all": true,
+        "offered_option_ids": [],
+        "sizes": [],
+        "item_name": "Latte",
+        "size_labels": [
+         "Single",
+         "Double"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "key": "espresso",
+     "kind": "amount",
+     "fits": true,
+     "doc": {
+      "name": "Espresso",
+      "name_ar": "إسبريسو",
+      "kind": "amount",
+      "template": "espresso",
+      "is_active": true,
+      "sort": 0,
+      "stock": {
+       "effect": "recipe"
+      },
+      "amount": {
+       "min": 0,
+       "max": 30,
+       "step": 0.5,
+       "start": 18,
+       "unit": "g",
+       "unit_ar": "جم",
+       "if_untouched": "sell_start",
+       "stops": [],
+       "price_per_unit": 0,
+       "unit_recipe": [
+        {
+         "ingredient_id": "ib",
+         "quantity": 1
+        }
+       ]
+      },
+      "used_on": [
+       {
+        "item_id": "latte",
+        "sort": 0,
+        "offers_all": true,
+        "offered_option_ids": [],
+        "sizes": [],
+        "item_name": "Latte",
+        "size_labels": [
+         "Single",
+         "Double"
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "problems": {
+    "extras": [
+     "options_empty",
+     "stock_no_ingredients"
+    ]
+   }
+  },
+  {
+   "name": "an_empty_shop_keeps_extras_and_sugar",
+   "ctx": {
+    "categories": []
+   },
+   "expect": [
+    {
+     "key": "milk",
+     "kind": "list",
+     "fits": false,
+     "reason": "no_milk_category"
+    },
+    {
+     "key": "beans",
+     "kind": "list",
+     "fits": false,
+     "reason": "no_bean_category"
+    },
+    {
+     "key": "extras",
+     "kind": "list",
+     "fits": true,
+     "doc": {
+      "name": "Extras",
+      "name_ar": "إضافات",
+      "kind": "list",
+      "template": "extras",
+      "is_active": true,
+      "sort": 0,
+      "pick": {
+       "min": 0,
+       "max": null
+      },
+      "stock": {
+       "effect": "recipe"
+      },
+      "used_on": []
+     }
+    },
+    {
+     "key": "sugar",
+     "kind": "amount",
+     "fits": true,
+     "doc": {
+      "name": "Sugar",
+      "name_ar": "السكر",
+      "kind": "amount",
+      "template": "sugar",
+      "is_active": true,
+      "sort": 0,
+      "stock": {
+       "effect": "none"
+      },
+      "amount": {
+       "min": 0,
+       "max": 4,
+       "step": 0.5,
+       "start": 0,
+       "unit": "tsp",
+       "unit_ar": "معلقة",
+       "if_untouched": "sell_none",
+       "stops": [
+        {
+         "label": "Sada",
+         "label_ar": "سادة",
+         "amount": 0
+        },
+        {
+         "label": "Ala el-riha",
+         "label_ar": "ع الريحة",
+         "amount": 0.5
+        },
+        {
+         "label": "Mazboot",
+         "label_ar": "مظبوط",
+         "amount": 1
+        },
+        {
+         "label": "Ziyada",
+         "label_ar": "زيادة",
+         "amount": 2
+        }
+       ],
+       "price_per_unit": 0,
+       "unit_recipe": []
+      },
+      "used_on": []
+     }
+    },
+    {
+     "key": "espresso",
+     "kind": "amount",
+     "fits": false,
+     "reason": "no_bean_category"
+    }
+   ],
+   "problems": {
+    "extras": [
+     "options_empty",
+     "stock_no_ingredients"
+    ]
+   }
+  }
+ ],
+ "previews": [
+  {
+   "name": "list_en",
+   "doc": {
+    "name": "Milk",
+    "name_ar": "اللبن",
+    "kind": "list",
+    "pick": {
+     "min": 1,
+     "max": 1
+    },
+    "stock": {
+     "effect": "none"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Whole",
+      "price": 0
+     },
+     {
+      "id": "o2",
+      "name": "Oat",
+      "name_ar": "شوفان",
+      "price": 1500
+     },
+     {
+      "id": "o3",
+      "name": "Soy",
+      "price": 500,
+      "is_active": false
+     }
+    ]
+   },
+   "lang": "en",
+   "expect": {
+    "till": {
+     "title": "Milk",
+     "caption": "pick_exactly_one",
+     "required": true,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "Whole",
+       "price": 0
+      },
+      {
+       "option_id": "o2",
+       "label": "Oat",
+       "price": 1500
+      }
+     ],
+     "min": 1,
+     "max": 1
+    },
+    "storefront": {
+     "title": "Milk",
+     "caption": "pick_exactly_one",
+     "required": true,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "Whole",
+       "price": 0
+      },
+      {
+       "option_id": "o2",
+       "label": "Oat",
+       "price": 1500
+      }
+     ],
+     "min": 1,
+     "max": 1
+    },
+    "receipt_lines": [
+     "Whole",
+     "Oat +15.00"
+    ]
+   }
+  },
+  {
+   "name": "list_ar",
+   "doc": {
+    "name": "Milk",
+    "name_ar": "اللبن",
+    "kind": "list",
+    "pick": {
+     "min": 1,
+     "max": 1
+    },
+    "stock": {
+     "effect": "none"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Whole",
+      "price": 0
+     },
+     {
+      "id": "o2",
+      "name": "Oat",
+      "name_ar": "شوفان",
+      "price": 1500
+     },
+     {
+      "id": "o3",
+      "name": "Soy",
+      "price": 500,
+      "is_active": false
+     }
+    ]
+   },
+   "lang": "ar",
+   "expect": {
+    "till": {
+     "title": "اللبن",
+     "caption": "pick_exactly_one",
+     "required": true,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "Whole",
+       "price": 0
+      },
+      {
+       "option_id": "o2",
+       "label": "شوفان",
+       "price": 1500
+      }
+     ],
+     "min": 1,
+     "max": 1
+    },
+    "storefront": {
+     "title": "اللبن",
+     "caption": "pick_exactly_one",
+     "required": true,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "Whole",
+       "price": 0
+      },
+      {
+       "option_id": "o2",
+       "label": "شوفان",
+       "price": 1500
+      }
+     ],
+     "min": 1,
+     "max": 1
+    },
+    "receipt_lines": [
+     "Whole",
+     "شوفان +15.00"
+    ]
+   }
+  },
+  {
+   "name": "list_unknown_language_reads_english",
+   "doc": {
+    "name": "Milk",
+    "name_ar": "اللبن",
+    "kind": "list",
+    "pick": {
+     "min": 1,
+     "max": 1
+    },
+    "stock": {
+     "effect": "none"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "Whole",
+      "price": 0
+     },
+     {
+      "id": "o2",
+      "name": "Oat",
+      "name_ar": "شوفان",
+      "price": 1500
+     },
+     {
+      "id": "o3",
+      "name": "Soy",
+      "price": 500,
+      "is_active": false
+     }
+    ]
+   },
+   "lang": "fr",
+   "expect": {
+    "till": {
+     "title": "Milk",
+     "caption": "pick_exactly_one",
+     "required": true,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "Whole",
+       "price": 0
+      },
+      {
+       "option_id": "o2",
+       "label": "Oat",
+       "price": 1500
+      }
+     ],
+     "min": 1,
+     "max": 1
+    },
+    "storefront": {
+     "title": "Milk",
+     "caption": "pick_exactly_one",
+     "required": true,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "Whole",
+       "price": 0
+      },
+      {
+       "option_id": "o2",
+       "label": "Oat",
+       "price": 1500
+      }
+     ],
+     "min": 1,
+     "max": 1
+    },
+    "receipt_lines": [
+     "Whole",
+     "Oat +15.00"
+    ]
+   }
+  },
+  {
+   "name": "list_receipt_has_at_most_three_lines",
+   "doc": {
+    "name": "Extras",
+    "kind": "list",
+    "pick": {
+     "min": 0,
+     "max": null
+    },
+    "stock": {
+     "effect": "none"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "E1",
+      "price": 100
+     },
+     {
+      "id": "o2",
+      "name": "E2",
+      "price": 200
+     },
+     {
+      "id": "o3",
+      "name": "E3",
+      "price": 300
+     },
+     {
+      "id": "o4",
+      "name": "E4",
+      "price": 400
+     }
+    ]
+   },
+   "lang": "en",
+   "expect": {
+    "till": {
+     "title": "Extras",
+     "caption": "pick_any",
+     "required": false,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "E1",
+       "price": 100
+      },
+      {
+       "option_id": "o2",
+       "label": "E2",
+       "price": 200
+      },
+      {
+       "option_id": "o3",
+       "label": "E3",
+       "price": 300
+      },
+      {
+       "option_id": "o4",
+       "label": "E4",
+       "price": 400
+      }
+     ],
+     "min": 0,
+     "max": null
+    },
+    "storefront": {
+     "title": "Extras",
+     "caption": "pick_any",
+     "required": false,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "E1",
+       "price": 100
+      },
+      {
+       "option_id": "o2",
+       "label": "E2",
+       "price": 200
+      },
+      {
+       "option_id": "o3",
+       "label": "E3",
+       "price": 300
+      },
+      {
+       "option_id": "o4",
+       "label": "E4",
+       "price": 400
+      }
+     ],
+     "min": 0,
+     "max": null
+    },
+    "receipt_lines": [
+     "E1 +1.00",
+     "E2 +2.00",
+     "E3 +3.00"
+    ]
+   }
+  },
+  {
+   "name": "list_between",
+   "doc": {
+    "name": "Extras",
+    "kind": "list",
+    "pick": {
+     "min": 1,
+     "max": 3
+    },
+    "stock": {
+     "effect": "none"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "E1",
+      "price": 100
+     },
+     {
+      "id": "o2",
+      "name": "E2",
+      "price": 200
+     },
+     {
+      "id": "o3",
+      "name": "E3",
+      "price": 300
+     },
+     {
+      "id": "o4",
+      "name": "E4",
+      "price": 400
+     }
+    ]
+   },
+   "lang": "en",
+   "expect": {
+    "till": {
+     "title": "Extras",
+     "caption": "pick_between",
+     "required": true,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "E1",
+       "price": 100
+      },
+      {
+       "option_id": "o2",
+       "label": "E2",
+       "price": 200
+      },
+      {
+       "option_id": "o3",
+       "label": "E3",
+       "price": 300
+      },
+      {
+       "option_id": "o4",
+       "label": "E4",
+       "price": 400
+      }
+     ],
+     "min": 1,
+     "max": 3
+    },
+    "storefront": {
+     "title": "Extras",
+     "caption": "pick_between",
+     "required": true,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "E1",
+       "price": 100
+      },
+      {
+       "option_id": "o2",
+       "label": "E2",
+       "price": 200
+      },
+      {
+       "option_id": "o3",
+       "label": "E3",
+       "price": 300
+      },
+      {
+       "option_id": "o4",
+       "label": "E4",
+       "price": 400
+      }
+     ],
+     "min": 1,
+     "max": 3
+    },
+    "receipt_lines": [
+     "E1 +1.00",
+     "E2 +2.00",
+     "E3 +3.00"
+    ]
+   }
+  },
+  {
+   "name": "list_at_least",
+   "doc": {
+    "name": "Extras",
+    "kind": "list",
+    "pick": {
+     "min": 2,
+     "max": null
+    },
+    "stock": {
+     "effect": "none"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "E1",
+      "price": 100
+     },
+     {
+      "id": "o2",
+      "name": "E2",
+      "price": 200
+     },
+     {
+      "id": "o3",
+      "name": "E3",
+      "price": 300
+     },
+     {
+      "id": "o4",
+      "name": "E4",
+      "price": 400
+     }
+    ]
+   },
+   "lang": "en",
+   "expect": {
+    "till": {
+     "title": "Extras",
+     "caption": "pick_at_least",
+     "required": true,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "E1",
+       "price": 100
+      },
+      {
+       "option_id": "o2",
+       "label": "E2",
+       "price": 200
+      },
+      {
+       "option_id": "o3",
+       "label": "E3",
+       "price": 300
+      },
+      {
+       "option_id": "o4",
+       "label": "E4",
+       "price": 400
+      }
+     ],
+     "min": 2,
+     "max": null
+    },
+    "storefront": {
+     "title": "Extras",
+     "caption": "pick_at_least",
+     "required": true,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "E1",
+       "price": 100
+      },
+      {
+       "option_id": "o2",
+       "label": "E2",
+       "price": 200
+      },
+      {
+       "option_id": "o3",
+       "label": "E3",
+       "price": 300
+      },
+      {
+       "option_id": "o4",
+       "label": "E4",
+       "price": 400
+      }
+     ],
+     "min": 2,
+     "max": null
+    },
+    "receipt_lines": [
+     "E1 +1.00",
+     "E2 +2.00",
+     "E3 +3.00"
+    ]
+   }
+  },
+  {
+   "name": "list_one_at_most",
+   "doc": {
+    "name": "Extras",
+    "kind": "list",
+    "pick": {
+     "min": 0,
+     "max": 1
+    },
+    "stock": {
+     "effect": "none"
+    },
+    "options": [
+     {
+      "id": "o1",
+      "name": "E1",
+      "price": 100
+     },
+     {
+      "id": "o2",
+      "name": "E2",
+      "price": 200
+     },
+     {
+      "id": "o3",
+      "name": "E3",
+      "price": 300
+     },
+     {
+      "id": "o4",
+      "name": "E4",
+      "price": 400
+     }
+    ]
+   },
+   "lang": "en",
+   "expect": {
+    "till": {
+     "title": "Extras",
+     "caption": "pick_one_at_most",
+     "required": false,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "E1",
+       "price": 100
+      },
+      {
+       "option_id": "o2",
+       "label": "E2",
+       "price": 200
+      },
+      {
+       "option_id": "o3",
+       "label": "E3",
+       "price": 300
+      },
+      {
+       "option_id": "o4",
+       "label": "E4",
+       "price": 400
+      }
+     ],
+     "min": 0,
+     "max": 1
+    },
+    "storefront": {
+     "title": "Extras",
+     "caption": "pick_one_at_most",
+     "required": false,
+     "rows": [
+      {
+       "option_id": "o1",
+       "label": "E1",
+       "price": 100
+      },
+      {
+       "option_id": "o2",
+       "label": "E2",
+       "price": 200
+      },
+      {
+       "option_id": "o3",
+       "label": "E3",
+       "price": 300
+      },
+      {
+       "option_id": "o4",
+       "label": "E4",
+       "price": 400
+      }
+     ],
+     "min": 0,
+     "max": 1
+    },
+    "receipt_lines": [
+     "E1 +1.00",
+     "E2 +2.00",
+     "E3 +3.00"
+    ]
+   }
+  },
+  {
+   "name": "amount_sugar_en",
+   "doc": {
+    "name": "Sugar",
+    "name_ar": "السكر",
+    "kind": "amount",
+    "template": "sugar",
+    "is_active": true,
+    "sort": 0,
+    "stock": {
+     "effect": "none"
+    },
+    "amount": {
+     "min": 0,
+     "max": 4,
+     "step": 0.5,
+     "start": 0,
+     "unit": "tsp",
+     "unit_ar": "معلقة",
+     "if_untouched": "sell_none",
+     "stops": [
+      {
+       "label": "Sada",
+       "label_ar": "سادة",
+       "amount": 0
+      },
+      {
+       "label": "Ala el-riha",
+       "label_ar": "ع الريحة",
+       "amount": 0.5
+      },
+      {
+       "label": "Mazboot",
+       "label_ar": "مظبوط",
+       "amount": 1
+      },
+      {
+       "label": "Ziyada",
+       "label_ar": "زيادة",
+       "amount": 2
+      }
+     ],
+     "price_per_unit": 0,
+     "unit_recipe": []
+    },
+    "used_on": []
+   },
+   "lang": "en",
+   "expect": {
+    "till": {
+     "title": "Sugar",
+     "caption": "amount_dial",
+     "required": false,
+     "rows": [
+      {
+       "label": "Sada",
+       "amount": 0
+      },
+      {
+       "label": "Ala el-riha",
+       "amount": 0.5
+      },
+      {
+       "label": "Mazboot",
+       "amount": 1
+      },
+      {
+       "label": "Ziyada",
+       "amount": 2
+      }
+     ],
+     "dial": {
+      "min": 0,
+      "max": 4,
+      "step": 0.5,
+      "start": 0,
+      "unit": "tsp",
+      "stops": [
+       {
+        "label": "Sada",
+        "label_ar": "سادة",
+        "amount": 0
+       },
+       {
+        "label": "Ala el-riha",
+        "label_ar": "ع الريحة",
+        "amount": 0.5
+       },
+       {
+        "label": "Mazboot",
+        "label_ar": "مظبوط",
+        "amount": 1
+       },
+       {
+        "label": "Ziyada",
+        "label_ar": "زيادة",
+        "amount": 2
+       }
+      ]
+     }
+    },
+    "storefront": {
+     "title": "Sugar",
+     "caption": "amount_dial",
+     "required": false,
+     "rows": [
+      {
+       "label": "Sada",
+       "amount": 0
+      },
+      {
+       "label": "Ala el-riha",
+       "amount": 0.5
+      },
+      {
+       "label": "Mazboot",
+       "amount": 1
+      },
+      {
+       "label": "Ziyada",
+       "amount": 2
+      }
+     ],
+     "dial": {
+      "min": 0,
+      "max": 4,
+      "step": 0.5,
+      "start": 0,
+      "unit": "tsp",
+      "stops": [
+       {
+        "label": "Sada",
+        "label_ar": "سادة",
+        "amount": 0
+       },
+       {
+        "label": "Ala el-riha",
+        "label_ar": "ع الريحة",
+        "amount": 0.5
+       },
+       {
+        "label": "Mazboot",
+        "label_ar": "مظبوط",
+        "amount": 1
+       },
+       {
+        "label": "Ziyada",
+        "label_ar": "زيادة",
+        "amount": 2
+       }
+      ]
+     }
+    },
+    "receipt_lines": [
+     "Sugar: Sada (0 tsp)"
+    ]
+   }
+  },
+  {
+   "name": "amount_sugar_ar",
+   "doc": {
+    "name": "Sugar",
+    "name_ar": "السكر",
+    "kind": "amount",
+    "template": "sugar",
+    "is_active": true,
+    "sort": 0,
+    "stock": {
+     "effect": "none"
+    },
+    "amount": {
+     "min": 0,
+     "max": 4,
+     "step": 0.5,
+     "start": 0,
+     "unit": "tsp",
+     "unit_ar": "معلقة",
+     "if_untouched": "sell_none",
+     "stops": [
+      {
+       "label": "Sada",
+       "label_ar": "سادة",
+       "amount": 0
+      },
+      {
+       "label": "Ala el-riha",
+       "label_ar": "ع الريحة",
+       "amount": 0.5
+      },
+      {
+       "label": "Mazboot",
+       "label_ar": "مظبوط",
+       "amount": 1
+      },
+      {
+       "label": "Ziyada",
+       "label_ar": "زيادة",
+       "amount": 2
+      }
+     ],
+     "price_per_unit": 0,
+     "unit_recipe": []
+    },
+    "used_on": []
+   },
+   "lang": "ar",
+   "expect": {
+    "till": {
+     "title": "السكر",
+     "caption": "amount_dial",
+     "required": false,
+     "rows": [
+      {
+       "label": "سادة",
+       "amount": 0
+      },
+      {
+       "label": "ع الريحة",
+       "amount": 0.5
+      },
+      {
+       "label": "مظبوط",
+       "amount": 1
+      },
+      {
+       "label": "زيادة",
+       "amount": 2
+      }
+     ],
+     "dial": {
+      "min": 0,
+      "max": 4,
+      "step": 0.5,
+      "start": 0,
+      "unit": "معلقة",
+      "stops": [
+       {
+        "label": "Sada",
+        "label_ar": "سادة",
+        "amount": 0
+       },
+       {
+        "label": "Ala el-riha",
+        "label_ar": "ع الريحة",
+        "amount": 0.5
+       },
+       {
+        "label": "Mazboot",
+        "label_ar": "مظبوط",
+        "amount": 1
+       },
+       {
+        "label": "Ziyada",
+        "label_ar": "زيادة",
+        "amount": 2
+       }
+      ]
+     }
+    },
+    "storefront": {
+     "title": "السكر",
+     "caption": "amount_dial",
+     "required": false,
+     "rows": [
+      {
+       "label": "سادة",
+       "amount": 0
+      },
+      {
+       "label": "ع الريحة",
+       "amount": 0.5
+      },
+      {
+       "label": "مظبوط",
+       "amount": 1
+      },
+      {
+       "label": "زيادة",
+       "amount": 2
+      }
+     ],
+     "dial": {
+      "min": 0,
+      "max": 4,
+      "step": 0.5,
+      "start": 0,
+      "unit": "معلقة",
+      "stops": [
+       {
+        "label": "Sada",
+        "label_ar": "سادة",
+        "amount": 0
+       },
+       {
+        "label": "Ala el-riha",
+        "label_ar": "ع الريحة",
+        "amount": 0.5
+       },
+       {
+        "label": "Mazboot",
+        "label_ar": "مظبوط",
+        "amount": 1
+       },
+       {
+        "label": "Ziyada",
+        "label_ar": "زيادة",
+        "amount": 2
+       }
+      ]
+     }
+    },
+    "receipt_lines": [
+     "السكر: سادة (0 معلقة)"
+    ]
+   }
+  },
+  {
+   "name": "amount_espresso_en",
+   "doc": {
+    "name": "Espresso",
+    "name_ar": "إسبريسو",
+    "kind": "amount",
+    "template": "espresso",
+    "is_active": true,
+    "sort": 0,
+    "stock": {
+     "effect": "recipe"
+    },
+    "amount": {
+     "min": 0,
+     "max": 30,
+     "step": 0.5,
+     "start": 18,
+     "unit": "g",
+     "unit_ar": "جم",
+     "if_untouched": "sell_start",
+     "stops": [],
+     "price_per_unit": 0,
+     "unit_recipe": [
+      {
+       "ingredient_id": "ib",
+       "quantity": 1
+      }
+     ]
+    },
+    "used_on": []
+   },
+   "lang": "en",
+   "expect": {
+    "till": {
+     "title": "Espresso",
+     "caption": "amount_dial",
+     "required": false,
+     "rows": [],
+     "dial": {
+      "min": 0,
+      "max": 30,
+      "step": 0.5,
+      "start": 18,
+      "unit": "g",
+      "stops": []
+     }
+    },
+    "storefront": {
+     "title": "Espresso",
+     "caption": "amount_dial",
+     "required": false,
+     "rows": [],
+     "dial": {
+      "min": 0,
+      "max": 30,
+      "step": 0.5,
+      "start": 18,
+      "unit": "g",
+      "stops": []
+     }
+    },
+    "receipt_lines": [
+     "Espresso 18.0 g (standard)"
+    ]
+   }
+  },
+  {
+   "name": "amount_espresso_ar",
+   "doc": {
+    "name": "Espresso",
+    "name_ar": "إسبريسو",
+    "kind": "amount",
+    "template": "espresso",
+    "is_active": true,
+    "sort": 0,
+    "stock": {
+     "effect": "recipe"
+    },
+    "amount": {
+     "min": 0,
+     "max": 30,
+     "step": 0.5,
+     "start": 18,
+     "unit": "g",
+     "unit_ar": "جم",
+     "if_untouched": "sell_start",
+     "stops": [],
+     "price_per_unit": 0,
+     "unit_recipe": [
+      {
+       "ingredient_id": "ib",
+       "quantity": 1
+      }
+     ]
+    },
+    "used_on": []
+   },
+   "lang": "ar",
+   "expect": {
+    "till": {
+     "title": "إسبريسو",
+     "caption": "amount_dial",
+     "required": false,
+     "rows": [],
+     "dial": {
+      "min": 0,
+      "max": 30,
+      "step": 0.5,
+      "start": 18,
+      "unit": "جم",
+      "stops": []
+     }
+    },
+    "storefront": {
+     "title": "إسبريسو",
+     "caption": "amount_dial",
+     "required": false,
+     "rows": [],
+     "dial": {
+      "min": 0,
+      "max": 30,
+      "step": 0.5,
+      "start": 18,
+      "unit": "جم",
+      "stops": []
+     }
+    },
+    "receipt_lines": [
+     "إسبريسو 18.0 جم (المعتاد)"
+    ]
+   }
+  }
+ ]
+}
