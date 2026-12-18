@@ -40,6 +40,12 @@ pub struct SendCartRequest {
     #[serde(default)]
     pub kitchen_ref: Option<String>,
     pub lines: Vec<CartKitchenLine>,
+    /// When the till sent it (RFC 3339, on the server's clock), so a send that
+    /// waited in a queue is aged from then, as a replayed sale is from when it
+    /// was sold; one too old to be work any more is history and does nothing.
+    /// `None` reads as now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sent_at: Option<String>,
 }
 
 /// One line of a sent cart, as the kitchen reads it. Display only: no price.

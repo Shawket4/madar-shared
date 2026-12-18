@@ -13,7 +13,9 @@ vector is unchanged. A till's "Send to kitchen" on a counter cart now reaches th
 the cart's key, which the sale will carry, and its lines in the order the till's board
 projection numbers them (`derive_kitchen_ticket_id(cart_key)`, `derive_kitchen_item_id`). The
 server puts the cart on its kitchen screens (and pushes a closed one); the sale takes the ticket
-over. Gated by `orders.create`, an existing capability. Only new tills send it.
+over. Gated by `orders.create`, an existing capability. Only new tills send it. Its optional
+`sent_at` (RFC 3339, the server's clock) ages a send that waited in a queue; one older than the
+server's replayed-sale window (30 minutes) does nothing.
 
 - `madar-sync` gains an optional `utoipa` feature (the backend's OpenAPI schemas), as in
   `madar-inventory`.
