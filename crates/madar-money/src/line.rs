@@ -10,6 +10,12 @@
 //! be designed from scratch.
 //!
 //! Pinned by `vectors/line_total_vectors.json`.
+//!
+//! Every figure here saturates at the i64 bounds instead of wrapping (a till
+//! keeps any quantity it is given, so a product can leave i64 offline). For
+//! every input whose arithmetic stays inside i64 at each step the result is
+//! exactly what it always was. A caller that must refuse rather than
+//! saturate uses the `checked_*` twin (`None` past i64).
 
 use serde::{Deserialize, Serialize};
 
@@ -40,23 +46,49 @@ pub struct LineShape {
 /// optional's price. (The server's `charged_addon_per_unit +
 /// optional_per_unit`.)
 pub fn extras_per_unit(addons: &[Addon], optionals: &[Minor]) -> Minor {
-    addons
+    let addons = addons.iter().fold(0, |sum: Minor, a| {
+        sum.saturating_add(a.price_modifier.saturating_mul(a.quantity))
+    });
+    optionals
         .iter()
-        .map(|a| a.price_modifier * a.quantity)
-        .sum::<Minor>()
-        + optionals.iter().sum::<Minor>()
+        .fold(addons, |sum, &o| sum.saturating_add(o))
+}
+
+/// [`extras_per_unit`], or `None` when a step leaves i64.
+pub fn checked_extras_per_unit(addons: &[Addon], optionals: &[Minor]) -> Option<Minor> {
+    let addons = addons.iter().try_fold(0, |sum: Minor, a| {
+        sum.checked_add(a.price_modifier.checked_mul(a.quantity)?)
+    })?;
+    optionals
+        .iter()
+        .try_fold(addons, |sum, &o| sum.checked_add(o))
 }
 
 /// A line as charged, before any reward: the charged price of one unit ×
 /// quantity. The server's `ResolvedItem::charged_subtotal`.
 pub fn charged_subtotal(charged_per_unit: Minor, quantity: Minor) -> Minor {
-    charged_per_unit * quantity
+    charged_per_unit.saturating_mul(quantity)
+}
+
+/// [`charged_subtotal`], or `None` past i64.
+pub fn checked_charged_subtotal(charged_per_unit: Minor, quantity: Minor) -> Option<Minor> {
+    charged_per_unit.checked_mul(quantity)
 }
 
 /// What `line` comes to, before any reward, staff comp or discount.
 pub fn line_total(line: &LineShape) -> Minor {
     charged_subtotal(
-        line.unit_price + extras_per_unit(&line.addons, &line.optionals),
+        line.unit_price
+            .saturating_add(extras_per_unit(&line.addons, &line.optionals)),
+        line.quantity,
+    )
+}
+
+/// [`line_total`], or `None` when a step leaves i64.
+pub fn checked_line_total(line: &LineShape) -> Option<Minor> {
+    checked_charged_subtotal(
+        line.unit_price
+            .checked_add(checked_extras_per_unit(&line.addons, &line.optionals)?)?,
         line.quantity,
     )
 }
@@ -105,10 +137,22 @@ pub enum CartLineShape {
 /// What a combo's picks add to ONE combo unit: Σ pick quantity × (its
 /// surcharge + its extras). The server's `ComboQuote::unit_total` less P.
 pub fn combo_extras(picks: &[PickShape]) -> Minor {
-    picks
-        .iter()
-        .map(|p| p.quantity * (p.surcharge_unit + p.extras_unit))
-        .sum()
+    picks.iter().fold(0, |sum: Minor, p| {
+        sum.saturating_add(
+            p.quantity
+                .saturating_mul(p.surcharge_unit.saturating_add(p.extras_unit)),
+        )
+    })
+}
+
+/// [`combo_extras`], or `None` when a step leaves i64.
+pub fn checked_combo_extras(picks: &[PickShape]) -> Option<Minor> {
+    picks.iter().try_fold(0, |sum: Minor, p| {
+        sum.checked_add(
+            p.quantity
+                .checked_mul(p.surcharge_unit.checked_add(p.extras_unit)?)?,
+        )
+    })
 }
 
 /// One unit of a cart line: an item's unit price and extras
@@ -116,25 +160,54 @@ pub fn combo_extras(picks: &[PickShape]) -> Minor {
 /// (`ComboQuote::unit_total`).
 pub fn cart_line_unit(line: &CartLineShape) -> Minor {
     match line {
-        CartLineShape::Item(l) => l.unit_price + extras_per_unit(&l.addons, &l.optionals),
-        CartLineShape::Combo(c) => c.price + combo_extras(&c.picks),
+        CartLineShape::Item(l) => l
+            .unit_price
+            .saturating_add(extras_per_unit(&l.addons, &l.optionals)),
+        CartLineShape::Combo(c) => c.price.saturating_add(combo_extras(&c.picks)),
+    }
+}
+
+/// [`cart_line_unit`], or `None` when a step leaves i64.
+pub fn checked_cart_line_unit(line: &CartLineShape) -> Option<Minor> {
+    match line {
+        CartLineShape::Item(l) => l
+            .unit_price
+            .checked_add(checked_extras_per_unit(&l.addons, &l.optionals)?),
+        CartLineShape::Combo(c) => c.price.checked_add(checked_combo_extras(&c.picks)?),
+    }
+}
+
+fn quantity_of(line: &CartLineShape) -> Minor {
+    match line {
+        CartLineShape::Item(l) => l.quantity,
+        CartLineShape::Combo(c) => c.quantity,
     }
 }
 
 /// What a cart line is charged: one unit × quantity ([`line_total`] for an
 /// item, `ComboQuote::line_total` for a combo).
 pub fn cart_line_total(line: &CartLineShape) -> Minor {
-    let quantity = match line {
-        CartLineShape::Item(l) => l.quantity,
-        CartLineShape::Combo(c) => c.quantity,
-    };
-    charged_subtotal(cart_line_unit(line), quantity)
+    charged_subtotal(cart_line_unit(line), quantity_of(line))
+}
+
+/// [`cart_line_total`], or `None` when a step leaves i64.
+pub fn checked_cart_line_total(line: &CartLineShape) -> Option<Minor> {
+    checked_charged_subtotal(checked_cart_line_unit(line)?, quantity_of(line))
 }
 
 /// A cart's items total: Σ [`cart_line_total`], before any deal, discount,
 /// tax or fee (the server's `CartQuote::items_total`).
 pub fn cart_subtotal(lines: &[CartLineShape]) -> Minor {
-    lines.iter().map(cart_line_total).sum()
+    lines
+        .iter()
+        .fold(0, |sum: Minor, l| sum.saturating_add(cart_line_total(l)))
+}
+
+/// [`cart_subtotal`], or `None` when a step leaves i64.
+pub fn checked_cart_subtotal(lines: &[CartLineShape]) -> Option<Minor> {
+    lines.iter().try_fold(0, |sum: Minor, l| {
+        sum.checked_add(checked_cart_line_total(l)?)
+    })
 }
 
 #[cfg(test)]

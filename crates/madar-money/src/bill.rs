@@ -63,12 +63,18 @@ pub struct NetLine {
 /// is left, never more than that. The server's per-line order.
 pub fn net_line(l: &BillLine) -> NetLine {
     let covered = covered_minor(l.per_unit, l.charged, l.reward_units);
-    let covered = covered.min((l.charged - l.staff_comp).max(0));
+    let after_comp = l.charged.saturating_sub(l.staff_comp);
+    let covered = covered.min(after_comp.max(0));
     NetLine {
         staff_comp: l.staff_comp,
         covered,
-        net: l.charged - l.staff_comp - covered,
+        net: after_comp.saturating_sub(covered),
     }
+}
+
+/// Σ of figures, saturating at the i64 bounds instead of wrapping.
+fn saturating_sum(figures: impl Iterator<Item = Minor>) -> Minor {
+    figures.fold(0, Minor::saturating_add)
 }
 
 /// How the bill is discounted.
@@ -144,10 +150,11 @@ pub fn price_bill_on(
     policy: &TaxPolicy,
 ) -> Bill {
     let nets: Vec<NetLine> = lines.iter().map(net_line).collect();
-    let subtotal: Minor = stated_subtotal.unwrap_or_else(|| nets.iter().map(|n| n.net).sum());
+    let subtotal: Minor =
+        stated_subtotal.unwrap_or_else(|| saturating_sum(nets.iter().map(|n| n.net)));
     Bill {
-        reward_covered: nets.iter().map(|n| n.covered).sum(),
-        staff_comp: nets.iter().map(|n| n.staff_comp).sum(),
+        reward_covered: saturating_sum(nets.iter().map(|n| n.covered)),
+        staff_comp: saturating_sum(nets.iter().map(|n| n.staff_comp)),
         lines: nets,
         breakdown: price_subtotal(subtotal, discount, policy),
     }
@@ -184,10 +191,17 @@ pub const CHANGE_CAP: Minor = 999_999;
 /// The change a cash sale hands back: what was tendered, less the bill, less
 /// the cash part of a tip (so the change the teller sees is the change that is
 /// recorded), never below zero nor above [`CHANGE_CAP`]. No tender, no change.
+///
+/// Exact for every input: the difference is taken in i128 (it used to wrap
+/// in i64), and the clamp brings it back inside `0..=CHANGE_CAP`.
 pub fn change_due(tendered: Option<Minor>, total: Minor, cash_tip: Minor) -> Minor {
     match tendered {
         None => 0,
-        Some(t) => (t - total - cash_tip).clamp(0, CHANGE_CAP),
+        Some(t) => {
+            let change = (i128::from(t) - i128::from(total) - i128::from(cash_tip))
+                .clamp(0, i128::from(CHANGE_CAP));
+            Minor::try_from(change).unwrap_or(CHANGE_CAP)
+        }
     }
 }
 
@@ -205,9 +219,15 @@ pub fn negative_leg(legs: &[Leg]) -> Option<Leg> {
     legs.iter().copied().find(|l| l.amount < 0)
 }
 
-/// Split legs must cover the bill exactly. `Err` carries the legs' sum.
+/// Split legs must cover the bill exactly. `Err` carries the legs' sum
+/// (saturated at the i64 bounds: legs past i64 never cover a bill).
 pub fn legs_cover(legs: &[Leg], total: Minor) -> Result<(), Minor> {
-    let sum: Minor = legs.iter().map(|l| l.amount).sum();
+    let Some(sum) = legs
+        .iter()
+        .try_fold(0, |s: Minor, l| s.checked_add(l.amount))
+    else {
+        return Err(saturating_sum(legs.iter().map(|l| l.amount)));
+    };
     if sum == total {
         Ok(())
     } else {
@@ -232,10 +252,10 @@ pub fn recorded_tender(
     if legs.is_empty() {
         return (
             tendered,
-            change_given.or_else(|| tendered.map(|t| (t - total).max(0))),
+            change_given.or_else(|| tendered.map(|t| t.saturating_sub(total).max(0))),
         );
     }
-    let cash_legs: Minor = legs.iter().filter(|l| l.is_cash).map(|l| l.amount).sum();
+    let cash_legs = saturating_sum(legs.iter().filter(|l| l.is_cash).map(|l| l.amount));
     match tendered.filter(|t| cash_legs > 0 && *t >= cash_legs) {
         Some(t) => (Some(t), Some(t - cash_legs)),
         None => (None, None),
