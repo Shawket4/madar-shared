@@ -3,6 +3,24 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## v0.27.0 (unreleased): Release C.1
+
+### madar-sync: a counter cart sent to the kitchen (from #10, first tagged v0.11.1 on its own branch)
+
+**What changes:** one new replay op and its request; every existing envelope, function and
+vector is unchanged. A till's "Send to kitchen" on a counter cart now reaches the server as
+`send_cart_to_kitchen` (`madar_sync::replay`), carrying `madar_sync::kitchen::SendCartRequest`:
+the cart's key, which the sale will carry, and its lines in the order the till's board
+projection numbers them (`derive_kitchen_ticket_id(cart_key)`, `derive_kitchen_item_id`). The
+server puts the cart on its kitchen screens (and pushes a closed one); the sale takes the ticket
+over. Gated by `orders.create`, an existing capability. Only new tills send it. Its optional
+`sent_at` (RFC 3339, the server's clock) ages a send that waited in a queue; one older than the
+server's replayed-sale window (30 minutes) does nothing.
+
+- `madar-sync` gains an optional `utoipa` feature (the backend's OpenAPI schemas), as in
+  `madar-inventory`.
+- `vectors/replay_current.json` gains the op's envelope, regenerated from madar-core.
+
 ## v0.26.0 (unreleased): Release C
 
 ### madar-money: money is `Minor` (M1, S3, breaking)
