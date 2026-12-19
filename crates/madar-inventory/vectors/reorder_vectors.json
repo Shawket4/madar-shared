@@ -1,0 +1,329 @@
+{
+  "about": "Hand-computed cases for madar_inventory::replenish::supplier_reorder (RELEASE-D 4.9). Milli arithmetic; target = max(par_max or par_min, par_min); need only when low and on_hand+on_order+in_transit <= par_min; suggested = need rounded up to whole packs.",
+  "cases": [
+    {
+      "name": "flour on order covers it",
+      "input": {
+        "on_hand": 100,
+        "par_min": 150,
+        "par_max": 600,
+        "on_order": 500,
+        "in_transit": 0,
+        "pack_size": 50
+      },
+      "out": {
+        "low": true,
+        "covered": true,
+        "need": 0,
+        "suggested": 0,
+        "packs": 0
+      }
+    },
+    {
+      "name": "flour nothing on order",
+      "input": {
+        "on_hand": 100,
+        "par_min": 150,
+        "par_max": 600,
+        "on_order": 0,
+        "in_transit": 0,
+        "pack_size": 50
+      },
+      "out": {
+        "low": true,
+        "covered": false,
+        "need": 500,
+        "suggested": 500,
+        "packs": 10
+      }
+    },
+    {
+      "name": "press twice: first press",
+      "input": {
+        "on_hand": 100,
+        "par_min": 150,
+        "par_max": 600,
+        "on_order": 0,
+        "in_transit": 0,
+        "pack_size": 50
+      },
+      "out": {
+        "low": true,
+        "covered": false,
+        "need": 500,
+        "suggested": 500,
+        "packs": 10
+      }
+    },
+    {
+      "name": "press twice: second press with the draft",
+      "input": {
+        "on_hand": 100,
+        "par_min": 150,
+        "par_max": 600,
+        "on_order": 500,
+        "in_transit": 0,
+        "pack_size": 50
+      },
+      "out": {
+        "low": true,
+        "covered": true,
+        "need": 0,
+        "suggested": 0,
+        "packs": 0
+      }
+    },
+    {
+      "name": "juice covered by the transfer on the way",
+      "input": {
+        "on_hand": 6,
+        "par_min": 24,
+        "par_max": null,
+        "on_order": 0,
+        "in_transit": 48,
+        "pack_size": null
+      },
+      "out": {
+        "low": true,
+        "covered": true,
+        "need": 0,
+        "suggested": 0,
+        "packs": null
+      }
+    },
+    {
+      "name": "pack rounding up",
+      "input": {
+        "on_hand": 20,
+        "par_min": 100,
+        "par_max": 450,
+        "on_order": 0,
+        "in_transit": 0,
+        "pack_size": 50
+      },
+      "out": {
+        "low": true,
+        "covered": false,
+        "need": 430,
+        "suggested": 450,
+        "packs": 9
+      }
+    },
+    {
+      "name": "no pack",
+      "input": {
+        "on_hand": 20,
+        "par_min": 100,
+        "par_max": 450,
+        "on_order": 0,
+        "in_transit": 0,
+        "pack_size": null
+      },
+      "out": {
+        "low": true,
+        "covered": false,
+        "need": 430,
+        "suggested": 430,
+        "packs": null
+      }
+    },
+    {
+      "name": "above par is not low",
+      "input": {
+        "on_hand": 151,
+        "par_min": 150,
+        "par_max": 600,
+        "on_order": 0,
+        "in_transit": 0,
+        "pack_size": 50
+      },
+      "out": {
+        "low": false,
+        "covered": false,
+        "need": 0,
+        "suggested": 0,
+        "packs": 0
+      }
+    },
+    {
+      "name": "at par is low",
+      "input": {
+        "on_hand": 150,
+        "par_min": 150,
+        "par_max": 600,
+        "on_order": 0,
+        "in_transit": 0,
+        "pack_size": 50
+      },
+      "out": {
+        "low": true,
+        "covered": false,
+        "need": 450,
+        "suggested": 450,
+        "packs": 9
+      }
+    },
+    {
+      "name": "par_min zero never reorders",
+      "input": {
+        "on_hand": 0,
+        "par_min": 0,
+        "par_max": 600,
+        "on_order": 0,
+        "in_transit": 0,
+        "pack_size": null
+      },
+      "out": {
+        "low": false,
+        "covered": false,
+        "need": 0,
+        "suggested": 0,
+        "packs": null
+      }
+    },
+    {
+      "name": "negative on hand",
+      "input": {
+        "on_hand": -10,
+        "par_min": 50,
+        "par_max": 200,
+        "on_order": 0,
+        "in_transit": 0,
+        "pack_size": null
+      },
+      "out": {
+        "low": true,
+        "covered": false,
+        "need": 210,
+        "suggested": 210,
+        "packs": null
+      }
+    },
+    {
+      "name": "par_max below par_min uses par_min",
+      "input": {
+        "on_hand": 10,
+        "par_min": 50,
+        "par_max": 30,
+        "on_order": 0,
+        "in_transit": 0,
+        "pack_size": null
+      },
+      "out": {
+        "low": true,
+        "covered": false,
+        "need": 40,
+        "suggested": 40,
+        "packs": null
+      }
+    },
+    {
+      "name": "fractional pack",
+      "input": {
+        "on_hand": 1,
+        "par_min": 5,
+        "par_max": 10,
+        "on_order": 0,
+        "in_transit": 0,
+        "pack_size": 0.5
+      },
+      "out": {
+        "low": true,
+        "covered": false,
+        "need": 9,
+        "suggested": 9,
+        "packs": 18
+      }
+    },
+    {
+      "name": "float noise 0.1+0.2",
+      "input": {
+        "on_hand": 0.30000000000000004,
+        "par_min": 1,
+        "par_max": null,
+        "on_order": 0,
+        "in_transit": 0,
+        "pack_size": null
+      },
+      "out": {
+        "low": true,
+        "covered": false,
+        "need": 0.7,
+        "suggested": 0.7,
+        "packs": null
+      }
+    },
+    {
+      "name": "position above min but on hand low",
+      "input": {
+        "on_hand": 10,
+        "par_min": 50,
+        "par_max": 200,
+        "on_order": 60,
+        "in_transit": 0,
+        "pack_size": null
+      },
+      "out": {
+        "low": true,
+        "covered": true,
+        "need": 0,
+        "suggested": 0,
+        "packs": null
+      }
+    },
+    {
+      "name": "partly covered tops up to max",
+      "input": {
+        "on_hand": 10,
+        "par_min": 50,
+        "par_max": 200,
+        "on_order": 20,
+        "in_transit": 0,
+        "pack_size": null
+      },
+      "out": {
+        "low": true,
+        "covered": false,
+        "need": 170,
+        "suggested": 170,
+        "packs": null
+      }
+    },
+    {
+      "name": "partly covered pack rounding",
+      "input": {
+        "on_hand": 10,
+        "par_min": 50,
+        "par_max": 200,
+        "on_order": 20,
+        "in_transit": 0,
+        "pack_size": 25
+      },
+      "out": {
+        "low": true,
+        "covered": false,
+        "need": 170,
+        "suggested": 175,
+        "packs": 7
+      }
+    },
+    {
+      "name": "negative on order ignored",
+      "input": {
+        "on_hand": 10,
+        "par_min": 50,
+        "par_max": 200,
+        "on_order": -5,
+        "in_transit": 0,
+        "pack_size": null
+      },
+      "out": {
+        "low": true,
+        "covered": false,
+        "need": 190,
+        "suggested": 190,
+        "packs": null
+      }
+    }
+  ]
+}
