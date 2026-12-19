@@ -50,6 +50,7 @@ delivery   = { en = "Delivery", ar = "التوصيل" }
 menu       = { en = "Menu", ar = "القائمة" }
 inventory  = { en = "Inventory", ar = "المخزون" }
 purchasing = { en = "Purchasing", ar = "المشتريات" }
+accounting = { en = "Accounting", ar = "المحاسبة" }
 customers  = { en = "Customers and loyalty", ar = "العملاء والولاء" }
 staff      = { en = "Team and access", ar = "الفريق والصلاحيات" }
 hr         = { en = "Schedules and payroll", ar = "الجداول والرواتب" }
@@ -2476,7 +2477,8 @@ hint_ar = "تظهر الرسالة على شاشة القفل لكل عضو في
 # 158-199 were never issued (legacy cells stopped at 157 and the no-legacy
 # block started at 200), so they are free and this is the first of them. New
 # capabilities continue from 159 (Release D took 159-166 for D1 and reserves
-# 167-169 for D1 and 170-185 for D2: continue from 186).
+# 167-169 for D1 and 170-185 for D2; D3 accounting holds 186-190 and
+# reserves 191-199: below 200 nothing is left after that).
 [[cap]]
 id = 158
 key = "loyalty.tap.manage"
@@ -2692,6 +2694,61 @@ defaults = "om"
 en = "See supplier statements, balances and aging"
 ar = "عرض كشوف حساب الموردين وأرصدتهم وأعمار الديون"
 # --- end Release D D2 ---
+
+# D3: the accounting ledger (owner, 2026-12-19: a real double-entry ledger).
+# Its own group `accounting`, behind the paid `inventory` feature (plans.toml).
+# All owner-only (o) by default.
+
+[[cap]]
+id = 186
+key = "accounting.read"
+group = "accounting"
+tier = "configurable"
+risk = "normal"
+defaults = "o"
+en = "See the chart of accounts and the journal"
+ar = "عرض دليل الحسابات وقيود اليومية"
+
+[[cap]]
+id = 187
+key = "accounting.reports.read"
+group = "accounting"
+tier = "configurable"
+risk = "normal"
+defaults = "o"
+en = "See the general ledger and the financial statements"
+ar = "عرض دفتر الأستاذ والقوائم المالية"
+
+[[cap]]
+id = 188
+key = "accounting.entries.create"
+group = "accounting"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Write manual journal entries"
+ar = "إنشاء قيود يومية يدوية"
+
+[[cap]]
+id = 189
+key = "accounting.entries.post"
+group = "accounting"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Post and reverse journal entries"
+ar = "ترحيل قيود اليومية وعكسها"
+
+[[cap]]
+id = 190
+key = "accounting.settings.edit"
+group = "accounting"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Set up the books: accounts, mapping, start and lock dates"
+ar = "إعداد الدفاتر: الحسابات والربط وتاريخ البدء وتاريخ الإقفال"
+# --- end Release D D3 ---
 
 # ============================================================================
 # Role templates (Phase 7). `defaults` above IS the restaurant template for the
