@@ -1,0 +1,639 @@
+{
+ "about": "madar_inventory::price_list - hand-computed. Money is piastres: 1,500.00 EGP = 150000. Flour: Delta Mills (priority 1) sells a 50 kg sack at 1,550.00 for 1+ sacks (line d1) and 1,500.00 for 10+ (d2), lead 1 day; Cairo Mills (priority 2) 1,520.00 per sack (c1), lead 2 days. 10 sacks (500 kg): Delta d2, 3000 piastres/kg. 6 sacks (300 kg): Delta d1 at 3100/kg although Cairo's 3040/kg is cheaper - priority picks the supplier, price decides only inside it. qty_stock is in stock units (kg); a line's min_qty is in ITS purchase unit and is compared as min_qty x units_per_purchase_unit (8 sacks = 400 kg). Validity bounds are inclusive. Ties: priority, larger min (stock units), lower price per stock unit, lower id. line_cost = price_per_stock_unit x qty x units_per_po_unit rounded once, half away from zero. expected_date = order date + longest line lead, else supplier lead, else none; negative leads ignored.",
+ "sets": {
+  "flour": [
+   {
+    "id": "00000000-0000-0000-0000-0000000000d1",
+    "supplier_id": "00000000-0000-0000-0000-000000000a01",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "1",
+    "price_exact": "155000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": 1,
+    "priority": 1,
+    "is_active": true
+   },
+   {
+    "id": "00000000-0000-0000-0000-0000000000d2",
+    "supplier_id": "00000000-0000-0000-0000-000000000a01",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "10",
+    "price_exact": "150000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": 1,
+    "priority": 1,
+    "is_active": true
+   },
+   {
+    "id": "00000000-0000-0000-0000-0000000000c1",
+    "supplier_id": "00000000-0000-0000-0000-000000000a02",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "1",
+    "price_exact": "152000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": 2,
+    "priority": 2,
+    "is_active": true
+   }
+  ],
+  "empty": [],
+  "validity": [
+   {
+    "id": "00000000-0000-0000-0000-0000000000e1",
+    "supplier_id": "00000000-0000-0000-0000-000000000a03",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "0",
+    "price_exact": "100000",
+    "valid_from": "2026-12-01",
+    "valid_to": "2026-12-31",
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   },
+   {
+    "id": "00000000-0000-0000-0000-0000000000e2",
+    "supplier_id": "00000000-0000-0000-0000-000000000a03",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "0",
+    "price_exact": "120000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   }
+  ],
+  "inactive": [
+   {
+    "id": "00000000-0000-0000-0000-0000000000e3",
+    "supplier_id": "00000000-0000-0000-0000-000000000a03",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "0",
+    "price_exact": "100000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": false
+   },
+   {
+    "id": "00000000-0000-0000-0000-0000000000e4",
+    "supplier_id": "00000000-0000-0000-0000-000000000a03",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "0",
+    "price_exact": "120000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   }
+  ],
+  "units": [
+   {
+    "id": "00000000-0000-0000-0000-0000000000f1",
+    "supplier_id": "00000000-0000-0000-0000-000000000a03",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "8",
+    "price_exact": "150000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   },
+   {
+    "id": "00000000-0000-0000-0000-0000000000f2",
+    "supplier_id": "00000000-0000-0000-0000-000000000a03",
+    "purchase_unit": "ton",
+    "units_per_purchase_unit": "1000",
+    "min_qty": "0",
+    "price_exact": "3500000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   }
+  ],
+  "ties_min": [
+   {
+    "id": "00000000-0000-0000-0000-000000000011",
+    "supplier_id": "00000000-0000-0000-0000-000000000a04",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "1",
+    "price_exact": "150000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000012",
+    "supplier_id": "00000000-0000-0000-0000-000000000a04",
+    "purchase_unit": "half sack",
+    "units_per_purchase_unit": "25",
+    "min_qty": "1",
+    "price_exact": "75000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   }
+  ],
+  "ties_id": [
+   {
+    "id": "00000000-0000-0000-0000-000000000024",
+    "supplier_id": "00000000-0000-0000-0000-000000000a04",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "0",
+    "price_exact": "150000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000023",
+    "supplier_id": "00000000-0000-0000-0000-000000000a04",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "0",
+    "price_exact": "150000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   }
+  ],
+  "priority": [
+   {
+    "id": "00000000-0000-0000-0000-000000000031",
+    "supplier_id": "00000000-0000-0000-0000-000000000a05",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "0",
+    "price_exact": "140000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 2,
+    "is_active": true
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000032",
+    "supplier_id": "00000000-0000-0000-0000-000000000a06",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "0",
+    "price_exact": "155000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   }
+  ],
+  "same_priority_min": [
+   {
+    "id": "00000000-0000-0000-0000-000000000041",
+    "supplier_id": "00000000-0000-0000-0000-000000000a05",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "2",
+    "price_exact": "155000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000042",
+    "supplier_id": "00000000-0000-0000-0000-000000000a06",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "1",
+    "price_exact": "150000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   }
+  ],
+  "same_priority_price": [
+   {
+    "id": "00000000-0000-0000-0000-000000000051",
+    "supplier_id": "00000000-0000-0000-0000-000000000a05",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "0",
+    "price_exact": "155000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   },
+   {
+    "id": "00000000-0000-0000-0000-000000000052",
+    "supplier_id": "00000000-0000-0000-0000-000000000a06",
+    "purchase_unit": "sack",
+    "units_per_purchase_unit": "50",
+    "min_qty": "0",
+    "price_exact": "150000",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   }
+  ],
+  "rounding": [
+   {
+    "id": "00000000-0000-0000-0000-000000000061",
+    "supplier_id": "00000000-0000-0000-0000-000000000a03",
+    "purchase_unit": "box",
+    "units_per_purchase_unit": "3",
+    "min_qty": "0",
+    "price_exact": "100",
+    "valid_from": null,
+    "valid_to": null,
+    "lead_days": null,
+    "priority": 1,
+    "is_active": true
+   }
+  ]
+ },
+ "pick": [
+  {
+   "name": "ten_sacks_takes_the_ten_plus_line",
+   "set": "flour",
+   "qty_stock": "500",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-0000000000d2",
+   "expected_price_per_stock_unit": "3000"
+  },
+  {
+   "name": "six_sacks_pay_the_one_sack_price_though_cairo_is_cheaper",
+   "set": "flour",
+   "qty_stock": "300",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-0000000000d1",
+   "expected_price_per_stock_unit": "3100"
+  },
+  {
+   "name": "exactly_ten_sacks",
+   "set": "flour",
+   "qty_stock": "500",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-0000000000d2",
+   "expected_price_per_stock_unit": "3000"
+  },
+  {
+   "name": "just_under_ten_sacks",
+   "set": "flour",
+   "qty_stock": "499.999",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-0000000000d1",
+   "expected_price_per_stock_unit": "3100"
+  },
+  {
+   "name": "cairo_asked",
+   "set": "flour",
+   "qty_stock": "300",
+   "date": "2026-12-19",
+   "supplier_id": "00000000-0000-0000-0000-000000000a02",
+   "expected_line": "00000000-0000-0000-0000-0000000000c1",
+   "expected_price_per_stock_unit": "3040"
+  },
+  {
+   "name": "delta_asked_ten",
+   "set": "flour",
+   "qty_stock": "500",
+   "date": "2026-12-19",
+   "supplier_id": "00000000-0000-0000-0000-000000000a01",
+   "expected_line": "00000000-0000-0000-0000-0000000000d2",
+   "expected_price_per_stock_unit": "3000"
+  },
+  {
+   "name": "under_every_minimum",
+   "set": "flour",
+   "qty_stock": "49.999",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": null,
+   "expected_price_per_stock_unit": null
+  },
+  {
+   "name": "no_lines",
+   "set": "empty",
+   "qty_stock": "500",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": null,
+   "expected_price_per_stock_unit": null
+  },
+  {
+   "name": "supplier_with_no_line",
+   "set": "flour",
+   "qty_stock": "500",
+   "date": "2026-12-19",
+   "supplier_id": "00000000-0000-0000-0000-000000000a03",
+   "expected_line": null,
+   "expected_price_per_stock_unit": null
+  },
+  {
+   "name": "valid_from_is_inclusive",
+   "set": "validity",
+   "qty_stock": "50",
+   "date": "2026-12-01",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-0000000000e1",
+   "expected_price_per_stock_unit": "2000"
+  },
+  {
+   "name": "valid_to_is_inclusive",
+   "set": "validity",
+   "qty_stock": "50",
+   "date": "2026-12-31",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-0000000000e1",
+   "expected_price_per_stock_unit": "2000"
+  },
+  {
+   "name": "expired_line_skipped",
+   "set": "validity",
+   "qty_stock": "50",
+   "date": "2027-01-01",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-0000000000e2",
+   "expected_price_per_stock_unit": "2400"
+  },
+  {
+   "name": "not_yet_valid_line_skipped",
+   "set": "validity",
+   "qty_stock": "50",
+   "date": "2026-11-30",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-0000000000e2",
+   "expected_price_per_stock_unit": "2400"
+  },
+  {
+   "name": "inactive_line_skipped",
+   "set": "inactive",
+   "qty_stock": "50",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-0000000000e4",
+   "expected_price_per_stock_unit": "2400"
+  },
+  {
+   "name": "min_in_sacks_met_by_400_kg",
+   "set": "units",
+   "qty_stock": "400",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-0000000000f1",
+   "expected_price_per_stock_unit": "3000"
+  },
+  {
+   "name": "min_in_sacks_not_met_by_399_kg_falls_to_the_ton_line",
+   "set": "units",
+   "qty_stock": "399",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-0000000000f2",
+   "expected_price_per_stock_unit": "3500"
+  },
+  {
+   "name": "tie_on_price_larger_minimum_wins",
+   "set": "ties_min",
+   "qty_stock": "100",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-000000000011",
+   "expected_price_per_stock_unit": "3000"
+  },
+  {
+   "name": "tie_on_everything_lower_id_wins",
+   "set": "ties_id",
+   "qty_stock": "100",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-000000000023",
+   "expected_price_per_stock_unit": "3000"
+  },
+  {
+   "name": "priority_picks_the_supplier_not_the_price",
+   "set": "priority",
+   "qty_stock": "100",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-000000000032",
+   "expected_price_per_stock_unit": "3100"
+  },
+  {
+   "name": "same_priority_larger_minimum_first",
+   "set": "same_priority_min",
+   "qty_stock": "200",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-000000000041",
+   "expected_price_per_stock_unit": "3100"
+  },
+  {
+   "name": "same_priority_same_minimum_lower_price",
+   "set": "same_priority_price",
+   "qty_stock": "200",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-000000000052",
+   "expected_price_per_stock_unit": "3000"
+  },
+  {
+   "name": "price_per_stock_unit_rounds_to_8_dp",
+   "set": "rounding",
+   "qty_stock": "3",
+   "date": "2026-12-19",
+   "supplier_id": null,
+   "expected_line": "00000000-0000-0000-0000-000000000061",
+   "expected_price_per_stock_unit": "33.33333333"
+  }
+ ],
+ "line_cost": [
+  {
+   "name": "14_sacks_at_1500",
+   "price_exact": "150000",
+   "units_per_purchase_unit": "50",
+   "qty": "14",
+   "units_per_po_unit": "50",
+   "expected_price_per_stock_unit": "3000",
+   "expected": 2100000
+  },
+  {
+   "name": "700_kg_at_1500_a_sack",
+   "price_exact": "150000",
+   "units_per_purchase_unit": "50",
+   "qty": "700",
+   "units_per_po_unit": "1",
+   "expected_price_per_stock_unit": "3000",
+   "expected": 2100000
+  },
+  {
+   "name": "three_dp_quantity",
+   "price_exact": "155000",
+   "units_per_purchase_unit": "50",
+   "qty": "0.333",
+   "units_per_po_unit": "50",
+   "expected_price_per_stock_unit": "3100",
+   "expected": 51615
+  },
+  {
+   "name": "rounded_once_not_per_unit",
+   "price_exact": "100",
+   "units_per_purchase_unit": "3",
+   "qty": "10",
+   "units_per_po_unit": "1",
+   "expected_price_per_stock_unit": "33.33333333",
+   "expected": 333
+  },
+  {
+   "name": "rounded_once_4_5_units",
+   "price_exact": "100",
+   "units_per_purchase_unit": "3",
+   "qty": "4.5",
+   "units_per_po_unit": "1",
+   "expected_price_per_stock_unit": "33.33333333",
+   "expected": 150
+  },
+  {
+   "name": "half_piastre_rounds_away_1",
+   "price_exact": "1",
+   "units_per_purchase_unit": "2",
+   "qty": "1",
+   "units_per_po_unit": "1",
+   "expected_price_per_stock_unit": "0.5",
+   "expected": 1
+  },
+  {
+   "name": "half_piastre_rounds_away_2",
+   "price_exact": "1",
+   "units_per_purchase_unit": "2",
+   "qty": "3",
+   "units_per_po_unit": "1",
+   "expected_price_per_stock_unit": "0.5",
+   "expected": 2
+  },
+  {
+   "name": "zero_quantity",
+   "price_exact": "150000",
+   "units_per_purchase_unit": "50",
+   "qty": "0",
+   "units_per_po_unit": "50",
+   "expected_price_per_stock_unit": "3000",
+   "expected": 0
+  }
+ ],
+ "expected_date": [
+  {
+   "name": "longest_line_lead",
+   "order_date": "2026-12-19",
+   "line_lead_days": [
+    1,
+    3
+   ],
+   "supplier_lead_days": 5,
+   "expected": "2026-12-22"
+  },
+  {
+   "name": "supplier_lead_when_no_line_has_one",
+   "order_date": "2026-12-19",
+   "line_lead_days": [],
+   "supplier_lead_days": 2,
+   "expected": "2026-12-21"
+  },
+  {
+   "name": "neither",
+   "order_date": "2026-12-19",
+   "line_lead_days": [],
+   "supplier_lead_days": null,
+   "expected": null
+  },
+  {
+   "name": "negative_line_lead_ignored",
+   "order_date": "2026-12-19",
+   "line_lead_days": [
+    -1
+   ],
+   "supplier_lead_days": null,
+   "expected": null
+  },
+  {
+   "name": "negative_line_lead_falls_to_supplier",
+   "order_date": "2026-12-19",
+   "line_lead_days": [
+    -1
+   ],
+   "supplier_lead_days": 4,
+   "expected": "2026-12-23"
+  },
+  {
+   "name": "negative_beside_positive",
+   "order_date": "2026-12-19",
+   "line_lead_days": [
+    -2,
+    2
+   ],
+   "supplier_lead_days": 7,
+   "expected": "2026-12-21"
+  },
+  {
+   "name": "zero_lead_is_the_same_day",
+   "order_date": "2026-12-19",
+   "line_lead_days": [
+    0
+   ],
+   "supplier_lead_days": 5,
+   "expected": "2026-12-19"
+  },
+  {
+   "name": "negative_supplier_lead_ignored",
+   "order_date": "2026-12-19",
+   "line_lead_days": [],
+   "supplier_lead_days": -3,
+   "expected": null
+  },
+  {
+   "name": "rolls_into_next_year",
+   "order_date": "2026-12-30",
+   "line_lead_days": [
+    3
+   ],
+   "supplier_lead_days": null,
+   "expected": "2027-01-02"
+  }
+ ]
+}
