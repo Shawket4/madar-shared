@@ -1,0 +1,1891 @@
+{
+ "mapping": [
+  {
+   "name": "exact (role, ref) beats the default",
+   "rows": [
+    {
+     "role": "inventory",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000010",
+     "subtype": "inventory",
+     "active": true
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000b1",
+     "account_id": "00000000-0000-0000-0000-000000000011",
+     "subtype": "inventory",
+     "active": true
+    }
+   ],
+   "cash_methods": [],
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000b1",
+     "side": "debit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1",
+     "label": "in"
+    }
+   ],
+   "ok": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000011",
+     "debit": 500,
+     "credit": 0,
+     "role": "inventory",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1",
+     "label": "in"
+    }
+   ]
+  },
+  {
+   "name": "no exact row: falls back to the default",
+   "rows": [
+    {
+     "role": "inventory",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000010",
+     "subtype": "inventory",
+     "active": true
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000b1",
+     "account_id": "00000000-0000-0000-0000-000000000011",
+     "subtype": "inventory",
+     "active": true
+    }
+   ],
+   "cash_methods": [],
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000b2",
+     "side": "credit",
+     "amount": 700,
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    }
+   ],
+   "ok": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000010",
+     "debit": 0,
+     "credit": 700,
+     "role": "inventory",
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    }
+   ]
+  },
+  {
+   "name": "tender: exact method row",
+   "rows": [
+    {
+     "role": "tender",
+     "ref": "card",
+     "account_id": "00000000-0000-0000-0000-000000000020",
+     "subtype": "clearing",
+     "active": true
+    },
+    {
+     "role": "tender",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000099",
+     "subtype": "cash",
+     "active": true
+    }
+   ],
+   "cash_methods": [],
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "card",
+     "side": "debit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "ok": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000020",
+     "debit": 1000,
+     "credit": 0,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ]
+  },
+  {
+   "name": "tender never falls back to the default row",
+   "rows": [
+    {
+     "role": "tender",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000099",
+     "subtype": "cash",
+     "active": true
+    }
+   ],
+   "cash_methods": [],
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "card",
+     "side": "debit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "err": {
+    "code": "MAPPING_MISSING",
+    "role": "tender",
+    "ref": "card"
+   }
+  },
+  {
+   "name": "cash tender with no row: the branch's till cash",
+   "rows": [
+    {
+     "role": "till_cash",
+     "ref": "00000000-0000-0000-0000-0000000000b1",
+     "account_id": "00000000-0000-0000-0000-000000000030",
+     "subtype": "cash",
+     "active": true
+    },
+    {
+     "role": "till_cash",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000031",
+     "subtype": "cash",
+     "active": true
+    }
+   ],
+   "cash_methods": [
+    "cash"
+   ],
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "debit",
+     "amount": 1140,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "ok": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000030",
+     "debit": 1140,
+     "credit": 0,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ]
+  },
+  {
+   "name": "cash tender, branch without a till cash row: the till cash default",
+   "rows": [
+    {
+     "role": "till_cash",
+     "ref": "00000000-0000-0000-0000-0000000000b1",
+     "account_id": "00000000-0000-0000-0000-000000000030",
+     "subtype": "cash",
+     "active": true
+    },
+    {
+     "role": "till_cash",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000031",
+     "subtype": "cash",
+     "active": true
+    }
+   ],
+   "cash_methods": [
+    "cash"
+   ],
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "debit",
+     "amount": 90,
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    }
+   ],
+   "ok": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000031",
+     "debit": 90,
+     "credit": 0,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    }
+   ]
+  },
+  {
+   "name": "cash tender, an exact tender row wins over till cash",
+   "rows": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "account_id": "00000000-0000-0000-0000-000000000032",
+     "subtype": "cash",
+     "active": true
+    },
+    {
+     "role": "till_cash",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000031",
+     "subtype": "cash",
+     "active": true
+    }
+   ],
+   "cash_methods": [
+    "cash"
+   ],
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "credit",
+     "amount": 25,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "ok": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000032",
+     "debit": 0,
+     "credit": 25,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ]
+  },
+  {
+   "name": "cash tender with no till cash at all is missing (names the tender)",
+   "rows": [],
+   "cash_methods": [
+    "cash"
+   ],
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "debit",
+     "amount": 1140,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "err": {
+    "code": "MAPPING_MISSING",
+    "role": "tender",
+    "ref": "cash"
+   }
+  },
+  {
+   "name": "a non-cash method never falls to till cash",
+   "rows": [
+    {
+     "role": "till_cash",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000031",
+     "subtype": "cash",
+     "active": true
+    }
+   ],
+   "cash_methods": [
+    "cash"
+   ],
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "card",
+     "side": "debit",
+     "amount": 5,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "err": {
+    "code": "MAPPING_MISSING",
+    "role": "tender",
+    "ref": "card"
+   }
+  },
+  {
+   "name": "missing role",
+   "rows": [
+    {
+     "role": "sales",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000040",
+     "subtype": "sales",
+     "active": true
+    }
+   ],
+   "cash_methods": [],
+   "lines": [
+    {
+     "role": "vat_output",
+     "ref": "",
+     "side": "credit",
+     "amount": 140,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "err": {
+    "code": "MAPPING_MISSING",
+    "role": "vat_output",
+    "ref": ""
+   }
+  },
+  {
+   "name": "archived account",
+   "rows": [
+    {
+     "role": "sales",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000040",
+     "subtype": "sales",
+     "active": false
+    }
+   ],
+   "cash_methods": [],
+   "lines": [
+    {
+     "role": "sales",
+     "ref": "",
+     "side": "credit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "err": {
+    "code": "ACCOUNT_ARCHIVED",
+    "role": "sales",
+    "account_id": "00000000-0000-0000-0000-000000000040"
+   }
+  },
+  {
+   "name": "a sale: three lines, order kept, dimensions and labels copied",
+   "rows": [
+    {
+     "role": "till_cash",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000031",
+     "subtype": "cash",
+     "active": true
+    },
+    {
+     "role": "vat_output",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000041",
+     "subtype": "vat_output",
+     "active": true
+    },
+    {
+     "role": "sales",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000040",
+     "subtype": "sales",
+     "active": true
+    }
+   ],
+   "cash_methods": [
+    "cash"
+   ],
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "debit",
+     "amount": 1140,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1",
+     "label": "cash"
+    },
+    {
+     "role": "vat_output",
+     "ref": "",
+     "side": "credit",
+     "amount": 140,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "role": "sales",
+     "ref": "",
+     "side": "credit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1",
+     "label": "goods"
+    }
+   ],
+   "ok": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000031",
+     "debit": 1140,
+     "credit": 0,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1",
+     "label": "cash"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000041",
+     "debit": 0,
+     "credit": 140,
+     "role": "vat_output",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000040",
+     "debit": 0,
+     "credit": 1000,
+     "role": "sales",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1",
+     "label": "goods"
+    }
+   ]
+  },
+  {
+   "name": "supplier dimension copied",
+   "rows": [
+    {
+     "role": "ap",
+     "ref": "",
+     "account_id": "00000000-0000-0000-0000-000000000050",
+     "subtype": "payable",
+     "active": true
+    }
+   ],
+   "cash_methods": [],
+   "lines": [
+    {
+     "role": "ap",
+     "ref": "",
+     "side": "credit",
+     "amount": 300,
+     "supplier_id": "00000000-0000-0000-0000-000000000777"
+    }
+   ],
+   "ok": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000050",
+     "debit": 0,
+     "credit": 300,
+     "role": "ap",
+     "supplier_id": "00000000-0000-0000-0000-000000000777"
+    }
+   ]
+  }
+ ],
+ "delta": [
+  {
+   "name": "a refund after the day was posted: only the difference",
+   "target": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 1140,
+     "credit": 0,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 0,
+     "credit": 114,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000004",
+     "debit": 100,
+     "credit": 0,
+     "role": "refunds",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 14,
+     "credit": 0,
+     "role": "vat_output",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 1000,
+     "role": "sales",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 0,
+     "credit": 140,
+     "role": "vat_output",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "posted": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 1140,
+     "credit": 0,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 1000,
+     "role": "sales",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 0,
+     "credit": 140,
+     "role": "vat_output",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "expect": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 0,
+     "credit": 114,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 14,
+     "credit": 0,
+     "role": "vat_output",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000004",
+     "debit": 100,
+     "credit": 0,
+     "role": "refunds",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ]
+  },
+  {
+   "name": "nothing changed: empty delta",
+   "target": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 1140,
+     "credit": 0,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 1000,
+     "role": "sales",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 0,
+     "credit": 140,
+     "role": "vat_output",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "posted": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 1140,
+     "credit": 0,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 1000,
+     "role": "sales",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 0,
+     "credit": 140,
+     "role": "vat_output",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "the same lines in another order and split differently: still empty",
+   "target": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 0,
+     "credit": 100,
+     "role": "vat_output",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 1140,
+     "credit": 0,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 0,
+     "credit": 40,
+     "role": "vat_output",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 1000,
+     "role": "sales",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "posted": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 1140,
+     "credit": 0,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 1000,
+     "role": "sales",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 0,
+     "credit": 140,
+     "role": "vat_output",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "the source is gone: a full reversal",
+   "target": [],
+   "posted": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 1140,
+     "credit": 0,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 1000,
+     "role": "sales",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 0,
+     "credit": 140,
+     "role": "vat_output",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "expect": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 0,
+     "credit": 1140,
+     "role": "tender",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 1000,
+     "credit": 0,
+     "role": "sales",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 140,
+     "credit": 0,
+     "role": "vat_output",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ]
+  },
+  {
+   "name": "first posting (nothing posted): the netted target",
+   "target": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 50,
+     "credit": 0,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 70,
+     "credit": 0,
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 120
+    }
+   ],
+   "posted": [],
+   "expect": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 50,
+     "credit": 0,
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 70,
+     "credit": 0,
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 120
+    }
+   ]
+  },
+  {
+   "name": "first non-empty label and first role win",
+   "target": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 5,
+     "credit": 0,
+     "label": ""
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 5,
+     "credit": 0,
+     "role": "till_cash",
+     "label": "keep"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 10,
+     "role": "sales"
+    }
+   ],
+   "posted": [],
+   "expect": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 10,
+     "credit": 0,
+     "role": "till_cash",
+     "label": "keep"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 10,
+     "role": "sales"
+    }
+   ]
+  },
+  {
+   "name": "a debit and a credit on one account net to the difference",
+   "target": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 300,
+     "credit": 0
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 0,
+     "credit": 100
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 200
+    }
+   ],
+   "posted": [],
+   "expect": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 200,
+     "credit": 0
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 200
+    }
+   ]
+  },
+  {
+   "name": "supplier is part of the key",
+   "target": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000005",
+     "debit": 0,
+     "credit": 40,
+     "role": "ap",
+     "supplier_id": "00000000-0000-0000-0000-000000000061"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000005",
+     "debit": 0,
+     "credit": 60,
+     "role": "ap",
+     "supplier_id": "00000000-0000-0000-0000-000000000062"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000006",
+     "debit": 100,
+     "credit": 0
+    }
+   ],
+   "posted": [],
+   "expect": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000005",
+     "debit": 0,
+     "credit": 40,
+     "role": "ap",
+     "supplier_id": "00000000-0000-0000-0000-000000000061"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000005",
+     "debit": 0,
+     "credit": 60,
+     "role": "ap",
+     "supplier_id": "00000000-0000-0000-0000-000000000062"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000006",
+     "debit": 100,
+     "credit": 0
+    }
+   ]
+  },
+  {
+   "name": "overflow",
+   "target": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 9223372036854775807,
+     "credit": 0
+    }
+   ],
+   "posted": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 0,
+     "credit": 1
+    }
+   ],
+   "err": {
+    "code": "OVERFLOW"
+   }
+  }
+ ],
+ "gross": [
+  {
+   "name": "production keeps output, consumed and overhead apart",
+   "lines": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000005",
+     "debit": 1000,
+     "credit": 0,
+     "role": "inventory",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1",
+     "label": "output"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000005",
+     "debit": 0,
+     "credit": 600,
+     "role": "inventory",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1",
+     "label": "consumed"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000006",
+     "debit": 0,
+     "credit": 100,
+     "role": "production_overhead",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000007",
+     "debit": 0,
+     "credit": 300,
+     "role": "production_variance",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ],
+   "expect": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000005",
+     "debit": 1000,
+     "credit": 0,
+     "role": "inventory",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1",
+     "label": "output"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000005",
+     "debit": 0,
+     "credit": 600,
+     "role": "inventory",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1",
+     "label": "consumed"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000006",
+     "debit": 0,
+     "credit": 100,
+     "role": "production_overhead",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000007",
+     "debit": 0,
+     "credit": 300,
+     "role": "production_variance",
+     "branch_id": "00000000-0000-0000-0000-0000000000b1"
+    }
+   ]
+  },
+  {
+   "name": "identical lines merge, both sides of an account stay, zeros drop, other labels stay",
+   "lines": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 30,
+     "credit": 0
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 0,
+     "credit": 40
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 20,
+     "credit": 0
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000002",
+     "debit": 0,
+     "credit": 0
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 0,
+     "credit": 10,
+     "label": "x"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 0,
+     "credit": 5,
+     "label": "y"
+    }
+   ],
+   "expect": [
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 50,
+     "credit": 0
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000001",
+     "debit": 0,
+     "credit": 40
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 0,
+     "credit": 10,
+     "label": "x"
+    },
+    {
+     "account_id": "00000000-0000-0000-0000-000000000003",
+     "debit": 0,
+     "credit": 5,
+     "label": "y"
+    }
+   ]
+  }
+ ],
+ "fingerprint": [
+  {
+   "name": "key order does not matter",
+   "a": {
+    "x": 1,
+    "y": {
+     "p": 2,
+     "q": [
+      3,
+      4
+     ]
+    }
+   },
+   "b": {
+    "y": {
+     "q": [
+      3,
+      4
+     ],
+     "p": 2
+    },
+    "x": 1
+   },
+   "same": true
+  },
+  {
+   "name": "a changed figure changes it",
+   "a": {
+    "x": 1,
+    "y": 2
+   },
+   "b": {
+    "x": 1,
+    "y": 3
+   },
+   "same": false
+  },
+  {
+   "name": "array order matters",
+   "a": {
+    "v": [
+     1,
+     2
+    ]
+   },
+   "b": {
+    "v": [
+     2,
+     1
+    ]
+   },
+   "same": false
+  },
+  {
+   "name": "a number is not its string",
+   "a": {
+    "v": 1
+   },
+   "b": {
+    "v": "1"
+   },
+   "same": false
+  },
+  {
+   "name": "an extra key changes it",
+   "a": {
+    "v": 1
+   },
+   "b": {
+    "v": 1,
+    "w": null
+   },
+   "same": false
+  }
+ ],
+ "canonical": [
+  {
+   "input": {
+    "b": 1,
+    "a": [
+     true,
+     null,
+     "x"
+    ]
+   },
+   "expect": "{\"a\":[true,null,\"x\"],\"b\":1}"
+  },
+  {
+   "input": {
+    "z": {
+     "b": 2,
+     "a": 1
+    },
+    "y": []
+   },
+   "expect": "{\"y\":[],\"z\":{\"a\":1,\"b\":2}}"
+  },
+  {
+   "input": "say \"hi\"",
+   "expect": "\"say \\\"hi\\\"\""
+  }
+ ],
+ "fnv": [
+  {
+   "text": "",
+   "hex": "cbf29ce484222325"
+  },
+  {
+   "text": "a",
+   "hex": "af63dc4c8601ec8c"
+  },
+  {
+   "text": "foobar",
+   "hex": "85944171f73967e8"
+  }
+ ],
+ "ids": {
+  "namespace": "6f1d1b8e-5c43-4b0a-9a57-1f7c0d3e2a11",
+  "cases": [
+   {
+    "name": "same inputs, same id",
+    "a": {
+     "stream": "pos_day",
+     "branch": "00000000-0000-0000-0000-0000000000b1",
+     "date": "2026-12-19"
+    },
+    "b": {
+     "stream": "pos_day",
+     "branch": "00000000-0000-0000-0000-0000000000b1",
+     "date": "2026-12-19"
+    },
+    "same": true
+   },
+   {
+    "name": "another stream",
+    "a": {
+     "stream": "pos_day",
+     "branch": "00000000-0000-0000-0000-0000000000b1",
+     "date": "2026-12-19"
+    },
+    "b": {
+     "stream": "stock_day",
+     "branch": "00000000-0000-0000-0000-0000000000b1",
+     "date": "2026-12-19"
+    },
+    "same": false
+   },
+   {
+    "name": "another branch",
+    "a": {
+     "stream": "pos_day",
+     "branch": "00000000-0000-0000-0000-0000000000b1",
+     "date": "2026-12-19"
+    },
+    "b": {
+     "stream": "pos_day",
+     "branch": "00000000-0000-0000-0000-0000000000b2",
+     "date": "2026-12-19"
+    },
+    "same": false
+   },
+   {
+    "name": "another day",
+    "a": {
+     "stream": "pos_day",
+     "branch": "00000000-0000-0000-0000-0000000000b1",
+     "date": "2026-12-19"
+    },
+    "b": {
+     "stream": "pos_day",
+     "branch": "00000000-0000-0000-0000-0000000000b1",
+     "date": "2026-12-20"
+    },
+    "same": false
+   }
+  ]
+ },
+ "report": {
+  "company": [
+   {
+    "code": "1110",
+    "name": "Cash in tills",
+    "subtype": "cash",
+    "debit": 450000,
+    "credit": 50000
+   },
+   {
+    "code": "1120",
+    "name": "Cash in safe",
+    "subtype": "cash",
+    "debit": 700,
+    "credit": 700
+   },
+   {
+    "code": "1130",
+    "name": "Bank",
+    "subtype": "bank",
+    "debit": 292500,
+    "credit": 0
+   },
+   {
+    "code": "1140",
+    "name": "Card clearing",
+    "subtype": "clearing",
+    "debit": 300000,
+    "credit": 0
+   },
+   {
+    "code": "1150",
+    "name": "Wallet clearing",
+    "subtype": "clearing",
+    "debit": 0,
+    "credit": 0
+   },
+   {
+    "code": "1310",
+    "name": "Inventory",
+    "subtype": "inventory",
+    "debit": 500000,
+    "credit": 0
+   },
+   {
+    "code": "1410",
+    "name": "VAT input",
+    "subtype": "vat_input",
+    "debit": 10000,
+    "credit": 0
+   },
+   {
+    "code": "2110",
+    "name": "Suppliers",
+    "subtype": "payable",
+    "debit": 0,
+    "credit": 250000
+   },
+   {
+    "code": "2210",
+    "name": "VAT output",
+    "subtype": "vat_output",
+    "debit": 0,
+    "credit": 130000
+   },
+   {
+    "code": "2310",
+    "name": "Tips payable",
+    "subtype": "current_liability",
+    "debit": 0,
+    "credit": 20000
+   },
+   {
+    "code": "3110",
+    "name": "Capital",
+    "subtype": "equity",
+    "debit": 0,
+    "credit": 800000
+   },
+   {
+    "code": "3120",
+    "name": "Drawings",
+    "subtype": "equity",
+    "debit": 50000,
+    "credit": 0
+   },
+   {
+    "code": "4110",
+    "name": "Sales",
+    "subtype": "sales",
+    "debit": 0,
+    "credit": 1000000
+   },
+   {
+    "code": "4120",
+    "name": "Discounts",
+    "subtype": "contra_sales",
+    "debit": 50000,
+    "credit": 0
+   },
+   {
+    "code": "4130",
+    "name": "Refunds",
+    "subtype": "contra_sales",
+    "debit": 20000,
+    "credit": 0
+   },
+   {
+    "code": "4220",
+    "name": "Delivery fees",
+    "subtype": "sales",
+    "debit": 0,
+    "credit": 30000
+   },
+   {
+    "code": "4910",
+    "name": "Other income",
+    "subtype": "other_income",
+    "debit": 0,
+    "credit": 5000
+   },
+   {
+    "code": "5110",
+    "name": "COGS",
+    "subtype": "cost_of_sales",
+    "debit": 320000,
+    "credit": 20000
+   },
+   {
+    "code": "5210",
+    "name": "Waste",
+    "subtype": "cost_of_sales",
+    "debit": 10000,
+    "credit": 0
+   },
+   {
+    "code": "5310",
+    "name": "Stock count diff",
+    "subtype": "cost_of_sales",
+    "debit": 2000,
+    "credit": 0
+   },
+   {
+    "code": "6110",
+    "name": "Salaries",
+    "subtype": "operating_expense",
+    "debit": 200000,
+    "credit": 0
+   },
+   {
+    "code": "6210",
+    "name": "Rent",
+    "subtype": "operating_expense",
+    "debit": 100000,
+    "credit": 0
+   },
+   {
+    "code": "7110",
+    "name": "Cash over short",
+    "subtype": "other_expense",
+    "debit": 500,
+    "credit": 0
+   }
+  ],
+  "signed": [
+   {
+    "subtype": "contra_sales",
+    "debit": 50000,
+    "credit": 0,
+    "expect": -50000
+   },
+   {
+    "subtype": "sales",
+    "debit": 0,
+    "credit": 1000,
+    "expect": 1000
+   },
+   {
+    "subtype": "cash",
+    "debit": 1000,
+    "credit": 300,
+    "expect": 700
+   },
+   {
+    "subtype": "payable",
+    "debit": 100,
+    "credit": 400,
+    "expect": 300
+   },
+   {
+    "subtype": "cost_of_sales",
+    "debit": 500,
+    "credit": 100,
+    "expect": 400
+   },
+   {
+    "subtype": "equity",
+    "debit": 50000,
+    "credit": 0,
+    "expect": -50000
+   },
+   {
+    "subtype": "other_income",
+    "debit": 0,
+    "credit": 5,
+    "expect": 5
+   }
+  ],
+  "profit_loss": {
+   "sections": [
+    {
+     "key": "revenue",
+     "total": 960000,
+     "rows": [
+      [
+       "4110",
+       1000000
+      ],
+      [
+       "4120",
+       -50000
+      ],
+      [
+       "4130",
+       -20000
+      ],
+      [
+       "4220",
+       30000
+      ]
+     ]
+    },
+    {
+     "key": "cost_of_sales",
+     "total": 312000,
+     "rows": [
+      [
+       "5110",
+       300000
+      ],
+      [
+       "5210",
+       10000
+      ],
+      [
+       "5310",
+       2000
+      ]
+     ]
+    },
+    {
+     "key": "operating_expenses",
+     "total": 300000,
+     "rows": [
+      [
+       "6110",
+       200000
+      ],
+      [
+       "6210",
+       100000
+      ]
+     ]
+    },
+    {
+     "key": "other_income",
+     "total": 5000,
+     "rows": [
+      [
+       "4910",
+       5000
+      ]
+     ]
+    },
+    {
+     "key": "other_expenses",
+     "total": 500,
+     "rows": [
+      [
+       "7110",
+       500
+      ]
+     ]
+    }
+   ],
+   "net_sales": 960000,
+   "gross_profit": 648000,
+   "operating_profit": 348000,
+   "net_profit": 352500,
+   "earnings": 352500
+  },
+  "balance_sheets": [
+   {
+    "name": "all earnings this year",
+    "current_year": 352500,
+    "prior_years": 0,
+    "assets": [
+     [
+      "Cash in tills",
+      400000
+     ],
+     [
+      "Cash in safe",
+      0
+     ],
+     [
+      "Bank",
+      292500
+     ],
+     [
+      "Card clearing",
+      300000
+     ],
+     [
+      "Inventory",
+      500000
+     ],
+     [
+      "VAT input",
+      10000
+     ]
+    ],
+    "total_assets": 1502500,
+    "liabilities": [
+     [
+      "Suppliers",
+      250000
+     ],
+     [
+      "VAT output",
+      130000
+     ],
+     [
+      "Tips payable",
+      20000
+     ]
+    ],
+    "total_liabilities": 400000,
+    "equity": [
+     [
+      "Capital",
+      800000
+     ],
+     [
+      "Drawings",
+      -50000
+     ],
+     [
+      "Current year earnings",
+      352500
+     ],
+     [
+      "Prior years earnings",
+      0
+     ]
+    ],
+    "total_equity": 1102500,
+    "total_liabilities_and_equity": 1502500,
+    "balanced": true
+   },
+   {
+    "name": "split between this year and before",
+    "current_year": 300000,
+    "prior_years": 52500,
+    "assets": [
+     [
+      "Cash in tills",
+      400000
+     ],
+     [
+      "Cash in safe",
+      0
+     ],
+     [
+      "Bank",
+      292500
+     ],
+     [
+      "Card clearing",
+      300000
+     ],
+     [
+      "Inventory",
+      500000
+     ],
+     [
+      "VAT input",
+      10000
+     ]
+    ],
+    "total_assets": 1502500,
+    "liabilities": [
+     [
+      "Suppliers",
+      250000
+     ],
+     [
+      "VAT output",
+      130000
+     ],
+     [
+      "Tips payable",
+      20000
+     ]
+    ],
+    "total_liabilities": 400000,
+    "equity": [
+     [
+      "Capital",
+      800000
+     ],
+     [
+      "Drawings",
+      -50000
+     ],
+     [
+      "Current year earnings",
+      300000
+     ],
+     [
+      "Prior years earnings",
+      52500
+     ]
+    ],
+    "total_equity": 1102500,
+    "total_liabilities_and_equity": 1502500,
+    "balanced": true
+   },
+   {
+    "name": "an earnings figure one piastre off is not balanced",
+    "current_year": 352501,
+    "prior_years": 0,
+    "assets": [
+     [
+      "Cash in tills",
+      400000
+     ],
+     [
+      "Cash in safe",
+      0
+     ],
+     [
+      "Bank",
+      292500
+     ],
+     [
+      "Card clearing",
+      300000
+     ],
+     [
+      "Inventory",
+      500000
+     ],
+     [
+      "VAT input",
+      10000
+     ]
+    ],
+    "total_assets": 1502500,
+    "liabilities": [
+     [
+      "Suppliers",
+      250000
+     ],
+     [
+      "VAT output",
+      130000
+     ],
+     [
+      "Tips payable",
+      20000
+     ]
+    ],
+    "total_liabilities": 400000,
+    "equity": [
+     [
+      "Capital",
+      800000
+     ],
+     [
+      "Drawings",
+      -50000
+     ],
+     [
+      "Current year earnings",
+      352501
+     ],
+     [
+      "Prior years earnings",
+      0
+     ]
+    ],
+    "total_equity": 1102501,
+    "total_liabilities_and_equity": 1502501,
+    "balanced": false
+   }
+  ]
+ },
+ "template": {
+  "account_count": 41,
+  "default_count": 41,
+  "first_digit_type": {
+   "1": "asset",
+   "2": "liability",
+   "3": "equity",
+   "4": "income",
+   "5": "expense",
+   "6": "expense",
+   "7": "expense"
+  },
+  "tender_seeds": [
+   {
+    "method": "cash",
+    "is_cash": true,
+    "key": "till_cash"
+   },
+   {
+    "method": "talabat_cash",
+    "is_cash": true,
+    "key": "till_cash"
+   },
+   {
+    "method": "card",
+    "is_cash": false,
+    "key": "card_clearing"
+   },
+   {
+    "method": "digital_wallet",
+    "is_cash": false,
+    "key": "wallet_clearing"
+   },
+   {
+    "method": "talabat_online",
+    "is_cash": false,
+    "key": "platform_receivable"
+   },
+   {
+    "method": "coupon",
+    "is_cash": true,
+    "key": "till_cash"
+   },
+   {
+    "method": "coupon",
+    "is_cash": false,
+    "key": null
+   }
+  ],
+  "defaults": [
+   {
+    "role": "till_cash",
+    "ref": "",
+    "key": "till_cash"
+   },
+   {
+    "role": "pay_method",
+    "ref": "instapay",
+    "key": "wallet_clearing"
+   },
+   {
+    "role": "payout",
+    "ref": "owner_withdrawal",
+    "key": "drawings"
+   },
+   {
+    "role": "payout",
+    "ref": "stock_purchase",
+    "key": "grni"
+   },
+   {
+    "role": "pay_in",
+    "ref": "",
+    "key": "safe_cash"
+   },
+   {
+    "role": "expense",
+    "ref": "",
+    "key": "general_expenses"
+   }
+  ],
+  "allowed": [
+   {
+    "role": "tender",
+    "subtypes": [
+     "cash",
+     "bank",
+     "clearing",
+     "receivable"
+    ]
+   },
+   {
+    "role": "till_cash",
+    "subtypes": [
+     "cash"
+    ]
+   },
+   {
+    "role": "safe_cash",
+    "subtypes": [
+     "cash",
+     "bank"
+    ]
+   },
+   {
+    "role": "grni",
+    "subtypes": [
+     "grni",
+     "payable"
+    ]
+   },
+   {
+    "role": "discounts",
+    "subtypes": [
+     "contra_sales"
+    ]
+   },
+   {
+    "role": "cogs",
+    "subtypes": [
+     "cost_of_sales"
+    ]
+   },
+   {
+    "role": "opening_balance",
+    "subtypes": [
+     "opening_balance"
+    ]
+   }
+  ],
+  "any_subtype_roles": [
+   "payout",
+   "pay_in"
+  ],
+  "allowed_checks": [
+   {
+    "role": "sales",
+    "subtype": "sales",
+    "ok": true
+   },
+   {
+    "role": "sales",
+    "subtype": "contra_sales",
+    "ok": false
+   },
+   {
+    "role": "tender",
+    "subtype": "inventory",
+    "ok": false
+   },
+   {
+    "role": "payout",
+    "subtype": "fixed_asset",
+    "ok": true
+   },
+   {
+    "role": "cash_over_short",
+    "subtype": "other_expense",
+    "ok": true
+   },
+   {
+    "role": "cash_over_short",
+    "subtype": "other_income",
+    "ok": true
+   },
+   {
+    "role": "cash_over_short",
+    "subtype": "cash",
+    "ok": false
+   }
+  ]
+ }
+}
