@@ -34,17 +34,27 @@ pub mod vectors;
 
 pub use error::PayablesError;
 
+use rust_decimal::prelude::{FromPrimitive, ToPrimitive};
+use rust_decimal::{Decimal, RoundingStrategy};
+
+/// A quantity read as the decimal it prints as and rounded to 3 dp half away
+/// from zero, as the `numeric(12,3)` column stores it (non-finite reads 0).
+pub fn quantity_dec(q: f64) -> Decimal {
+    Decimal::from_f64(q)
+        .unwrap_or(Decimal::ZERO)
+        .round_dp_with_strategy(3, RoundingStrategy::MidpointAwayFromZero)
+}
+
 /// A quantity in whole thousandths (the `numeric(12,3)` grain), so float
-/// noise never decides a warning. Half away from zero; NaN reads 0.
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "`as` saturates (NaN reads 0); a numeric(12,3) quantity is far inside i64 in thousandths"
-)]
+/// noise never decides a warning. NaN or out of range reads 0.
 pub fn milli(q: f64) -> i64 {
-    (q * 1000.0).round() as i64
+    quantity_dec(q)
+        .checked_mul(Decimal::ONE_THOUSAND)
+        .and_then(|m| m.to_i64())
+        .unwrap_or(0)
 }
 
 /// Back from thousandths to a quantity.
 pub fn from_milli(m: i64) -> f64 {
-    m as f64 / 1000.0
+    Decimal::new(m, 3).to_f64().unwrap_or(0.0)
 }

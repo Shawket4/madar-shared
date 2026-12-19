@@ -73,7 +73,7 @@ impl std::str::FromStr for DocKind {
             "bill" => Ok(DocKind::Bill),
             "debit_note" => Ok(DocKind::DebitNote),
             "opening" => Ok(DocKind::Opening),
-            other => Err(format!("unknown dockind '{other}'", )),
+            other => Err(format!("unknown dockind '{other}'",)),
         }
     }
 }
@@ -123,7 +123,7 @@ impl std::str::FromStr for DocStatus {
             "posted" => Ok(DocStatus::Posted),
             "reversed" => Ok(DocStatus::Reversed),
             "cancelled" => Ok(DocStatus::Cancelled),
-            other => Err(format!("unknown docstatus '{other}'", )),
+            other => Err(format!("unknown docstatus '{other}'",)),
         }
     }
 }
@@ -170,7 +170,7 @@ impl std::str::FromStr for PayState {
             "not_paid" => Ok(PayState::NotPaid),
             "partial" => Ok(PayState::Partial),
             "paid" => Ok(PayState::Paid),
-            other => Err(format!("unknown paystate '{other}'", )),
+            other => Err(format!("unknown paystate '{other}'",)),
         }
     }
 }
@@ -220,7 +220,7 @@ impl std::str::FromStr for PaymentStatus {
             "posted" => Ok(PaymentStatus::Posted),
             "reversed" => Ok(PaymentStatus::Reversed),
             "cancelled" => Ok(PaymentStatus::Cancelled),
-            other => Err(format!("unknown paymentstatus '{other}'", )),
+            other => Err(format!("unknown paymentstatus '{other}'",)),
         }
     }
 }
@@ -276,7 +276,7 @@ impl std::str::FromStr for PaymentMethod {
             "instapay" => Ok(PaymentMethod::Instapay),
             "cheque" => Ok(PaymentMethod::Cheque),
             "wallet" => Ok(PaymentMethod::Wallet),
-            other => Err(format!("unknown paymentmethod '{other}'", )),
+            other => Err(format!("unknown paymentmethod '{other}'",)),
         }
     }
 }
@@ -320,7 +320,7 @@ impl std::str::FromStr for TermLineKind {
         match s {
             "percent" => Ok(TermLineKind::Percent),
             "fixed" => Ok(TermLineKind::Fixed),
-            other => Err(format!("unknown termlinekind '{other}'", )),
+            other => Err(format!("unknown termlinekind '{other}'",)),
         }
     }
 }
@@ -367,7 +367,7 @@ impl std::str::FromStr for DueMode {
             "days_after" => Ok(DueMode::DaysAfter),
             "end_of_month_plus" => Ok(DueMode::EndOfMonthPlus),
             "day_of_next_month" => Ok(DueMode::DayOfNextMonth),
-            other => Err(format!("unknown duemode '{other}'", )),
+            other => Err(format!("unknown duemode '{other}'",)),
         }
     }
 }
@@ -412,7 +412,7 @@ impl std::str::FromStr for BillControl {
         match s {
             "received" => Ok(BillControl::Received),
             "ordered" => Ok(BillControl::Ordered),
-            other => Err(format!("unknown billcontrol '{other}'", )),
+            other => Err(format!("unknown billcontrol '{other}'",)),
         }
     }
 }
@@ -465,7 +465,7 @@ impl std::str::FromStr for AgingBucket {
             "d31_60" => Ok(AgingBucket::D31_60),
             "d61_90" => Ok(AgingBucket::D61_90),
             "d90_plus" => Ok(AgingBucket::D90Plus),
-            other => Err(format!("unknown agingbucket '{other}'", )),
+            other => Err(format!("unknown agingbucket '{other}'",)),
         }
     }
 }
@@ -515,7 +515,7 @@ impl std::str::FromStr for DueGroup {
             "this_week" => Ok(DueGroup::ThisWeek),
             "next_week" => Ok(DueGroup::NextWeek),
             "later" => Ok(DueGroup::Later),
-            other => Err(format!("unknown duegroup '{other}'", )),
+            other => Err(format!("unknown duegroup '{other}'",)),
         }
     }
 }
@@ -579,7 +579,7 @@ impl std::str::FromStr for LedgerKind {
             "opening" => Ok(LedgerKind::Opening),
             "payment" => Ok(LedgerKind::Payment),
             "payment_reversal" => Ok(LedgerKind::PaymentReversal),
-            other => Err(format!("unknown ledgerkind '{other}'", )),
+            other => Err(format!("unknown ledgerkind '{other}'",)),
         }
     }
 }
@@ -632,7 +632,7 @@ impl std::str::FromStr for LedgerCategory {
             "AP_OPENING" => Ok(LedgerCategory::Opening),
             "AP_PAYMENT" => Ok(LedgerCategory::Payment),
             "AP_PAYMENT_REVERSAL" => Ok(LedgerCategory::PaymentReversal),
-            other => Err(format!("unknown ledgercategory '{other}'", )),
+            other => Err(format!("unknown ledgercategory '{other}'",)),
         }
     }
 }
@@ -676,7 +676,7 @@ impl std::str::FromStr for PriceAgainst {
         match s {
             "order" => Ok(PriceAgainst::Order),
             "receipt" => Ok(PriceAgainst::Receipt),
-            other => Err(format!("unknown priceagainst '{other}'", )),
+            other => Err(format!("unknown priceagainst '{other}'",)),
         }
     }
 }
@@ -723,7 +723,7 @@ impl std::str::FromStr for AllocationSource {
             "payment" => Ok(AllocationSource::Payment),
             "debit_note" => Ok(AllocationSource::DebitNote),
             "opening" => Ok(AllocationSource::Opening),
-            other => Err(format!("unknown allocationsource '{other}'", )),
+            other => Err(format!("unknown allocationsource '{other}'",)),
         }
     }
 }
@@ -766,7 +766,10 @@ pub enum MatchWarning {
         amount: i64,
     },
     /// Another posted or reversed bill of the supplier has this number.
-    DuplicateNumber { other_doc_id: Uuid, other_ref: String },
+    DuplicateNumber {
+        other_doc_id: Uuid,
+        other_ref: String,
+    },
 }
 
 impl MatchWarning {
