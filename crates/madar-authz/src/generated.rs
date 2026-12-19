@@ -4,7 +4,7 @@
 use crate::{CapMeta, GroupMeta, Kinds, LimitKey, Limits, Risk, RoleKind, TemplateMeta, Tier};
 
 pub const SPEC_VERSION: u32 = 2;
-pub const SPEC_HASH: &str = "1d7457f6930a3c23";
+pub const SPEC_HASH: &str = "1821aa6d68358687";
 pub const WORDS: usize = 4;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -187,6 +187,11 @@ pub enum Cap {
     PurchasingPaymentsCreate = 178,
     PurchasingPaymentsPost = 179,
     PurchasingStatementsRead = 180,
+    AccountingRead = 186,
+    AccountingReportsRead = 187,
+    AccountingEntriesCreate = 188,
+    AccountingEntriesPost = 189,
+    AccountingSettingsEdit = 190,
     PosSignIn = 200,
     TillForceClose = 201,
     TillReadBranch = 202,
@@ -411,6 +416,11 @@ pub static CAPS: &[CapMeta] = &[
     CapMeta { cap: Cap::PurchasingPaymentsCreate, key: "purchasing.payments.create", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Record supplier payments", ar: "تسجيل مدفوعات الموردين", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::PurchasingPaymentsPost, key: "purchasing.payments.post", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Post supplier payments", ar: "ترحيل مدفوعات الموردين", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::PurchasingStatementsRead, key: "purchasing.statements.read", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See supplier statements, balances and aging", ar: "عرض كشوف حساب الموردين وأرصدتهم وأعمار الديون", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::AccountingRead, key: "accounting.read", legacy: None, group: "accounting", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See the chart of accounts and the journal", ar: "عرض دليل الحسابات وقيود اليومية", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::AccountingReportsRead, key: "accounting.reports.read", legacy: None, group: "accounting", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See the general ledger and the financial statements", ar: "عرض دفتر الأستاذ والقوائم المالية", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::AccountingEntriesCreate, key: "accounting.entries.create", legacy: None, group: "accounting", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Write manual journal entries", ar: "إنشاء قيود يومية يدوية", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::AccountingEntriesPost, key: "accounting.entries.post", legacy: None, group: "accounting", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Post and reverse journal entries", ar: "ترحيل قيود اليومية وعكسها", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::AccountingSettingsEdit, key: "accounting.settings.edit", legacy: None, group: "accounting", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Set up the books: accounts, mapping, start and lock dates", ar: "إعداد الدفاتر: الحسابات والربط وتاريخ البدء وتاريخ الإقفال", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::PosSignIn, key: "pos.sign_in", legacy: None, group: "till", tier: Tier::Core, risk: Risk::Normal, defaults: Kinds(31), core: Kinds(12), approval: false, limits: &[], pos: true, protected: false, en: "Sign in at a till with a PIN", ar: "تسجيل الدخول على نقطة البيع برقم سري", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::TillForceClose, key: "till.force_close", legacy: None, group: "till", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: true, protected: false, en: "Force-close someone else's till", ar: "إغلاق درج موظف آخر إجباري\u{64b}ا", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::TillReadBranch, key: "till.read.branch", legacy: None, group: "till", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: true, protected: false, en: "See every till at the branch", ar: "عرض كل أدراج الفرع", hint_en: None, hint_ar: None },
@@ -458,6 +468,7 @@ pub static CAPS: &[CapMeta] = &[
 ];
 
 pub static GROUPS: &[GroupMeta] = &[
+    GroupMeta { key: "accounting", en: "Accounting", ar: "المحاسبة" },
     GroupMeta { key: "customers", en: "Customers and loyalty", ar: "العملاء والولاء" },
     GroupMeta { key: "delivery", en: "Delivery", ar: "التوصيل" },
     GroupMeta { key: "floor", en: "Tables and bills", ar: "الطاولات والفواتير" },
