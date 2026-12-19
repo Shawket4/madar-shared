@@ -601,12 +601,16 @@ impl std::fmt::Display for LedgerKind {
 /// The ledger CSV's category column: `AP_BILL`, `AP_DEBIT_NOTE`, `AP_OPENING`, `AP_PAYMENT`, `AP_PAYMENT_REVERSAL`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum LedgerCategory {
+    #[serde(rename = "AP_BILL")]
     Bill,
+    #[serde(rename = "AP_DEBIT_NOTE")]
     DebitNote,
+    #[serde(rename = "AP_OPENING")]
     Opening,
+    #[serde(rename = "AP_PAYMENT")]
     Payment,
+    #[serde(rename = "AP_PAYMENT_REVERSAL")]
     PaymentReversal,
 }
 
@@ -1814,4 +1818,30 @@ pub struct InputVatRow {
     pub subtotal: i64,
     pub vat: i64,
     pub total: i64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ledger_categories_carry_the_ap_prefix_on_the_wire() {
+        for (c, s) in [
+            (LedgerCategory::Bill, "AP_BILL"),
+            (LedgerCategory::DebitNote, "AP_DEBIT_NOTE"),
+            (LedgerCategory::Opening, "AP_OPENING"),
+            (LedgerCategory::Payment, "AP_PAYMENT"),
+            (LedgerCategory::PaymentReversal, "AP_PAYMENT_REVERSAL"),
+        ] {
+            assert_eq!(
+                serde_json::to_value(c).expect("serializes"),
+                serde_json::json!(s)
+            );
+            assert_eq!(c.as_str(), s);
+            assert_eq!(
+                serde_json::from_value::<LedgerCategory>(serde_json::json!(s)).expect("reads"),
+                c
+            );
+        }
+    }
 }
