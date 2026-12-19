@@ -69,23 +69,16 @@ pub struct ProductionStamp {
     pub by_name: String,
 }
 
-/// A warehouse and whether it makes goods.
+/// A factory (`branches.kind = 'factory'`) and its open orders.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 pub struct ProductionLocation {
     pub branch_id: Uuid,
     pub name: String,
+    /// Always `factory` today; kept so a client can group locations by kind.
     pub kind: BranchKind,
-    pub produces: bool,
     /// Draft + in-progress orders.
     pub open_orders: i64,
-}
-
-/// `PUT /production/branches/{branch_id}/produces`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
-pub struct SetProducesRequest {
-    pub produces: bool,
 }
 
 /// The active BOM at a glance.

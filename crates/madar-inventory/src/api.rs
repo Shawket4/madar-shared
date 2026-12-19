@@ -11,7 +11,9 @@ use uuid::Uuid;
 
 use crate::transfer::TransferStatus;
 
-/// What a `branches` row is. A warehouse holds stock and never sells.
+/// What a `branches` row is. Only a branch sells. A warehouse holds stock; a
+/// factory (Release D, owner 2026-12-19: its own kind, not a warehouse with a
+/// switch) holds stock and makes goods with production orders. Neither sells.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
@@ -19,6 +21,7 @@ pub enum BranchKind {
     #[default]
     Branch,
     Warehouse,
+    Factory,
 }
 
 impl BranchKind {
@@ -27,7 +30,19 @@ impl BranchKind {
         match self {
             BranchKind::Branch => "branch",
             BranchKind::Warehouse => "warehouse",
+            BranchKind::Factory => "factory",
         }
+    }
+
+    /// Whether this location sells (tills, orders, devices, tables, menus).
+    /// Only a branch does: test this, never `!= Warehouse`.
+    pub fn sells(self) -> bool {
+        matches!(self, BranchKind::Branch)
+    }
+
+    /// Whether this location makes goods (production orders, BOM costs, plan).
+    pub fn produces(self) -> bool {
+        matches!(self, BranchKind::Factory)
     }
 }
 
@@ -37,6 +52,7 @@ impl std::str::FromStr for BranchKind {
         match s {
             "branch" => Ok(BranchKind::Branch),
             "warehouse" => Ok(BranchKind::Warehouse),
+            "factory" => Ok(BranchKind::Factory),
             other => Err(format!("unknown branch kind '{other}'")),
         }
     }
@@ -227,10 +243,17 @@ mod tests {
 
     #[test]
     fn branch_kind_round_trips_its_label() {
-        for k in [BranchKind::Branch, BranchKind::Warehouse] {
+        for k in [BranchKind::Branch, BranchKind::Warehouse, BranchKind::Factory] {
             assert_eq!(BranchKind::try_from(k.as_str().to_string()), Ok(k));
             assert_eq!(serde_json::to_value(k).unwrap(), k.as_str());
         }
+        // Only a branch sells; only a factory makes goods.
+        assert!(BranchKind::Branch.sells());
+        assert!(!BranchKind::Warehouse.sells());
+        assert!(!BranchKind::Factory.sells());
+        assert!(BranchKind::Factory.produces());
+        assert!(!BranchKind::Warehouse.produces());
+        assert!(!BranchKind::Branch.produces());
         assert!("shop".parse::<BranchKind>().is_err());
     }
 }

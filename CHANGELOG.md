@@ -18,6 +18,9 @@ says so here; everything else is a move.
   `ProductionBom`, `FactoryToday`, the reports, ...); `utoipa` behind the existing feature. Update requests
   tell absent from `null` with a double `Option`.
 - `vectors/production_vectors.json`: hand-computed cases for every function above.
+- `api::BranchKind` gains `Factory` (`"factory"`; owner 2026-12-19: the factory is its own location kind), with
+  `sells()` (only `Branch`) and `produces()` (only `Factory`). Code that meant "sells" by `!= Warehouse` tests
+  `sells()` instead. A consumer that matches `BranchKind` exhaustively needs the new arm.
 
 ## v0.27.0 (unreleased): Release C.1
 
