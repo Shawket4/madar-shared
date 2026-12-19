@@ -375,7 +375,7 @@ pub struct ProductionOrderInput {
     pub org_ingredient_id: Uuid,
     pub name: String,
     pub unit: String,
-    /// The BOM line scaled to the plan; `None` on an added input.
+    /// The BOM line per batch, frozen on the order; `None` on an added input.
     pub bom_qty: Option<f64>,
     pub expected_qty: f64,
     pub actual_qty: f64,

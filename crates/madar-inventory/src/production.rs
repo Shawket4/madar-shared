@@ -348,7 +348,7 @@ fn walk(
                 0
             } else {
                 path.push(child);
-                let h = walk(child, sub, lines_of, path, heights);
+                let h = walk(sub, lines_of, path, heights);
                 path.pop();
                 h?
             };
