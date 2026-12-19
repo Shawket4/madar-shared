@@ -817,6 +817,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "madar-payables"
+version = "0.6.0"
+dependencies = [
+ "madar-money",
+ "madar-time",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
 name = "madar-plan"
 version = "0.6.0"
 dependencies = [
