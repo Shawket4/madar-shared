@@ -50,7 +50,6 @@ delivery   = { en = "Delivery", ar = "التوصيل" }
 menu       = { en = "Menu", ar = "القائمة" }
 inventory  = { en = "Inventory", ar = "المخزون" }
 purchasing = { en = "Purchasing", ar = "المشتريات" }
-factory    = { en = "Factory", ar = "المصنع" }
 customers  = { en = "Customers and loyalty", ar = "العملاء والولاء" }
 staff      = { en = "Team and access", ar = "الفريق والصلاحيات" }
 hr         = { en = "Schedules and payroll", ar = "الجداول والرواتب" }
@@ -2491,23 +2490,23 @@ hint_ar = "يشغّل حوامل اللمس أو يوقفها للفرع ويح�
 
 # --- Release D (RELEASE-D-DESIGN.md §7, 2026-12-19) --------------------------
 # D1: the factory back office (production orders, bills of materials) and the
-# transfer value-limit approval. `factory` is behind the paid `inventory`
-# feature (plans.toml). No legacy cell, no till (pos) use.
+# transfer value-limit approval. They sit in the `inventory` group, so they are
+# already behind the paid `inventory` feature (plans.toml). No legacy cell, no till (pos) use.
 
 [[cap]]
 id = 256
 key = "production.orders.read"
-group = "factory"
+group = "inventory"
 tier = "configurable"
 risk = "normal"
 defaults = "om"
-en = "See production orders"
-ar = "عرض أوامر الإنتاج"
+en = "See production orders and the factory"
+ar = "عرض أوامر الإنتاج والمصنع"
 
 [[cap]]
 id = 257
 key = "production.orders.create"
-group = "factory"
+group = "inventory"
 tier = "configurable"
 risk = "normal"
 defaults = "om"
@@ -2517,7 +2516,7 @@ ar = "إنشاء أوامر الإنتاج"
 [[cap]]
 id = 258
 key = "production.orders.edit"
-group = "factory"
+group = "inventory"
 tier = "configurable"
 risk = "normal"
 defaults = "om"
@@ -2527,17 +2526,17 @@ ar = "تعديل أوامر الإنتاج وبدؤها وإلغاؤها"
 [[cap]]
 id = 259
 key = "production.orders.complete"
-group = "factory"
+group = "inventory"
 tier = "configurable"
 risk = "money"
 defaults = "om"
-en = "Complete production orders"
-ar = "إكمال أوامر الإنتاج"
+en = "Complete production orders and post the stock"
+ar = "إنهاء أوامر الإنتاج وترحيل المخزون"
 
 [[cap]]
 id = 260
 key = "production.orders.void"
-group = "factory"
+group = "inventory"
 tier = "configurable"
 risk = "money"
 defaults = "o"
@@ -2547,7 +2546,7 @@ ar = "إبطال أمر إنتاج مكتمل"
 [[cap]]
 id = 261
 key = "production.boms.read"
-group = "factory"
+group = "inventory"
 tier = "configurable"
 risk = "normal"
 defaults = "om"
@@ -2557,12 +2556,12 @@ ar = "عرض المنتجات وقوائم المواد"
 [[cap]]
 id = 262
 key = "production.boms.edit"
-group = "factory"
+group = "inventory"
 tier = "configurable"
 risk = "normal"
 defaults = "om"
-en = "Edit bills of materials"
-ar = "تعديل قوائم المواد"
+en = "Edit products, bills of materials and factory locations"
+ar = "تعديل المنتجات وقوائم المواد ومواقع المصنع"
 
 [[cap]]
 id = 263
@@ -2571,8 +2570,8 @@ group = "inventory"
 tier = "configurable"
 risk = "money"
 defaults = "o"
-en = "Approve transfers above the value limit"
-ar = "اعتماد التحويلات فوق حد القيمة"
+en = "Approve stock transfers over the value limit and settle transfer differences"
+ar = "اعتماد التحويلات فوق حد القيمة وتسوية فروقات التحويلات"
 # --- end Release D D1 ---
 
 # ============================================================================
