@@ -1120,6 +1120,7 @@ pub struct CreateSupplierDoc {
     pub due_date: Option<Date>,
     pub payment_term_id: Option<Uuid>,
     /// May be empty for an opening balance or a debit note that prefills from `return_id`.
+    #[serde(default)]
     pub lines: Vec<DocLineInput>,
     /// Opening balance only, signed.
     pub total: Option<i64>,
@@ -1347,6 +1348,7 @@ pub struct CreateSupplierPayment {
     pub reference: Option<String>,
     pub note: Option<String>,
     /// Default false.
+    #[serde(default)]
     pub post: bool,
     pub allocations: Option<Vec<AllocationInput>>,
     /// Default true: oldest due first.
