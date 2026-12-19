@@ -359,7 +359,7 @@ pub fn generate_transfer() -> TransferVectors {
     .map(|(cost, bp)| PriceVector {
         unit_cost: cost.to_string(),
         markup_bp: bp,
-        price: transfer::transfer_price(cost.parse().unwrap(), bp)
+        price: transfer::transfer_price(cost.parse().expect("a literal decimal"), bp)
             .normalize()
             .to_string(),
     })
@@ -459,7 +459,10 @@ mod tests {
             generated.receipts, expected.receipts,
             "the receipt check drifted"
         );
-        assert_eq!(generated.prices, expected.prices, "transfer pricing drifted");
+        assert_eq!(
+            generated.prices, expected.prices,
+            "transfer pricing drifted"
+        );
         assert_eq!(
             generated.resolutions, expected.resolutions,
             "difference resolution drifted"

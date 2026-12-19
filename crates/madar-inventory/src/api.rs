@@ -497,7 +497,11 @@ mod tests {
 
     #[test]
     fn branch_kind_round_trips_its_label() {
-        for k in [BranchKind::Branch, BranchKind::Warehouse, BranchKind::Factory] {
+        for k in [
+            BranchKind::Branch,
+            BranchKind::Warehouse,
+            BranchKind::Factory,
+        ] {
             assert_eq!(BranchKind::try_from(k.as_str().to_string()), Ok(k));
             assert_eq!(serde_json::to_value(k).unwrap(), k.as_str());
         }

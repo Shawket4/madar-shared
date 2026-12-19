@@ -224,7 +224,10 @@ mod tests {
     #[test]
     fn reorder_never_when_not_low() {
         assert!(!reorder(151.0, 150.0, Some(600.0), 0.0, 0.0, None).low);
-        assert_eq!(reorder(151.0, 150.0, Some(600.0), 0.0, 0.0, None).suggested, 0.0);
+        assert_eq!(
+            reorder(151.0, 150.0, Some(600.0), 0.0, 0.0, None).suggested,
+            0.0
+        );
         let r = reorder(0.0, 0.0, Some(600.0), 0.0, 0.0, None);
         assert!(!r.low && !r.covered && r.suggested == 0.0);
     }

@@ -663,7 +663,11 @@ mod tests {
             assert_eq!(v.as_str().parse::<DifferenceResolution>(), Ok(v));
             assert_eq!(serde_json::to_value(v).unwrap(), v.as_str());
         }
-        for v in [ChargedTo::Source, ChargedTo::Destination, ChargedTo::Carrier] {
+        for v in [
+            ChargedTo::Source,
+            ChargedTo::Destination,
+            ChargedTo::Carrier,
+        ] {
             assert_eq!(v.as_str().parse::<ChargedTo>(), Ok(v));
             assert_eq!(serde_json::to_value(v).unwrap(), v.as_str());
         }
@@ -767,11 +771,11 @@ mod tests {
             Err(ReceiveRefusal::Negative)
         );
         let nothing = ok(10.0, 0.0, 0.0, None).unwrap();
-        assert_eq!((nothing.arrival, nothing.difference), (Arrival::Short, -10.0));
         assert_eq!(
-            ok(0.3, 0.1, 0.2, None).unwrap().arrival,
-            Arrival::Exact
+            (nothing.arrival, nothing.difference),
+            (Arrival::Short, -10.0)
         );
+        assert_eq!(ok(0.3, 0.1, 0.2, None).unwrap().arrival, Arrival::Exact);
     }
 
     fn dec(s: &str) -> Decimal {
@@ -810,7 +814,10 @@ mod tests {
             Err(ResolveRefusal::NoDifference)
         );
         // Short.
-        assert_eq!(resolve(-2.5, R::Loss, Some(ChargedTo::Carrier)), out(0.0, 0.0));
+        assert_eq!(
+            resolve(-2.5, R::Loss, Some(ChargedTo::Carrier)),
+            out(0.0, 0.0)
+        );
         assert_eq!(
             resolve(-2.5, R::Loss, None),
             Err(ResolveRefusal::ChargedToNeeded)
@@ -821,10 +828,7 @@ mod tests {
             resolve(-2.5, R::SenderCorrection, None),
             Err(ResolveRefusal::DoesntFit)
         );
-        assert_eq!(
-            resolve(-2.5, R::Keep, None),
-            Err(ResolveRefusal::DoesntFit)
-        );
+        assert_eq!(resolve(-2.5, R::Keep, None), Err(ResolveRefusal::DoesntFit));
         // Over.
         assert_eq!(resolve(1.25, R::SenderCorrection, None), out(-1.25, 0.0));
         assert_eq!(resolve(1.25, R::Keep, None), out(0.0, 0.0));
