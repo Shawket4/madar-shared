@@ -4,7 +4,7 @@
 use crate::{CapMeta, GroupMeta, Kinds, LimitKey, Limits, Risk, RoleKind, TemplateMeta, Tier};
 
 pub const SPEC_VERSION: u32 = 2;
-pub const SPEC_HASH: &str = "43524700faad24f4";
+pub const SPEC_HASH: &str = "8e129b182140abfd";
 pub const WORDS: usize = 4;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -168,6 +168,14 @@ pub enum Cap {
     HrPayrollDelete = 156,
     OrdersServiceChargeWaive = 157,
     LoyaltyTapManage = 158,
+    ProductionOrdersRead = 159,
+    ProductionOrdersCreate = 160,
+    ProductionOrdersEdit = 161,
+    ProductionOrdersComplete = 162,
+    ProductionOrdersVoid = 163,
+    ProductionBomsRead = 164,
+    ProductionBomsEdit = 165,
+    InventoryTransfersApprove = 166,
     PosSignIn = 200,
     TillForceClose = 201,
     TillReadBranch = 202,
@@ -373,6 +381,14 @@ pub static CAPS: &[CapMeta] = &[
     CapMeta { cap: Cap::HrPayrollDelete, key: "hr.payroll.delete", legacy: Some(("payroll", "delete")), group: "hr", tier: Tier::Advanced, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Delete payroll records", ar: "حذف سجلات الرواتب", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::OrdersServiceChargeWaive, key: "orders.service_charge.waive", legacy: Some(("orders", "waive_service")), group: "floor", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: true, limits: &[], pos: true, protected: false, en: "Remove the service charge", ar: "إزالة رسوم الخدمة", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::LoyaltyTapManage, key: "loyalty.tap.manage", legacy: None, group: "customers", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Set up tap to identify (NFC stands)", ar: "إعداد التعر\u{651}ف باللمس (حوامل NFC)", hint_en: Some("Switches tap stands on or off for a branch and chooses which till each one rings. Replacing a stand's address stops its printed tag working."), hint_ar: Some("يشغ\u{651}ل حوامل اللمس أو يوقفها للفرع ويحد\u{651}د الكاشير الذي ينب\u{651}هه كل حامل. استبدال عنوان الحامل يوقف الملصق المطبوع عن العمل.") },
+    CapMeta { cap: Cap::ProductionOrdersRead, key: "production.orders.read", legacy: None, group: "inventory", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See production orders and the factory", ar: "عرض أوامر الإنتاج والمصنع", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::ProductionOrdersCreate, key: "production.orders.create", legacy: None, group: "inventory", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Create production orders", ar: "إنشاء أوامر الإنتاج", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::ProductionOrdersEdit, key: "production.orders.edit", legacy: None, group: "inventory", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Edit, start and cancel production orders", ar: "تعديل أوامر الإنتاج وبدؤها وإلغاؤها", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::ProductionOrdersComplete, key: "production.orders.complete", legacy: None, group: "inventory", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Complete production orders and post the stock", ar: "إنهاء أوامر الإنتاج وترحيل المخزون", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::ProductionOrdersVoid, key: "production.orders.void", legacy: None, group: "inventory", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Void a completed production order", ar: "إبطال أمر إنتاج مكتمل", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::ProductionBomsRead, key: "production.boms.read", legacy: None, group: "inventory", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See products and bills of materials", ar: "عرض المنتجات وقوائم المواد", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::ProductionBomsEdit, key: "production.boms.edit", legacy: None, group: "inventory", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Edit products, bills of materials and factory locations", ar: "تعديل المنتجات وقوائم المواد ومواقع المصنع", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::InventoryTransfersApprove, key: "inventory.transfers.approve", legacy: None, group: "inventory", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Approve stock transfers over the value limit and settle transfer differences", ar: "اعتماد التحويلات فوق حد القيمة وتسوية فروقات التحويلات", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::PosSignIn, key: "pos.sign_in", legacy: None, group: "till", tier: Tier::Core, risk: Risk::Normal, defaults: Kinds(31), core: Kinds(12), approval: false, limits: &[], pos: true, protected: false, en: "Sign in at a till with a PIN", ar: "تسجيل الدخول على نقطة البيع برقم سري", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::TillForceClose, key: "till.force_close", legacy: None, group: "till", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: true, protected: false, en: "Force-close someone else's till", ar: "إغلاق درج موظف آخر إجباري\u{64b}ا", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::TillReadBranch, key: "till.read.branch", legacy: None, group: "till", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: true, protected: false, en: "See every till at the branch", ar: "عرض كل أدراج الفرع", hint_en: None, hint_ar: None },
