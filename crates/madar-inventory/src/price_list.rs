@@ -202,7 +202,9 @@ pub mod date_double_option {
             None => Ok(Some(None)),
             Some(s) => madar_time::wire::parse_date(&s)
                 .map(|d| Some(Some(d)))
-                .ok_or_else(|| serde::de::Error::custom(format_args!("not a YYYY-MM-DD date: {s:?}"))),
+                .ok_or_else(|| {
+                    serde::de::Error::custom(format_args!("not a YYYY-MM-DD date: {s:?}"))
+                }),
         }
     }
 }
@@ -341,12 +343,20 @@ pub struct UpdatePriceLineRequest {
     )]
     #[cfg_attr(feature = "utoipa", schema(value_type = Option<String>, format = Date))]
     pub valid_to: Option<Option<Date>>,
-    #[serde(default, deserialize_with = "double_option", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     #[cfg_attr(feature = "utoipa", schema(value_type = Option<i32>))]
     pub lead_days: Option<Option<i32>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub priority: Option<i32>,
-    #[serde(default, deserialize_with = "double_option", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     #[cfg_attr(feature = "utoipa", schema(value_type = Option<String>))]
     pub supplier_code: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -666,8 +676,14 @@ mod tests {
         let j = serde_json::to_value(&q).unwrap();
         assert_eq!(j["source"], "last_price");
         assert_eq!(j["price_exact"], 150000.0);
-        assert_eq!(serde_json::to_value(PriceSource::PriceList).unwrap(), "price_list");
+        assert_eq!(
+            serde_json::to_value(PriceSource::PriceList).unwrap(),
+            "price_list"
+        );
         assert_eq!(serde_json::to_value(LinePriceSource::Auto).unwrap(), "auto");
-        assert_eq!("typed".parse::<LinePriceSource>(), Ok(LinePriceSource::Typed));
+        assert_eq!(
+            "typed".parse::<LinePriceSource>(),
+            Ok(LinePriceSource::Typed)
+        );
     }
 }

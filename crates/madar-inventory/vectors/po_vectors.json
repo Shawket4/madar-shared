@@ -1,0 +1,602 @@
+{
+ "about": "madar_inventory::po - hand-checked. allowed: the statuses each action works in (edit draft|to_approve; submit draft; approve/reject to_approve; send draft|to_approve|ordered|partially_received; close_short partially_received; cancel draft|to_approve|ordered; receive draft|to_approve|ordered|partially_received; return_goods partially_received|received); regenerate the table with MADAR_REGENERATE_PO_VECTORS=1. approval: needs_approval = threshold set AND total strictly above it AND caller cannot approve (piastres). status_after_receive lines are [ordered, received, to_replace] in thousandths: received when every line has received >= ordered and owes no replacement. open_qty = max(ordered - received + to_replace, 0); returnable = max(received - returned_earlier, 0); over_receipt = max(receiving - open_qty, 0); all in units, 3 dp.",
+ "allowed": [
+  {
+   "status": "draft",
+   "action": "edit",
+   "allowed": true
+  },
+  {
+   "status": "draft",
+   "action": "submit",
+   "allowed": true
+  },
+  {
+   "status": "draft",
+   "action": "approve",
+   "allowed": false
+  },
+  {
+   "status": "draft",
+   "action": "reject",
+   "allowed": false
+  },
+  {
+   "status": "draft",
+   "action": "send",
+   "allowed": true
+  },
+  {
+   "status": "draft",
+   "action": "close_short",
+   "allowed": false
+  },
+  {
+   "status": "draft",
+   "action": "cancel",
+   "allowed": true
+  },
+  {
+   "status": "draft",
+   "action": "receive",
+   "allowed": true
+  },
+  {
+   "status": "draft",
+   "action": "return_goods",
+   "allowed": false
+  },
+  {
+   "status": "to_approve",
+   "action": "edit",
+   "allowed": true
+  },
+  {
+   "status": "to_approve",
+   "action": "submit",
+   "allowed": false
+  },
+  {
+   "status": "to_approve",
+   "action": "approve",
+   "allowed": true
+  },
+  {
+   "status": "to_approve",
+   "action": "reject",
+   "allowed": true
+  },
+  {
+   "status": "to_approve",
+   "action": "send",
+   "allowed": true
+  },
+  {
+   "status": "to_approve",
+   "action": "close_short",
+   "allowed": false
+  },
+  {
+   "status": "to_approve",
+   "action": "cancel",
+   "allowed": true
+  },
+  {
+   "status": "to_approve",
+   "action": "receive",
+   "allowed": true
+  },
+  {
+   "status": "to_approve",
+   "action": "return_goods",
+   "allowed": false
+  },
+  {
+   "status": "ordered",
+   "action": "edit",
+   "allowed": false
+  },
+  {
+   "status": "ordered",
+   "action": "submit",
+   "allowed": false
+  },
+  {
+   "status": "ordered",
+   "action": "approve",
+   "allowed": false
+  },
+  {
+   "status": "ordered",
+   "action": "reject",
+   "allowed": false
+  },
+  {
+   "status": "ordered",
+   "action": "send",
+   "allowed": true
+  },
+  {
+   "status": "ordered",
+   "action": "close_short",
+   "allowed": false
+  },
+  {
+   "status": "ordered",
+   "action": "cancel",
+   "allowed": true
+  },
+  {
+   "status": "ordered",
+   "action": "receive",
+   "allowed": true
+  },
+  {
+   "status": "ordered",
+   "action": "return_goods",
+   "allowed": false
+  },
+  {
+   "status": "partially_received",
+   "action": "edit",
+   "allowed": false
+  },
+  {
+   "status": "partially_received",
+   "action": "submit",
+   "allowed": false
+  },
+  {
+   "status": "partially_received",
+   "action": "approve",
+   "allowed": false
+  },
+  {
+   "status": "partially_received",
+   "action": "reject",
+   "allowed": false
+  },
+  {
+   "status": "partially_received",
+   "action": "send",
+   "allowed": true
+  },
+  {
+   "status": "partially_received",
+   "action": "close_short",
+   "allowed": true
+  },
+  {
+   "status": "partially_received",
+   "action": "cancel",
+   "allowed": false
+  },
+  {
+   "status": "partially_received",
+   "action": "receive",
+   "allowed": true
+  },
+  {
+   "status": "partially_received",
+   "action": "return_goods",
+   "allowed": true
+  },
+  {
+   "status": "received",
+   "action": "edit",
+   "allowed": false
+  },
+  {
+   "status": "received",
+   "action": "submit",
+   "allowed": false
+  },
+  {
+   "status": "received",
+   "action": "approve",
+   "allowed": false
+  },
+  {
+   "status": "received",
+   "action": "reject",
+   "allowed": false
+  },
+  {
+   "status": "received",
+   "action": "send",
+   "allowed": false
+  },
+  {
+   "status": "received",
+   "action": "close_short",
+   "allowed": false
+  },
+  {
+   "status": "received",
+   "action": "cancel",
+   "allowed": false
+  },
+  {
+   "status": "received",
+   "action": "receive",
+   "allowed": false
+  },
+  {
+   "status": "received",
+   "action": "return_goods",
+   "allowed": true
+  },
+  {
+   "status": "cancelled",
+   "action": "edit",
+   "allowed": false
+  },
+  {
+   "status": "cancelled",
+   "action": "submit",
+   "allowed": false
+  },
+  {
+   "status": "cancelled",
+   "action": "approve",
+   "allowed": false
+  },
+  {
+   "status": "cancelled",
+   "action": "reject",
+   "allowed": false
+  },
+  {
+   "status": "cancelled",
+   "action": "send",
+   "allowed": false
+  },
+  {
+   "status": "cancelled",
+   "action": "close_short",
+   "allowed": false
+  },
+  {
+   "status": "cancelled",
+   "action": "cancel",
+   "allowed": false
+  },
+  {
+   "status": "cancelled",
+   "action": "receive",
+   "allowed": false
+  },
+  {
+   "status": "cancelled",
+   "action": "return_goods",
+   "allowed": false
+  }
+ ],
+ "approval": [
+  {
+   "name": "no_line_set_never_needs_approval",
+   "total": 9999999,
+   "threshold": null,
+   "can_approve": false,
+   "needs_approval": false,
+   "submit_target": "ordered"
+  },
+  {
+   "name": "equal_to_the_line_does_not",
+   "total": 500000,
+   "threshold": 500000,
+   "can_approve": false,
+   "needs_approval": false,
+   "submit_target": "ordered"
+  },
+  {
+   "name": "one_piastre_above_does",
+   "total": 500001,
+   "threshold": 500000,
+   "can_approve": false,
+   "needs_approval": true,
+   "submit_target": "to_approve"
+  },
+  {
+   "name": "below_the_line",
+   "total": 499999,
+   "threshold": 500000,
+   "can_approve": false,
+   "needs_approval": false,
+   "submit_target": "ordered"
+  },
+  {
+   "name": "an_approver_never_needs_it",
+   "total": 500001,
+   "threshold": 500000,
+   "can_approve": true,
+   "needs_approval": false,
+   "submit_target": "ordered"
+  },
+  {
+   "name": "far_above_by_an_approver",
+   "total": 99999999,
+   "threshold": 500000,
+   "can_approve": true,
+   "needs_approval": false,
+   "submit_target": "ordered"
+  },
+  {
+   "name": "zero_total",
+   "total": 0,
+   "threshold": 500000,
+   "can_approve": false,
+   "needs_approval": false,
+   "submit_target": "ordered"
+  },
+  {
+   "name": "line_of_one_piastre",
+   "total": 2,
+   "threshold": 1,
+   "can_approve": false,
+   "needs_approval": true,
+   "submit_target": "to_approve"
+  }
+ ],
+ "status_after_receive": [
+  {
+   "name": "all_in_full",
+   "lines": [
+    [
+     10000,
+     10000,
+     0
+    ],
+    [
+     2500,
+     2500,
+     0
+    ]
+   ],
+   "expected": "received"
+  },
+  {
+   "name": "one_short",
+   "lines": [
+    [
+     10000,
+     10000,
+     0
+    ],
+    [
+     2500,
+     2000,
+     0
+    ]
+   ],
+   "expected": "partially_received"
+  },
+  {
+   "name": "over_received_counts_as_full",
+   "lines": [
+    [
+     10000,
+     12000,
+     0
+    ]
+   ],
+   "expected": "received"
+  },
+  {
+   "name": "nothing_yet",
+   "lines": [
+    [
+     10000,
+     0,
+     0
+    ]
+   ],
+   "expected": "partially_received"
+  },
+  {
+   "name": "full_but_replacement_owed",
+   "lines": [
+    [
+     10000,
+     10000,
+     2000
+    ]
+   ],
+   "expected": "partially_received"
+  },
+  {
+   "name": "replacement_arrived",
+   "lines": [
+    [
+     10000,
+     12000,
+     0
+    ]
+   ],
+   "expected": "received"
+  },
+  {
+   "name": "one_line_untouched",
+   "lines": [
+    [
+     1000,
+     1000,
+     0
+    ],
+    [
+     3000,
+     0,
+     0
+    ]
+   ],
+   "expected": "partially_received"
+  },
+  {
+   "name": "zero_ordered_line_is_full",
+   "lines": [
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "expected": "received"
+  }
+ ],
+ "open_qty": [
+  {
+   "name": "untouched",
+   "ordered": 10,
+   "received": 0,
+   "to_replace": 0,
+   "expected": 10.0
+  },
+  {
+   "name": "partly",
+   "ordered": 10,
+   "received": 4,
+   "to_replace": 0,
+   "expected": 6.0
+  },
+  {
+   "name": "full",
+   "ordered": 10,
+   "received": 10,
+   "to_replace": 0,
+   "expected": 0.0
+  },
+  {
+   "name": "over_clamps_to_zero",
+   "ordered": 10,
+   "received": 12,
+   "to_replace": 0,
+   "expected": 0.0
+  },
+  {
+   "name": "replacement_reopens",
+   "ordered": 10,
+   "received": 10,
+   "to_replace": 2,
+   "expected": 2.0
+  },
+  {
+   "name": "replacement_after_over",
+   "ordered": 10,
+   "received": 12,
+   "to_replace": 2,
+   "expected": 0.0
+  },
+  {
+   "name": "three_dp",
+   "ordered": 2.5,
+   "received": 0.125,
+   "to_replace": 0,
+   "expected": 2.375
+  },
+  {
+   "name": "replacement_beyond_over",
+   "ordered": 10,
+   "received": 12,
+   "to_replace": 5,
+   "expected": 3.0
+  }
+ ],
+ "returnable": [
+  {
+   "name": "none_returned",
+   "received": 10,
+   "returned_earlier": 0,
+   "expected": 10.0
+  },
+  {
+   "name": "some_returned",
+   "received": 10,
+   "returned_earlier": 3.5,
+   "expected": 6.5
+  },
+  {
+   "name": "all_returned",
+   "received": 10,
+   "returned_earlier": 10,
+   "expected": 0.0
+  },
+  {
+   "name": "over_returned_clamps",
+   "received": 10,
+   "returned_earlier": 11,
+   "expected": 0.0
+  },
+  {
+   "name": "three_dp",
+   "received": 0.75,
+   "returned_earlier": 0.125,
+   "expected": 0.625
+  }
+ ],
+ "over_receipt": [
+  {
+   "name": "exactly_the_open_qty",
+   "ordered": 10,
+   "received_before": 4,
+   "receiving": 6,
+   "to_replace": 0,
+   "expected": 0.0
+  },
+  {
+   "name": "under",
+   "ordered": 10,
+   "received_before": 4,
+   "receiving": 5,
+   "to_replace": 0,
+   "expected": 0.0
+  },
+  {
+   "name": "one_over",
+   "ordered": 10,
+   "received_before": 4,
+   "receiving": 7,
+   "to_replace": 0,
+   "expected": 1.0
+  },
+  {
+   "name": "whole_order_over",
+   "ordered": 10,
+   "received_before": 0,
+   "receiving": 12.5,
+   "to_replace": 0,
+   "expected": 2.5
+  },
+  {
+   "name": "already_full_any_is_over",
+   "ordered": 10,
+   "received_before": 10,
+   "receiving": 1,
+   "to_replace": 0,
+   "expected": 1.0
+  },
+  {
+   "name": "replacement_covers_it",
+   "ordered": 10,
+   "received_before": 10,
+   "receiving": 2,
+   "to_replace": 2,
+   "expected": 0.0
+  },
+  {
+   "name": "replacement_exceeded",
+   "ordered": 10,
+   "received_before": 10,
+   "receiving": 3,
+   "to_replace": 2,
+   "expected": 1.0
+  },
+  {
+   "name": "three_dp_over",
+   "ordered": 1,
+   "received_before": 0.5,
+   "receiving": 0.501,
+   "to_replace": 0,
+   "expected": 0.001
+  }
+ ]
+}
