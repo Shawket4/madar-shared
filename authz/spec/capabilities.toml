@@ -2473,7 +2473,8 @@ hint_ar = "تظهر الرسالة على شاشة القفل لكل عضو في
 # ID 158, not 256: the set is 256 bits and ids 200-255 are all taken. Ids
 # 158-199 were never issued (legacy cells stopped at 157 and the no-legacy
 # block started at 200), so they are free and this is the first of them. New
-# capabilities continue from 159.
+# capabilities continue from 159 (Release D took 159-166 for D1 and reserves
+# 167-169 for D1 and 170-185 for D2: continue from 186).
 [[cap]]
 id = 158
 key = "loyalty.tap.manage"
