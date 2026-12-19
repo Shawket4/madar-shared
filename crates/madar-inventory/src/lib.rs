@@ -21,6 +21,11 @@
 //! - [`purchase`]: purchase-order money — a line's cost and unit cost, what a
 //!   delivery cost (pro rata), the order dialog's estimate;
 //! - [`count`]: which stock-count row needs a variance reason;
+//! - [`price_list`]: which supplier price line prices an order line (priority
+//!   picks the supplier, price decides within it), its cost, the due date, and
+//!   the price-list API bodies;
+//! - [`po`]: the purchase-order lifecycle (what each status allows, the
+//!   approval line, receipt status, returns) and its API bodies;
 //! - [`api`]: the request and response bodies of the transfer and
 //!   replenishment endpoints (OpenAPI schemas behind the `utoipa` feature);
 //! - [`production`]: the factory's math (scaling a BOM, order cost, yield, the
@@ -37,6 +42,8 @@
 
 pub mod api;
 pub mod count;
+pub mod po;
+pub mod price_list;
 pub mod production;
 pub mod production_api;
 pub mod purchase;
