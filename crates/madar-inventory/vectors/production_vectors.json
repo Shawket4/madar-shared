@@ -1,0 +1,118 @@
+{
+  "scale": [
+    {"name": "worked: flour at planned 20", "line": 5, "output": 20, "qty": 20, "expected": 5, "error": null},
+    {"name": "worked: sugar at planned 20", "line": 3, "output": 20, "qty": 20, "expected": 3, "error": null},
+    {"name": "worked: eggs at planned 20", "line": 60, "output": 20, "qty": 20, "expected": 60, "error": null},
+    {"name": "worked: butter at planned 20", "line": 2, "output": 20, "qty": 20, "expected": 2, "error": null},
+    {"name": "worked: cocoa at planned 20", "line": 0.5, "output": 20, "qty": 20, "expected": 0.5, "error": null},
+    {"name": "worked: flour at planned 30", "line": 5, "output": 20, "qty": 30, "expected": 7.5, "error": null},
+    {"name": "worked: sugar at planned 30", "line": 3, "output": 20, "qty": 30, "expected": 4.5, "error": null},
+    {"name": "worked: eggs at planned 30", "line": 60, "output": 20, "qty": 30, "expected": 90, "error": null},
+    {"name": "worked: butter at planned 30", "line": 2, "output": 20, "qty": 30, "expected": 3, "error": null},
+    {"name": "worked: cocoa at planned 30", "line": 0.5, "output": 20, "qty": 30, "expected": 0.75, "error": null},
+    {"name": "worked: flour at planned 7", "line": 5, "output": 20, "qty": 7, "expected": 1.75, "error": null},
+    {"name": "worked: sugar at planned 7", "line": 3, "output": 20, "qty": 7, "expected": 1.05, "error": null},
+    {"name": "worked: eggs at planned 7", "line": 60, "output": 20, "qty": 7, "expected": 21, "error": null},
+    {"name": "worked: butter at planned 7", "line": 2, "output": 20, "qty": 7, "expected": 0.7, "error": null},
+    {"name": "worked: cocoa at planned 7", "line": 0.5, "output": 20, "qty": 7, "expected": 0.175, "error": null},
+    {"name": "leaf rounding: 1 kg over 3, qty 1", "line": 1, "output": 3, "qty": 1, "expected": 0.333, "error": null},
+    {"name": "leaf rounding: 1 kg over 3, qty 2 (rounding each step would say 0.666)", "line": 1, "output": 3, "qty": 2, "expected": 0.667, "error": null},
+    {"name": "half away from zero: 0.001 over 2, qty 1 is 0.0005", "line": 0.001, "output": 2, "qty": 1, "expected": 0.001, "error": null},
+    {"name": "completion: expected for good 18 + scrap 2 on flour", "line": 5, "output": 20, "qty": 20, "expected": 5, "error": null},
+    {"name": "zero qty is zero", "line": 5, "output": 20, "qty": 0, "expected": 0, "error": null},
+    {"name": "zero output refused", "line": 5, "output": 0, "qty": 10, "expected": null, "error": "bad_bom_output"},
+    {"name": "negative qty refused", "line": 5, "output": 20, "qty": -1, "expected": null, "error": "bad_qty"},
+    {"name": "negative line refused", "line": -5, "output": 20, "qty": 1, "expected": null, "error": "bad_qty"}
+  ],
+  "extra_cost": [
+    {"name": "one full batch", "extra": 5000, "planned": 20, "output": 20, "expected": 5000},
+    {"name": "fractional: 5000 x 7 / 20", "extra": 5000, "planned": 7, "output": 20, "expected": 1750},
+    {"name": "half away: 5 x 1 / 2 = 2.5", "extra": 5, "planned": 1, "output": 2, "expected": 3},
+    {"name": "half away negative: -5 x 1 / 2", "extra": -5, "planned": 1, "output": 2, "expected": -3},
+    {"name": "round down: 1 x 1 / 3", "extra": 1, "planned": 1, "output": 3, "expected": 0},
+    {"name": "zero output refused", "extra": 5000, "planned": 7, "output": 0, "error": "bad_bom_output"},
+    {"name": "negative planned refused", "extra": 5000, "planned": -1, "output": 20, "error": "bad_qty"}
+  ],
+  "cost": [
+    {"name": "spec 2.4 worked example (piastres)", "inputs": [{"qty": 5, "unit_cost": "3000"}, {"qty": 3, "unit_cost": "4000"}, {"qty": 60, "unit_cost": "300"}, {"qty": 2, "unit_cost": "25000"}, {"qty": 0.5, "unit_cost": "40000"}], "extra": 5000, "good": 18, "ok": {"consumed": "115000", "extra": 5000, "total": "120000", "unit_cost": "6666.666667", "cost_missing": false}},
+    {"name": "unknown cost on one input", "inputs": [{"qty": 5, "unit_cost": "3000"}, {"qty": 3, "unit_cost": null}], "extra": 5000, "good": 18, "ok": {"consumed": null, "extra": 5000, "total": null, "unit_cost": null, "cost_missing": true}},
+    {"name": "unknown cost on a zero-quantity input is ignored", "inputs": [{"qty": 5, "unit_cost": "3000"}, {"qty": 0, "unit_cost": null}], "extra": 0, "good": 5, "ok": {"consumed": "15000", "extra": 0, "total": "15000", "unit_cost": "3000", "cost_missing": false}},
+    {"name": "fractional unit cost", "inputs": [{"qty": 1, "unit_cost": "0.5"}], "extra": 0, "good": 3, "ok": {"consumed": "0.5", "extra": 0, "total": "0.5", "unit_cost": "0.166667", "cost_missing": false}},
+    {"name": "no inputs, extra only", "inputs": [], "extra": 100, "good": 4, "ok": {"consumed": "0", "extra": 100, "total": "100", "unit_cost": "25", "cost_missing": false}},
+    {"name": "half away at 6 dp: 0.0000005 rounds up", "inputs": [{"qty": 1, "unit_cost": "0.000001"}], "extra": 0, "good": 2, "ok": {"consumed": "0.000001", "extra": 0, "total": "0.000001", "unit_cost": "0.000001", "cost_missing": false}},
+    {"name": "good 0 refused", "inputs": [{"qty": 5, "unit_cost": "3000"}, {"qty": 3, "unit_cost": "4000"}, {"qty": 60, "unit_cost": "300"}, {"qty": 2, "unit_cost": "25000"}, {"qty": 0.5, "unit_cost": "40000"}], "extra": 5000, "good": 0, "error": "zero_output"},
+    {"name": "good 0 refused before unknown cost", "inputs": [{"qty": 3, "unit_cost": null}], "extra": 0, "good": 0, "error": "zero_output"},
+    {"name": "good below a thousandth refused", "inputs": [{"qty": 5, "unit_cost": "3000"}, {"qty": 3, "unit_cost": "4000"}, {"qty": 60, "unit_cost": "300"}, {"qty": 2, "unit_cost": "25000"}, {"qty": 0.5, "unit_cost": "40000"}], "extra": 0, "good": 0.0004, "error": "zero_output"},
+    {"name": "negative good refused", "inputs": [{"qty": 5, "unit_cost": "3000"}, {"qty": 3, "unit_cost": "4000"}, {"qty": 60, "unit_cost": "300"}, {"qty": 2, "unit_cost": "25000"}, {"qty": 0.5, "unit_cost": "40000"}], "extra": 0, "good": -1, "error": "zero_output"}
+  ],
+  "minor": [
+    {"d": "2.5", "expected": 3},
+    {"d": "-2.5", "expected": -3},
+    {"d": "2.4999", "expected": 2},
+    {"d": "6666.666667", "expected": 6667},
+    {"d": "115000", "expected": 115000},
+    {"d": "0", "expected": 0}
+  ],
+  "ratios": [
+    {"name": "worked: good 18 of 20, scrap 2", "good": 18, "planned": 20, "scrap": 2, "yield_ratio": 0.9, "scrap_rate": 0.1},
+    {"name": "no plan, no output", "good": 0, "planned": 0, "scrap": 0, "yield_ratio": 0, "scrap_rate": 0},
+    {"name": "rounds to 4 dp", "good": 1, "planned": 3, "scrap": 2, "yield_ratio": 0.3333, "scrap_rate": 0.6667},
+    {"name": "over plan", "good": 22, "planned": 20, "scrap": 0, "yield_ratio": 1.1, "scrap_rate": 0},
+    {"name": "half away at 4 dp: 1/32 = 0.03125", "good": 1, "planned": 32, "scrap": 0, "yield_ratio": 0.0313, "scrap_rate": 0}
+  ],
+  "variance": [
+    {"name": "overuse", "expected": 7.5, "actual": 8, "variance": 0.5},
+    {"name": "underuse", "expected": 5, "actual": 4.8, "variance": -0.2},
+    {"name": "exact", "expected": 1.75, "actual": 1.75, "variance": 0}
+  ],
+  "factory_need": [
+    {"name": "par_max none: par_min is the target", "open_requests": 0, "par_min": 10, "par_max": null, "on_hand": 4, "planned": 3, "expected": 3},
+    {"name": "par_max some", "open_requests": 5, "par_min": 10, "par_max": 30, "on_hand": 4, "planned": 3, "expected": 28},
+    {"name": "par_max below par_min: par_min wins", "open_requests": 0, "par_min": 10, "par_max": 5, "on_hand": 0, "planned": 0, "expected": 10},
+    {"name": "enough on hand floors at 0", "open_requests": 0, "par_min": 10, "par_max": 30, "on_hand": 50, "planned": 0, "expected": 0},
+    {"name": "open orders cover it", "open_requests": 0, "par_min": 10, "par_max": null, "on_hand": 0, "planned": 12, "expected": 0},
+    {"name": "requests alone, no par", "open_requests": 6, "par_min": 0, "par_max": null, "on_hand": 2, "planned": 0, "expected": 4}
+  ],
+  "batches": [
+    {"name": "25 needs 2 batches of 20", "need": 25, "batch_qty": 20, "ok": [2, 40]},
+    {"name": "exactly one batch", "need": 20, "batch_qty": 20, "ok": [1, 20]},
+    {"name": "a thousandth over a batch", "need": 20.001, "batch_qty": 20, "ok": [2, 40]},
+    {"name": "a thousandth is a batch", "need": 0.001, "batch_qty": 20, "ok": [1, 20]},
+    {"name": "need 0 is nothing", "need": 0, "batch_qty": 20, "ok": [0, 0]},
+    {"name": "negative need is nothing", "need": -3, "batch_qty": 20, "ok": [0, 0]},
+    {"name": "fractional batch", "need": 1, "batch_qty": 0.4, "ok": [3, 1.2]},
+    {"name": "batch 0 refused", "need": 5, "batch_qty": 0, "error": "bad_bom_output"}
+  ],
+  "bom_graph": [
+    {"name": "raw inputs only is depth 1", "root": "00000000-0000-0000-0000-000000000001", "graph": {"00000000-0000-0000-0000-000000000001": ["00000000-0000-0000-0000-000000000010", "00000000-0000-0000-0000-000000000011", "00000000-0000-0000-0000-000000000012"]}, "depth": 1, "error": null},
+    {"name": "a root with no lines is depth 1", "root": "00000000-0000-0000-0000-000000000001", "graph": {}, "depth": 1, "error": null},
+    {"name": "depth 3: root > A > B > raw", "root": "00000000-0000-0000-0000-000000000001", "graph": {"00000000-0000-0000-0000-000000000001": ["00000000-0000-0000-0000-000000000002", "00000000-0000-0000-0000-000000000010"], "00000000-0000-0000-0000-000000000002": ["00000000-0000-0000-0000-000000000003", "00000000-0000-0000-0000-000000000011"], "00000000-0000-0000-0000-000000000003": ["00000000-0000-0000-0000-000000000012"]}, "depth": 3, "error": null},
+    {"name": "diamond shares a prep item", "root": "00000000-0000-0000-0000-000000000001", "graph": {"00000000-0000-0000-0000-000000000001": ["00000000-0000-0000-0000-000000000002", "00000000-0000-0000-0000-000000000003"], "00000000-0000-0000-0000-000000000002": ["00000000-0000-0000-0000-000000000004"], "00000000-0000-0000-0000-000000000003": ["00000000-0000-0000-0000-000000000004"], "00000000-0000-0000-0000-000000000004": ["00000000-0000-0000-0000-000000000010"]}, "depth": 3, "error": null},
+    {"name": "depth 5 is allowed", "root": "00000000-0000-0000-0000-000000000001", "graph": {"00000000-0000-0000-0000-000000000001": ["00000000-0000-0000-0000-000000000002"], "00000000-0000-0000-0000-000000000002": ["00000000-0000-0000-0000-000000000003"], "00000000-0000-0000-0000-000000000003": ["00000000-0000-0000-0000-000000000004"], "00000000-0000-0000-0000-000000000004": ["00000000-0000-0000-0000-000000000005"], "00000000-0000-0000-0000-000000000005": ["00000000-0000-0000-0000-000000000010"]}, "depth": 5, "error": null},
+    {"name": "self line", "root": "00000000-0000-0000-0000-000000000001", "graph": {"00000000-0000-0000-0000-000000000001": ["00000000-0000-0000-0000-000000000010", "00000000-0000-0000-0000-000000000001"]}, "depth": null, "error": "self_line"},
+    {"name": "cycle back to the root", "root": "00000000-0000-0000-0000-000000000001", "graph": {"00000000-0000-0000-0000-000000000001": ["00000000-0000-0000-0000-000000000002"], "00000000-0000-0000-0000-000000000002": ["00000000-0000-0000-0000-000000000003"], "00000000-0000-0000-0000-000000000003": ["00000000-0000-0000-0000-000000000001"]}, "depth": null, "error": "cycle"},
+    {"name": "cycle below the root", "root": "00000000-0000-0000-0000-000000000001", "graph": {"00000000-0000-0000-0000-000000000001": ["00000000-0000-0000-0000-000000000002"], "00000000-0000-0000-0000-000000000002": ["00000000-0000-0000-0000-000000000003"], "00000000-0000-0000-0000-000000000003": ["00000000-0000-0000-0000-000000000002"]}, "depth": null, "error": "cycle"},
+    {"name": "too deep at 6", "root": "00000000-0000-0000-0000-000000000001", "graph": {"00000000-0000-0000-0000-000000000001": ["00000000-0000-0000-0000-000000000002"], "00000000-0000-0000-0000-000000000002": ["00000000-0000-0000-0000-000000000003"], "00000000-0000-0000-0000-000000000003": ["00000000-0000-0000-0000-000000000004"], "00000000-0000-0000-0000-000000000004": ["00000000-0000-0000-0000-000000000005"], "00000000-0000-0000-0000-000000000005": ["00000000-0000-0000-0000-000000000006"], "00000000-0000-0000-0000-000000000006": ["00000000-0000-0000-0000-000000000010"]}, "depth": null, "error": "too_deep"}
+  ],
+  "oldest_covering": [
+    {"name": "the newest inbound covers it", "inbound": [{"date": "2026-12-18", "qty": 10}], "on_hand": 8, "expected": "2026-12-18"},
+    {"name": "exactly covered by the newest", "inbound": [{"date": "2026-12-18", "qty": 5}, {"date": "2026-12-10", "qty": 10}], "on_hand": 5, "expected": "2026-12-18"},
+    {"name": "needs two inbounds", "inbound": [{"date": "2026-12-18", "qty": 5}, {"date": "2026-12-10", "qty": 10}], "on_hand": 8, "expected": "2026-12-10"},
+    {"name": "never covered: the oldest seen", "inbound": [{"date": "2026-12-18", "qty": 5}, {"date": "2026-12-10", "qty": 2}], "on_hand": 20, "expected": "2026-12-10"},
+    {"name": "zero quantities are skipped", "inbound": [{"date": "2026-12-19", "qty": 0}, {"date": "2026-12-15", "qty": 4}], "on_hand": 3, "expected": "2026-12-15"},
+    {"name": "nothing on hand", "inbound": [{"date": "2026-12-18", "qty": 5}], "on_hand": 0, "expected": null},
+    {"name": "negative on hand", "inbound": [{"date": "2026-12-18", "qty": 5}], "on_hand": -2, "expected": null},
+    {"name": "no inbound", "inbound": [], "on_hand": 3, "expected": null},
+    {"name": "only zero inbound", "inbound": [{"date": "2026-12-18", "qty": 0}], "on_hand": 3, "expected": null}
+  ],
+  "expires_on": [
+    {"oldest": "2026-12-10", "shelf_life_days": 3, "expected": "2026-12-13"},
+    {"oldest": "2026-12-30", "shelf_life_days": 5, "expected": "2027-01-04"},
+    {"oldest": "2026-12-10", "shelf_life_days": 0, "expected": "2026-12-10"}
+  ],
+  "age_state": [
+    {"expires_on": "2026-12-19", "today": "2026-12-19", "expected": "expiring_today"},
+    {"expires_on": "2026-12-18", "today": "2026-12-19", "expected": "expired"},
+    {"expires_on": "2026-12-20", "today": "2026-12-19", "expected": "fresh"}
+  ]
+}

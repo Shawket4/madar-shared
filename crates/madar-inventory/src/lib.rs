@@ -13,7 +13,12 @@
 //!   delivery cost (pro rata), the order dialog's estimate;
 //! - [`count`]: which stock-count row needs a variance reason;
 //! - [`api`]: the request and response bodies of the transfer and
-//!   replenishment endpoints (OpenAPI schemas behind the `utoipa` feature).
+//!   replenishment endpoints (OpenAPI schemas behind the `utoipa` feature);
+//! - [`production`]: the factory's math (scaling a BOM, order cost, yield, the
+//!   plan, the BOM graph check, stock age), pinned by
+//!   `vectors/production_vectors.json`;
+//! - [`production_api`]: the request and response bodies of the production
+//!   endpoints.
 //!
 //! Quantities travel as JSON numbers in the ingredient's base stock unit and
 //! are stored `numeric(12,3)`. Every comparison here is made in whole
@@ -23,6 +28,8 @@
 
 pub mod api;
 pub mod count;
+pub mod production;
+pub mod production_api;
 pub mod purchase;
 pub mod replenish;
 pub mod transfer;

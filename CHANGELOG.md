@@ -3,6 +3,22 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
+## Unreleased: factory production
+
+### madar-inventory: production math, production API types, vectors (Release D, additive)
+
+**What changes:** two new modules and one vectors file; nothing existing changes.
+
+- `production`: the factory math the backend calls, each rounded once at the leaf, half away from zero:
+  `scale`, `extra_cost`, `cost` (`InputCost` -> `CostOutcome`), `minor`, `yield_ratio`, `scrap_rate`,
+  `variance`, `factory_need`, `batches`, `check_bom_graph` / `check_bom_graph_map` (`MAX_BOM_DEPTH` = 5),
+  stock age with no lots (`oldest_covering`, `expires_on`, `age_state`, `AgeState`), and `PRODUCTION`
+  (the vectors file for consumer tests).
+- `production_api`: every request and response body of the production endpoints (`ProductionOrder`,
+  `ProductionBom`, `FactoryToday`, the reports, ...); `utoipa` behind the existing feature. Update requests
+  tell absent from `null` with a double `Option`.
+- `vectors/production_vectors.json`: hand-computed cases for every function above.
+
 ## v0.27.0 (unreleased): Release C.1
 
 ### madar-sync: a counter cart sent to the kitchen (from #10, first tagged v0.11.1 on its own branch)
