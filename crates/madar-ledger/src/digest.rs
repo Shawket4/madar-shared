@@ -83,7 +83,10 @@ mod tests {
     #[test]
     fn canonical_form() {
         let v = json!({"b": [1, {"z": null, "a": true}], "a": "x\"y"});
-        assert_eq!(canonical_json(&v), r#"{"a":"x\"y","b":[1,{"a":true,"z":null}]}"#);
+        assert_eq!(
+            canonical_json(&v),
+            r#"{"a":"x\"y","b":[1,{"a":true,"z":null}]}"#
+        );
     }
 
     #[test]
@@ -92,6 +95,9 @@ mod tests {
         let b: Value = serde_json::from_str(r#"{"y":{"q":3,"p":2},"x":1}"#).unwrap();
         assert_eq!(fingerprint(&a), fingerprint(&b));
         assert_eq!(fingerprint(&a).len(), 16);
-        assert_ne!(fingerprint(&a), fingerprint(&json!({"x":2,"y":{"p":2,"q":3}})));
+        assert_ne!(
+            fingerprint(&a),
+            fingerprint(&json!({"x":2,"y":{"p":2,"q":3}}))
+        );
     }
 }

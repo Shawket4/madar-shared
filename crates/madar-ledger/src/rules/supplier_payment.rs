@@ -43,20 +43,65 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
     if i.status == PaymentStatus::Reversed && i.method == "till_cash" && !i.reversed_into_till {
         let r = b.map(id_ref).unwrap_or_default();
         let mut out = Vec::new();
-        push_signed(&mut out, Role::SafeCash, &r, Side::Debit, i.amount, b, None, Some("Reversed after the till closed"))?;
-        push_signed(&mut out, Role::TillCash, &r, Side::Credit, i.amount, b, None, Some("Reversed after the till closed"))?;
+        push_signed(
+            &mut out,
+            Role::SafeCash,
+            &r,
+            Side::Debit,
+            i.amount,
+            b,
+            None,
+            Some("Reversed after the till closed"),
+        )?;
+        push_signed(
+            &mut out,
+            Role::TillCash,
+            &r,
+            Side::Credit,
+            i.amount,
+            b,
+            None,
+            Some("Reversed after the till closed"),
+        )?;
         return Ok(out);
     }
     if i.status != PaymentStatus::Posted {
         return Ok(Vec::new());
     }
     let mut out = Vec::new();
-    push_signed(&mut out, Role::Ap, "", Side::Debit, i.amount, b, Some(i.supplier_id), None)?;
+    push_signed(
+        &mut out,
+        Role::Ap,
+        "",
+        Side::Debit,
+        i.amount,
+        b,
+        Some(i.supplier_id),
+        None,
+    )?;
     if i.method == "till_cash" {
         let r = b.map(id_ref).unwrap_or_default();
-        push_signed(&mut out, Role::TillCash, &r, Side::Credit, i.amount, b, None, None)?;
+        push_signed(
+            &mut out,
+            Role::TillCash,
+            &r,
+            Side::Credit,
+            i.amount,
+            b,
+            None,
+            None,
+        )?;
     } else {
-        push_signed(&mut out, Role::PayMethod, &i.method, Side::Credit, i.amount, b, None, None)?;
+        push_signed(
+            &mut out,
+            Role::PayMethod,
+            &i.method,
+            Side::Credit,
+            i.amount,
+            b,
+            None,
+            None,
+        )?;
     }
     Ok(out)
 }

@@ -39,8 +39,26 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
     for m in &i.moves {
         let v = minor(m.value)?;
         let loc = Some(m.branch_id);
-        push_signed(&mut out, Role::Inventory, &id_ref(m.branch_id), Side::Debit, v, loc, None, None)?;
-        push_signed(&mut out, Role::GoodsInTransit, "", Side::Credit, v, None, None, None)?;
+        push_signed(
+            &mut out,
+            Role::Inventory,
+            &id_ref(m.branch_id),
+            Side::Debit,
+            v,
+            loc,
+            None,
+            None,
+        )?;
+        push_signed(
+            &mut out,
+            Role::GoodsInTransit,
+            "",
+            Side::Credit,
+            v,
+            None,
+            None,
+            None,
+        )?;
     }
     let mut out = net(out)?;
     if i.is_final {
@@ -53,8 +71,26 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
             };
         }
         let at = Some(i.loss_branch_id.unwrap_or(i.destination_branch_id));
-        push_signed(&mut out, Role::TransferDifferences, "", Side::Debit, residual, at, None, None)?;
-        push_signed(&mut out, Role::GoodsInTransit, "", Side::Credit, residual, None, None, None)?;
+        push_signed(
+            &mut out,
+            Role::TransferDifferences,
+            "",
+            Side::Debit,
+            residual,
+            at,
+            None,
+            None,
+        )?;
+        push_signed(
+            &mut out,
+            Role::GoodsInTransit,
+            "",
+            Side::Credit,
+            residual,
+            None,
+            None,
+            None,
+        )?;
         out = net(out)?;
     }
     Ok(out)

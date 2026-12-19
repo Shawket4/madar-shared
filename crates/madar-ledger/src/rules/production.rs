@@ -33,10 +33,46 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
     let b = Some(i.branch_id);
     let inv = id_ref(i.branch_id);
     let mut out = Vec::new();
-    push_signed(&mut out, Role::Inventory, &inv, Side::Credit, c, b, None, Some("consumed"))?;
-    push_signed(&mut out, Role::Inventory, &inv, Side::Debit, o, b, None, Some("output"))?;
-    push_signed(&mut out, Role::ProductionOverhead, "", Side::Credit, x, b, None, None)?;
+    push_signed(
+        &mut out,
+        Role::Inventory,
+        &inv,
+        Side::Credit,
+        c,
+        b,
+        None,
+        Some("consumed"),
+    )?;
+    push_signed(
+        &mut out,
+        Role::Inventory,
+        &inv,
+        Side::Debit,
+        o,
+        b,
+        None,
+        Some("output"),
+    )?;
+    push_signed(
+        &mut out,
+        Role::ProductionOverhead,
+        "",
+        Side::Credit,
+        x,
+        b,
+        None,
+        None,
+    )?;
     let r = sub(sub(o, c)?, x)?;
-    push_signed(&mut out, Role::ProductionVariance, "", Side::Credit, r, b, None, None)?;
+    push_signed(
+        &mut out,
+        Role::ProductionVariance,
+        "",
+        Side::Credit,
+        r,
+        b,
+        None,
+        None,
+    )?;
     Ok(out)
 }

@@ -79,8 +79,11 @@ impl EntryStatus {
     }
 
     /// Every status.
-    pub const ALL: &'static [EntryStatus] =
-        &[EntryStatus::Draft, EntryStatus::Posted, EntryStatus::Reversed];
+    pub const ALL: &'static [EntryStatus] = &[
+        EntryStatus::Draft,
+        EntryStatus::Posted,
+        EntryStatus::Reversed,
+    ];
 }
 
 // ── settings ───────────────────────────────────────────────────────────────
@@ -133,7 +136,11 @@ pub struct UpdateAccountingSettings {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub start_date: Option<Date>,
     /// The lock date; `null` clears it.
-    #[serde(default, with = "double_date_opt", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "double_date_opt",
+        skip_serializing_if = "Option::is_none"
+    )]
     #[cfg_attr(feature = "utoipa", schema(value_type = Option<String>, format = Date, nullable))]
     pub lock_date: Option<Option<Date>>,
     /// The month (1 to 12) the fiscal year starts in.
@@ -224,7 +231,11 @@ pub struct UpdateAccount {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subtype: Option<Subtype>,
     /// The new parent; `null` clears it.
-    #[serde(default, deserialize_with = "double_option", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "double_option",
+        skip_serializing_if = "Option::is_none"
+    )]
     #[cfg_attr(feature = "utoipa", schema(value_type = Option<Uuid>, nullable))]
     pub parent_id: Option<Option<Uuid>>,
     /// Archive (false) or restore (true) the account.
@@ -1175,7 +1186,10 @@ mod tests {
     fn status_forms() {
         for s in EntryStatus::ALL {
             assert_eq!(EntryStatus::parse(s.as_str()), Some(*s));
-            assert_eq!(serde_json::to_string(s).unwrap(), format!("\"{}\"", s.as_str()));
+            assert_eq!(
+                serde_json::to_string(s).unwrap(),
+                format!("\"{}\"", s.as_str())
+            );
         }
     }
 
@@ -1188,7 +1202,10 @@ mod tests {
             PlSectionKey::OtherIncome,
             PlSectionKey::OtherExpenses,
         ] {
-            assert_eq!(serde_json::to_string(&k).unwrap(), format!("\"{}\"", k.as_str()));
+            assert_eq!(
+                serde_json::to_string(&k).unwrap(),
+                format!("\"{}\"", k.as_str())
+            );
         }
     }
 
@@ -1196,15 +1213,20 @@ mod tests {
     fn settings_update_double_options() {
         let absent: UpdateAccountingSettings = serde_json::from_str("{}").unwrap();
         assert_eq!(absent.lock_date, None);
-        let cleared: UpdateAccountingSettings = serde_json::from_str(r#"{"lock_date":null}"#).unwrap();
+        let cleared: UpdateAccountingSettings =
+            serde_json::from_str(r#"{"lock_date":null}"#).unwrap();
         assert_eq!(cleared.lock_date, Some(None));
         let set: UpdateAccountingSettings =
-            serde_json::from_str(r#"{"lock_date":"2026-11-30","start_date":"2026-01-01"}"#).unwrap();
+            serde_json::from_str(r#"{"lock_date":"2026-11-30","start_date":"2026-01-01"}"#)
+                .unwrap();
         assert!(matches!(set.lock_date, Some(Some(_))));
         assert!(set.start_date.is_some());
         // Round trip keeps null and absence apart.
         assert_eq!(serde_json::to_string(&absent).unwrap(), "{}");
-        assert_eq!(serde_json::to_string(&cleared).unwrap(), r#"{"lock_date":null}"#);
+        assert_eq!(
+            serde_json::to_string(&cleared).unwrap(),
+            r#"{"lock_date":null}"#
+        );
     }
 
     #[test]

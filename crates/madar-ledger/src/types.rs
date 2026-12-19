@@ -479,27 +479,45 @@ mod tests {
     fn string_forms_round_trip_and_match_serde() {
         for t in AccountType::ALL {
             assert_eq!(AccountType::parse(t.as_str()), Some(*t));
-            assert_eq!(serde_json::to_string(t).unwrap(), format!("\"{}\"", t.as_str()));
+            assert_eq!(
+                serde_json::to_string(t).unwrap(),
+                format!("\"{}\"", t.as_str())
+            );
         }
         for t in Subtype::ALL {
             assert_eq!(Subtype::parse(t.as_str()), Some(*t));
-            assert_eq!(serde_json::to_string(t).unwrap(), format!("\"{}\"", t.as_str()));
+            assert_eq!(
+                serde_json::to_string(t).unwrap(),
+                format!("\"{}\"", t.as_str())
+            );
         }
         for t in Role::ALL {
             assert_eq!(Role::parse(t.as_str()), Some(*t));
-            assert_eq!(serde_json::to_string(t).unwrap(), format!("\"{}\"", t.as_str()));
+            assert_eq!(
+                serde_json::to_string(t).unwrap(),
+                format!("\"{}\"", t.as_str())
+            );
         }
         for t in SourceType::ALL {
             assert_eq!(SourceType::parse(t.as_str()), Some(*t));
-            assert_eq!(serde_json::to_string(t).unwrap(), format!("\"{}\"", t.as_str()));
+            assert_eq!(
+                serde_json::to_string(t).unwrap(),
+                format!("\"{}\"", t.as_str())
+            );
         }
         for t in EntryKind::ALL {
             assert_eq!(EntryKind::parse(t.as_str()), Some(*t));
-            assert_eq!(serde_json::to_string(t).unwrap(), format!("\"{}\"", t.as_str()));
+            assert_eq!(
+                serde_json::to_string(t).unwrap(),
+                format!("\"{}\"", t.as_str())
+            );
         }
         for t in Side::ALL {
             assert_eq!(Side::parse(t.as_str()), Some(*t));
-            assert_eq!(serde_json::to_string(t).unwrap(), format!("\"{}\"", t.as_str()));
+            assert_eq!(
+                serde_json::to_string(t).unwrap(),
+                format!("\"{}\"", t.as_str())
+            );
         }
         assert_eq!(Role::parse("nope"), None);
         assert_eq!(Subtype::parse(""), None);

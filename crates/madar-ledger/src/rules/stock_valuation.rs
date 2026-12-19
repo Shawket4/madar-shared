@@ -22,7 +22,25 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
     let d = sub(i.valuation, i.ledger_balance)?;
     let b = Some(i.branch_id);
     let mut out = Vec::new();
-    push_signed(&mut out, Role::Inventory, &id_ref(i.branch_id), Side::Debit, d, b, None, None)?;
-    push_signed(&mut out, Role::StockValuationDiff, "", Side::Credit, d, b, None, None)?;
+    push_signed(
+        &mut out,
+        Role::Inventory,
+        &id_ref(i.branch_id),
+        Side::Debit,
+        d,
+        b,
+        None,
+        None,
+    )?;
+    push_signed(
+        &mut out,
+        Role::StockValuationDiff,
+        "",
+        Side::Credit,
+        d,
+        b,
+        None,
+        None,
+    )?;
     Ok(out)
 }

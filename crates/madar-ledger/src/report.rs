@@ -96,9 +96,17 @@ fn pl_section(key: PlSectionKey, rows: &[&AccountTotal], pick: &[Subtype]) -> Pl
 /// sales negative.
 pub fn profit_loss(rows: &[AccountTotal]) -> PlRollup {
     let rows = sorted(rows);
-    let revenue = pl_section(PlSectionKey::Revenue, &rows, &[Subtype::Sales, Subtype::ContraSales]);
+    let revenue = pl_section(
+        PlSectionKey::Revenue,
+        &rows,
+        &[Subtype::Sales, Subtype::ContraSales],
+    );
     let cost = pl_section(PlSectionKey::CostOfSales, &rows, &[Subtype::CostOfSales]);
-    let operating = pl_section(PlSectionKey::OperatingExpenses, &rows, &[Subtype::OperatingExpense]);
+    let operating = pl_section(
+        PlSectionKey::OperatingExpenses,
+        &rows,
+        &[Subtype::OperatingExpense],
+    );
     let other_income = pl_section(PlSectionKey::OtherIncome, &rows, &[Subtype::OtherIncome]);
     let other_expenses = pl_section(PlSectionKey::OtherExpenses, &rows, &[Subtype::OtherExpense]);
     let net_sales = revenue.total;
@@ -121,8 +129,15 @@ pub fn profit_loss(rows: &[AccountTotal]) -> PlRollup {
 /// totals).
 pub fn earnings(rows: &[AccountTotal]) -> i64 {
     rows.iter()
-        .filter(|r| matches!(r.subtype.account_type(), AccountType::Income | AccountType::Expense))
-        .fold(0i64, |acc, r| acc.saturating_add(r.credit.saturating_sub(r.debit)))
+        .filter(|r| {
+            matches!(
+                r.subtype.account_type(),
+                AccountType::Income | AccountType::Expense
+            )
+        })
+        .fold(0i64, |acc, r| {
+            acc.saturating_add(r.credit.saturating_sub(r.debit))
+        })
 }
 
 /// The balance sheet roll-up (date and `posted_through` are the server's).

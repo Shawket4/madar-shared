@@ -28,7 +28,10 @@ mod tests {
         let a = source_id_for_day(SourceType::PosDay, b, "2026-12-19");
         assert_eq!(a, source_id_for_day(SourceType::PosDay, b, "2026-12-19"));
         assert_ne!(a, source_id_for_day(SourceType::StockDay, b, "2026-12-19"));
-        assert_ne!(a, source_id_for_day(SourceType::PosDay, Uuid::from_u128(2), "2026-12-19"));
+        assert_ne!(
+            a,
+            source_id_for_day(SourceType::PosDay, Uuid::from_u128(2), "2026-12-19")
+        );
         assert_ne!(a, source_id_for_day(SourceType::PosDay, b, "2026-12-20"));
         assert_eq!(a.get_version_num(), 5);
     }

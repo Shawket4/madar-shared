@@ -41,14 +41,40 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
             "pay_in" => (Role::PayIn, String::new()),
             "pay_out" if m.advance => (Role::EmployeeAdvances, String::new()),
             "pay_out" => {
-                let t = m.payout_type.as_deref().filter(|t| !t.is_empty()).unwrap_or("unspecified");
+                let t = m
+                    .payout_type
+                    .as_deref()
+                    .filter(|t| !t.is_empty())
+                    .unwrap_or("unspecified");
                 (Role::Payout, t.to_string())
             }
             "safe_drop" => (Role::SafeCash, loc.clone()),
-            other => return Err(crate::PostError::UnknownKind { kind: other.to_string() }),
+            other => {
+                return Err(crate::PostError::UnknownKind {
+                    kind: other.to_string(),
+                })
+            }
         };
-        push_signed(&mut out, Role::TillCash, &loc, Side::Debit, m.amount, b, None, None)?;
-        push_signed(&mut out, contra.0, &contra.1, Side::Credit, m.amount, b, None, None)?;
+        push_signed(
+            &mut out,
+            Role::TillCash,
+            &loc,
+            Side::Debit,
+            m.amount,
+            b,
+            None,
+            None,
+        )?;
+        push_signed(
+            &mut out,
+            contra.0,
+            &contra.1,
+            Side::Credit,
+            m.amount,
+            b,
+            None,
+            None,
+        )?;
     }
     net(out)
 }

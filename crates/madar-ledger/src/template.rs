@@ -29,52 +29,280 @@ const fn acct(
     name_ar: &'static str,
     subtype: Subtype,
 ) -> TemplateAccount {
-    TemplateAccount { code, key, name_en, name_ar, subtype }
+    TemplateAccount {
+        code,
+        key,
+        name_en,
+        name_ar,
+        subtype,
+    }
 }
 
 /// The 41 accounts of `eg_fnb_v1`.
 pub const TEMPLATE_EG_FNB_V1: &[TemplateAccount] = &[
-    acct("1110", "till_cash", "Cash in tills", "النقدية بالأدراج", Subtype::Cash),
-    acct("1120", "safe_cash", "Cash in safe", "النقدية بالخزنة", Subtype::Cash),
+    acct(
+        "1110",
+        "till_cash",
+        "Cash in tills",
+        "النقدية بالأدراج",
+        Subtype::Cash,
+    ),
+    acct(
+        "1120",
+        "safe_cash",
+        "Cash in safe",
+        "النقدية بالخزنة",
+        Subtype::Cash,
+    ),
     acct("1130", "bank", "Bank", "البنك", Subtype::Bank),
-    acct("1140", "card_clearing", "Card payments clearing", "حساب وسيط مدفوعات البطاقات", Subtype::Clearing),
-    acct("1150", "wallet_clearing", "Wallets and InstaPay clearing", "حساب وسيط المحافظ وإنستاباي", Subtype::Clearing),
-    acct("1160", "platform_receivable", "Delivery platforms receivable", "مستحقات منصات التوصيل", Subtype::Receivable),
-    acct("1210", "employee_advances", "Employee advances", "سلف العاملين", Subtype::Receivable),
-    acct("1310", "inventory", "Inventory", "المخزون", Subtype::Inventory),
-    acct("1320", "goods_in_transit", "Goods in transit", "بضاعة بالطريق", Subtype::Inventory),
-    acct("1410", "vat_input", "VAT input", "ضريبة القيمة المضافة على المشتريات", Subtype::VatInput),
-    acct("2110", "ap", "Accounts payable (suppliers)", "الموردون (ذمم دائنة)", Subtype::Payable),
-    acct("2120", "grni", "Goods received not invoiced", "بضاعة مستلمة لم ترد فواتيرها", Subtype::Grni),
-    acct("2210", "vat_output", "VAT output", "ضريبة القيمة المضافة على المبيعات", Subtype::VatOutput),
-    acct("2310", "tips_payable", "Tips payable to staff", "إكراميات مستحقة للعاملين", Subtype::CurrentLiability),
-    acct("3110", "capital", "Owner's capital", "رأس المال", Subtype::Equity),
-    acct("3120", "drawings", "Owner's drawings", "المسحوبات الشخصية", Subtype::Equity),
-    acct("3210", "retained_earnings", "Retained earnings", "الأرباح المحتجزة", Subtype::RetainedEarnings),
-    acct("3310", "opening_balance", "Opening balance equity", "حساب الأرصدة الافتتاحية", Subtype::OpeningBalance),
+    acct(
+        "1140",
+        "card_clearing",
+        "Card payments clearing",
+        "حساب وسيط مدفوعات البطاقات",
+        Subtype::Clearing,
+    ),
+    acct(
+        "1150",
+        "wallet_clearing",
+        "Wallets and InstaPay clearing",
+        "حساب وسيط المحافظ وإنستاباي",
+        Subtype::Clearing,
+    ),
+    acct(
+        "1160",
+        "platform_receivable",
+        "Delivery platforms receivable",
+        "مستحقات منصات التوصيل",
+        Subtype::Receivable,
+    ),
+    acct(
+        "1210",
+        "employee_advances",
+        "Employee advances",
+        "سلف العاملين",
+        Subtype::Receivable,
+    ),
+    acct(
+        "1310",
+        "inventory",
+        "Inventory",
+        "المخزون",
+        Subtype::Inventory,
+    ),
+    acct(
+        "1320",
+        "goods_in_transit",
+        "Goods in transit",
+        "بضاعة بالطريق",
+        Subtype::Inventory,
+    ),
+    acct(
+        "1410",
+        "vat_input",
+        "VAT input",
+        "ضريبة القيمة المضافة على المشتريات",
+        Subtype::VatInput,
+    ),
+    acct(
+        "2110",
+        "ap",
+        "Accounts payable (suppliers)",
+        "الموردون (ذمم دائنة)",
+        Subtype::Payable,
+    ),
+    acct(
+        "2120",
+        "grni",
+        "Goods received not invoiced",
+        "بضاعة مستلمة لم ترد فواتيرها",
+        Subtype::Grni,
+    ),
+    acct(
+        "2210",
+        "vat_output",
+        "VAT output",
+        "ضريبة القيمة المضافة على المبيعات",
+        Subtype::VatOutput,
+    ),
+    acct(
+        "2310",
+        "tips_payable",
+        "Tips payable to staff",
+        "إكراميات مستحقة للعاملين",
+        Subtype::CurrentLiability,
+    ),
+    acct(
+        "3110",
+        "capital",
+        "Owner's capital",
+        "رأس المال",
+        Subtype::Equity,
+    ),
+    acct(
+        "3120",
+        "drawings",
+        "Owner's drawings",
+        "المسحوبات الشخصية",
+        Subtype::Equity,
+    ),
+    acct(
+        "3210",
+        "retained_earnings",
+        "Retained earnings",
+        "الأرباح المحتجزة",
+        Subtype::RetainedEarnings,
+    ),
+    acct(
+        "3310",
+        "opening_balance",
+        "Opening balance equity",
+        "حساب الأرصدة الافتتاحية",
+        Subtype::OpeningBalance,
+    ),
     acct("4110", "sales", "Sales", "المبيعات", Subtype::Sales),
-    acct("4120", "discounts", "Discounts given", "الخصومات الممنوحة", Subtype::ContraSales),
-    acct("4130", "refunds", "Sales refunds", "مردودات المبيعات", Subtype::ContraSales),
-    acct("4210", "service_charge", "Service charge income", "إيراد خدمة", Subtype::Sales),
-    acct("4220", "delivery_fees", "Delivery fee income", "إيراد رسوم التوصيل", Subtype::Sales),
-    acct("4910", "other_income", "Other income", "إيرادات أخرى", Subtype::OtherIncome),
-    acct("5110", "cogs", "Cost of goods sold", "تكلفة البضاعة المباعة", Subtype::CostOfSales),
+    acct(
+        "4120",
+        "discounts",
+        "Discounts given",
+        "الخصومات الممنوحة",
+        Subtype::ContraSales,
+    ),
+    acct(
+        "4130",
+        "refunds",
+        "Sales refunds",
+        "مردودات المبيعات",
+        Subtype::ContraSales,
+    ),
+    acct(
+        "4210",
+        "service_charge",
+        "Service charge income",
+        "إيراد خدمة",
+        Subtype::Sales,
+    ),
+    acct(
+        "4220",
+        "delivery_fees",
+        "Delivery fee income",
+        "إيراد رسوم التوصيل",
+        Subtype::Sales,
+    ),
+    acct(
+        "4910",
+        "other_income",
+        "Other income",
+        "إيرادات أخرى",
+        Subtype::OtherIncome,
+    ),
+    acct(
+        "5110",
+        "cogs",
+        "Cost of goods sold",
+        "تكلفة البضاعة المباعة",
+        Subtype::CostOfSales,
+    ),
     acct("5210", "waste", "Waste", "الهالك", Subtype::CostOfSales),
-    acct("5220", "staff_meals", "Staff meals", "وجبات العاملين", Subtype::CostOfSales),
-    acct("5310", "stock_count_diff", "Stock count differences", "فروقات الجرد", Subtype::CostOfSales),
-    acct("5320", "stock_valuation_diff", "Stock valuation differences", "فروقات تقييم المخزون", Subtype::CostOfSales),
-    acct("5330", "transfer_differences", "Transfer differences", "فروقات التحويلات", Subtype::CostOfSales),
-    acct("5410", "ppv", "Purchase price differences", "فروقات أسعار الشراء", Subtype::CostOfSales),
-    acct("5510", "production_variance", "Production variance", "انحرافات الإنتاج", Subtype::CostOfSales),
-    acct("5520", "production_overhead", "Production overhead absorbed", "تكاليف إنتاج غير مباشرة محمّلة", Subtype::CostOfSales),
-    acct("6110", "salaries", "Salaries and wages", "الرواتب والأجور", Subtype::OperatingExpense),
+    acct(
+        "5220",
+        "staff_meals",
+        "Staff meals",
+        "وجبات العاملين",
+        Subtype::CostOfSales,
+    ),
+    acct(
+        "5310",
+        "stock_count_diff",
+        "Stock count differences",
+        "فروقات الجرد",
+        Subtype::CostOfSales,
+    ),
+    acct(
+        "5320",
+        "stock_valuation_diff",
+        "Stock valuation differences",
+        "فروقات تقييم المخزون",
+        Subtype::CostOfSales,
+    ),
+    acct(
+        "5330",
+        "transfer_differences",
+        "Transfer differences",
+        "فروقات التحويلات",
+        Subtype::CostOfSales,
+    ),
+    acct(
+        "5410",
+        "ppv",
+        "Purchase price differences",
+        "فروقات أسعار الشراء",
+        Subtype::CostOfSales,
+    ),
+    acct(
+        "5510",
+        "production_variance",
+        "Production variance",
+        "انحرافات الإنتاج",
+        Subtype::CostOfSales,
+    ),
+    acct(
+        "5520",
+        "production_overhead",
+        "Production overhead absorbed",
+        "تكاليف إنتاج غير مباشرة محمّلة",
+        Subtype::CostOfSales,
+    ),
+    acct(
+        "6110",
+        "salaries",
+        "Salaries and wages",
+        "الرواتب والأجور",
+        Subtype::OperatingExpense,
+    ),
     acct("6210", "rent", "Rent", "الإيجار", Subtype::OperatingExpense),
-    acct("6310", "utilities", "Utilities", "المرافق", Subtype::OperatingExpense),
-    acct("6410", "marketing", "Marketing", "التسويق", Subtype::OperatingExpense),
-    acct("6510", "maintenance", "Maintenance", "الصيانة", Subtype::OperatingExpense),
-    acct("6910", "general_expenses", "General expenses", "مصروفات عامة", Subtype::OperatingExpense),
-    acct("7110", "cash_over_short", "Cash over and short", "عجز وزيادة النقدية", Subtype::OtherExpense),
-    acct("7120", "rounding", "Rounding differences", "فروق التقريب", Subtype::OtherExpense),
+    acct(
+        "6310",
+        "utilities",
+        "Utilities",
+        "المرافق",
+        Subtype::OperatingExpense,
+    ),
+    acct(
+        "6410",
+        "marketing",
+        "Marketing",
+        "التسويق",
+        Subtype::OperatingExpense,
+    ),
+    acct(
+        "6510",
+        "maintenance",
+        "Maintenance",
+        "الصيانة",
+        Subtype::OperatingExpense,
+    ),
+    acct(
+        "6910",
+        "general_expenses",
+        "General expenses",
+        "مصروفات عامة",
+        Subtype::OperatingExpense,
+    ),
+    acct(
+        "7110",
+        "cash_over_short",
+        "Cash over and short",
+        "عجز وزيادة النقدية",
+        Subtype::OtherExpense,
+    ),
+    acct(
+        "7120",
+        "rounding",
+        "Rounding differences",
+        "فروق التقريب",
+        Subtype::OtherExpense,
+    ),
 ];
 
 /// One default mapping row: `(role, ref)` → the template account with `key`.
@@ -207,7 +435,12 @@ mod tests {
         // (payout and pay_method are always narrowed).
         for r in Role::ALL {
             if !matches!(r, Role::Tender | Role::PayMethod | Role::Payout) {
-                assert!(DEFAULT_MAPPING.iter().any(|d| d.role == *r && d.ref_.is_empty()), "{r:?}");
+                assert!(
+                    DEFAULT_MAPPING
+                        .iter()
+                        .any(|d| d.role == *r && d.ref_.is_empty()),
+                    "{r:?}"
+                );
             }
         }
     }
@@ -217,11 +450,22 @@ mod tests {
         assert_eq!(seed_tender_key("cash", true), Some("till_cash"));
         assert_eq!(seed_tender_key("talabat_cash", true), Some("till_cash"));
         assert_eq!(seed_tender_key("card", false), Some("card_clearing"));
-        assert_eq!(seed_tender_key("digital_wallet", false), Some("wallet_clearing"));
-        assert_eq!(seed_tender_key("talabat_online", false), Some("platform_receivable"));
+        assert_eq!(
+            seed_tender_key("digital_wallet", false),
+            Some("wallet_clearing")
+        );
+        assert_eq!(
+            seed_tender_key("talabat_online", false),
+            Some("platform_receivable")
+        );
         assert_eq!(seed_tender_key("coupon", true), Some("till_cash"));
         assert_eq!(seed_tender_key("coupon", false), None);
-        for k in ["till_cash", "card_clearing", "wallet_clearing", "platform_receivable"] {
+        for k in [
+            "till_cash",
+            "card_clearing",
+            "wallet_clearing",
+            "platform_receivable",
+        ] {
             let a = account_by_key(k).unwrap();
             assert!(Role::Tender.allowed().contains(&a.subtype));
         }

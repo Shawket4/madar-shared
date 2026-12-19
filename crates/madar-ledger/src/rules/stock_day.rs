@@ -44,7 +44,16 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
     let mut out = Vec::new();
     for g in &i.groups {
         let v = minor(g.value)?;
-        push_signed(&mut out, Role::Inventory, &inv, Side::Debit, v, b, None, None)?;
+        push_signed(
+            &mut out,
+            Role::Inventory,
+            &inv,
+            Side::Debit,
+            v,
+            b,
+            None,
+            None,
+        )?;
         push_signed(&mut out, contra(g), "", Side::Credit, v, b, None, None)?;
     }
     net(out)

@@ -5,9 +5,7 @@ use madar_ledger::delta::{check_balanced, delta, gross, net};
 use madar_ledger::digest::{canonical_json, fingerprint, fnv1a64};
 use madar_ledger::ids::{source_id_for_day, ACC_NS};
 use madar_ledger::mapping::{check_allowed, resolve};
-use madar_ledger::report::{
-    balance_sheet, earnings, profit_loss, signed_balance, AccountTotal,
-};
+use madar_ledger::report::{balance_sheet, earnings, profit_loss, signed_balance, AccountTotal};
 use madar_ledger::template::{
     account_by_key, seed_tender_key, DEFAULT_MAPPING, TEMPLATE_EG_FNB_V1,
 };
@@ -71,7 +69,9 @@ fn fingerprint_vectors() {
         assert_eq!(fingerprint(&c.a) == fingerprint(&c.b), c.same, "{}", c.name);
         assert_eq!(fingerprint(&c.a).len(), 16, "{}", c.name);
         assert!(
-            fingerprint(&c.a).chars().all(|ch| ch.is_ascii_digit() || ('a'..='f').contains(&ch)),
+            fingerprint(&c.a)
+                .chars()
+                .all(|ch| ch.is_ascii_digit() || ('a'..='f').contains(&ch)),
             "{}",
             c.name
         );
@@ -80,7 +80,12 @@ fn fingerprint_vectors() {
         assert_eq!(canonical_json(&c.input), c.expect);
     }
     for c in &v.fnv {
-        assert_eq!(format!("{:016x}", fnv1a64(c.text.as_bytes())), c.hex, "{:?}", c.text);
+        assert_eq!(
+            format!("{:016x}", fnv1a64(c.text.as_bytes())),
+            c.hex,
+            "{:?}",
+            c.text
+        );
     }
 }
 
@@ -125,7 +130,12 @@ fn the_worked_company_balances() {
 #[test]
 fn signed_balance_vectors() {
     for c in load().report.signed {
-        assert_eq!(signed_balance(c.subtype, c.debit, c.credit), c.expect, "{:?}", c.subtype);
+        assert_eq!(
+            signed_balance(c.subtype, c.debit, c.credit),
+            c.expect,
+            "{:?}",
+            c.subtype
+        );
     }
 }
 
@@ -140,7 +150,10 @@ fn profit_loss_vectors() {
         assert_eq!(g.total, w.total, "{:?}", w.key);
         let rows: Vec<(String, i64)> = g.rows.iter().map(|r| (r.code.clone(), r.amount)).collect();
         assert_eq!(rows, w.rows, "{:?}", w.key);
-        assert!(g.rows.iter().all(|r| r.compare_amount.is_none() && r.by_branch.is_none()));
+        assert!(g
+            .rows
+            .iter()
+            .all(|r| r.compare_amount.is_none() && r.by_branch.is_none()));
         assert_eq!(g.rows.iter().map(|r| r.amount).sum::<i64>(), g.total);
     }
     assert_eq!(got.net_sales, want.net_sales);
@@ -166,10 +179,19 @@ fn balance_sheet_vectors() {
         assert_eq!(got.total_liabilities, w.total_liabilities, "{}", w.name);
         assert_eq!(pair(&got.equity), w.equity, "{}", w.name);
         assert_eq!(got.total_equity, w.total_equity, "{}", w.name);
-        assert_eq!(got.total_liabilities_and_equity, w.total_liabilities_and_equity, "{}", w.name);
+        assert_eq!(
+            got.total_liabilities_and_equity, w.total_liabilities_and_equity,
+            "{}",
+            w.name
+        );
         assert_eq!(got.balanced, w.balanced, "{}", w.name);
         // The two earnings lines carry no account.
-        assert!(got.equity.iter().rev().take(2).all(|r| r.account_id.is_none()));
+        assert!(got
+            .equity
+            .iter()
+            .rev()
+            .take(2)
+            .all(|r| r.account_id.is_none()));
     }
 }
 
@@ -180,11 +202,19 @@ fn template_vectors() {
     assert_eq!(DEFAULT_MAPPING.len(), t.default_count);
     for a in TEMPLATE_EG_FNB_V1 {
         let digit = &a.code[..1];
-        let want = t.first_digit_type.get(digit).unwrap_or_else(|| panic!("digit {digit}"));
+        let want = t
+            .first_digit_type
+            .get(digit)
+            .unwrap_or_else(|| panic!("digit {digit}"));
         assert_eq!(a.subtype.account_type(), *want, "{} {}", a.code, a.key);
     }
     for s in &t.tender_seeds {
-        assert_eq!(seed_tender_key(&s.method, s.is_cash), s.key.as_deref(), "{}", s.method);
+        assert_eq!(
+            seed_tender_key(&s.method, s.is_cash),
+            s.key.as_deref(),
+            "{}",
+            s.method
+        );
     }
     for d in &t.defaults {
         assert!(
@@ -204,6 +234,12 @@ fn template_vectors() {
         assert_eq!(r.allowed().len(), madar_ledger::Subtype::ALL.len(), "{r:?}");
     }
     for c in &t.allowed_checks {
-        assert_eq!(check_allowed(c.role, c.subtype), c.ok, "{:?} {:?}", c.role, c.subtype);
+        assert_eq!(
+            check_allowed(c.role, c.subtype),
+            c.ok,
+            "{:?} {:?}",
+            c.role,
+            c.subtype
+        );
     }
 }

@@ -20,7 +20,25 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
     let d = i.discrepancy.unwrap_or(0);
     let b = Some(i.branch_id);
     let mut out = Vec::new();
-    push_signed(&mut out, Role::TillCash, &id_ref(i.branch_id), Side::Debit, d, b, None, None)?;
-    push_signed(&mut out, Role::CashOverShort, "", Side::Credit, d, b, None, None)?;
+    push_signed(
+        &mut out,
+        Role::TillCash,
+        &id_ref(i.branch_id),
+        Side::Debit,
+        d,
+        b,
+        None,
+        None,
+    )?;
+    push_signed(
+        &mut out,
+        Role::CashOverShort,
+        "",
+        Side::Credit,
+        d,
+        b,
+        None,
+        None,
+    )?;
     Ok(out)
 }

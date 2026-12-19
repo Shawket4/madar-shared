@@ -774,6 +774,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "madar-ledger"
+version = "0.6.0"
+dependencies = [
+ "madar-time",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
 name = "madar-loyalty"
 version = "0.6.0"
 dependencies = [
@@ -1194,6 +1206,8 @@ checksum = "7653272e75dcac41dc199fbea6f5797633994fafd339943c06c9af16bf29cd3a"
 dependencies = [
  "arrayvec",
  "num-traits",
+ "serde",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -1835,6 +1849,7 @@ dependencies = [
  "cfg-if",
  "once_cell",
  "rustversion",
+ "serde",
  "wasm-bindgen-macro",
  "wasm-bindgen-shared",
 ]

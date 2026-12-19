@@ -22,7 +22,25 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
     let v = minor(i.value)?;
     let b = Some(i.branch_id);
     let mut out = Vec::new();
-    push_signed(&mut out, Role::Inventory, &id_ref(i.branch_id), Side::Debit, v, b, None, None)?;
-    push_signed(&mut out, Role::Grni, "", Side::Credit, v, b, i.supplier_id, None)?;
+    push_signed(
+        &mut out,
+        Role::Inventory,
+        &id_ref(i.branch_id),
+        Side::Debit,
+        v,
+        b,
+        None,
+        None,
+    )?;
+    push_signed(
+        &mut out,
+        Role::Grni,
+        "",
+        Side::Credit,
+        v,
+        b,
+        i.supplier_id,
+        None,
+    )?;
     Ok(out)
 }

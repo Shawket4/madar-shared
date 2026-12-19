@@ -27,7 +27,11 @@ pub fn net(lines: &[Line]) -> Result<Vec<Line>, PostError> {
         let signed = l.debit.checked_sub(l.credit).ok_or(PostError::Overflow)?;
         let a = map
             .entry((l.account_id, l.branch_id, l.supplier_id))
-            .or_insert(Acc { sum: 0, role: None, label: None });
+            .or_insert(Acc {
+                sum: 0,
+                role: None,
+                label: None,
+            });
         a.sum = a.sum.checked_add(signed).ok_or(PostError::Overflow)?;
         if a.role.is_none() {
             a.role = l.role;
@@ -99,7 +103,10 @@ pub fn check_balanced(lines: &[Line]) -> Result<(), PostError> {
         c = c.checked_add(l.credit).ok_or(PostError::Overflow)?;
     }
     if malformed || lines.len() < 2 || d != c {
-        return Err(PostError::Unbalanced { debit: d, credit: c });
+        return Err(PostError::Unbalanced {
+            debit: d,
+            credit: c,
+        });
     }
     Ok(())
 }
@@ -118,9 +125,19 @@ pub fn gross(lines: &[Line]) -> Result<Vec<Line>, PostError> {
             if amount == 0 {
                 continue;
             }
-            let key = (l.account_id, l.branch_id, l.supplier_id, is_debit, l.label.clone());
+            let key = (
+                l.account_id,
+                l.branch_id,
+                l.supplier_id,
+                is_debit,
+                l.label.clone(),
+            );
             if let Some(&i) = index.get(&key) {
-                let slot = if is_debit { &mut out[i].debit } else { &mut out[i].credit };
+                let slot = if is_debit {
+                    &mut out[i].debit
+                } else {
+                    &mut out[i].credit
+                };
                 *slot = slot.checked_add(amount).ok_or(PostError::Overflow)?;
                 if out[i].role.is_none() {
                     out[i].role = l.role;
@@ -162,7 +179,10 @@ mod tests {
     fn net_merges_and_drops_zero() {
         let got = net(&[l(2, 5, 0), l(1, 0, 3), l(1, 3, 0), l(2, 0, 2)]).unwrap();
         assert_eq!(got.len(), 1);
-        assert_eq!((got[0].account_id, got[0].debit, got[0].credit), (Uuid::from_u128(2), 3, 0));
+        assert_eq!(
+            (got[0].account_id, got[0].debit, got[0].credit),
+            (Uuid::from_u128(2), 3, 0)
+        );
     }
 
     #[test]
@@ -173,7 +193,10 @@ mod tests {
 
     #[test]
     fn overflow_is_reported() {
-        assert_eq!(net(&[l(1, i64::MAX, 0), l(1, 1, 0)]), Err(PostError::Overflow));
+        assert_eq!(
+            net(&[l(1, i64::MAX, 0), l(1, 1, 0)]),
+            Err(PostError::Overflow)
+        );
     }
 
     #[test]

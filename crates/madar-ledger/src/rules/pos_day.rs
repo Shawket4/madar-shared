@@ -84,14 +84,25 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
         )?;
     }
 
-    let (mut tax, mut delivery, mut service, mut discount, mut sales) = (0i64, 0i64, 0i64, 0i64, 0i64);
+    let (mut tax, mut delivery, mut service, mut discount, mut sales) =
+        (0i64, 0i64, 0i64, 0i64, 0i64);
     for g in &i.sales {
         let (service_ex, mut discount_ex) = if g.tax_inclusive {
-            let div = Decimal::ONE.checked_add(g.tax_rate).ok_or(PostError::Overflow)?;
+            let div = Decimal::ONE
+                .checked_add(g.tax_rate)
+                .ok_or(PostError::Overflow)?;
             let ex = |v: i64| -> R<i64> {
-                minor(Decimal::from(v).checked_div(div).ok_or(PostError::Overflow)?)
+                minor(
+                    Decimal::from(v)
+                        .checked_div(div)
+                        .ok_or(PostError::Overflow)?,
+                )
             };
-            let s = if g.service_taxable { ex(g.service_charge)? } else { g.service_charge };
+            let s = if g.service_taxable {
+                ex(g.service_charge)?
+            } else {
+                g.service_charge
+            };
             (s, ex(g.discount)?)
         } else {
             (g.service_charge, g.discount)
@@ -111,24 +122,114 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
         discount = add(discount, discount_ex)?;
         sales = add(sales, s)?;
     }
-    push_signed(&mut main, Role::VatOutput, "", Side::Credit, tax, b, None, Some("VAT"))?;
-    push_signed(&mut main, Role::DeliveryFees, "", Side::Credit, delivery, b, None, Some("Delivery fees"))?;
-    push_signed(&mut main, Role::ServiceCharge, "", Side::Credit, service, b, None, Some("Service charge"))?;
-    push_signed(&mut main, Role::Discounts, "", Side::Debit, discount, b, None, Some("Discounts"))?;
-    push_signed(&mut main, Role::Sales, "", Side::Credit, sales, b, None, Some("Sales"))?;
+    push_signed(
+        &mut main,
+        Role::VatOutput,
+        "",
+        Side::Credit,
+        tax,
+        b,
+        None,
+        Some("VAT"),
+    )?;
+    push_signed(
+        &mut main,
+        Role::DeliveryFees,
+        "",
+        Side::Credit,
+        delivery,
+        b,
+        None,
+        Some("Delivery fees"),
+    )?;
+    push_signed(
+        &mut main,
+        Role::ServiceCharge,
+        "",
+        Side::Credit,
+        service,
+        b,
+        None,
+        Some("Service charge"),
+    )?;
+    push_signed(
+        &mut main,
+        Role::Discounts,
+        "",
+        Side::Debit,
+        discount,
+        b,
+        None,
+        Some("Discounts"),
+    )?;
+    push_signed(
+        &mut main,
+        Role::Sales,
+        "",
+        Side::Credit,
+        sales,
+        b,
+        None,
+        Some("Sales"),
+    )?;
     // legs ≠ totals: whatever is left to balance goes to Rounding.
     balance_with(&mut main, Role::Rounding, b, Some("legs ≠ total"))?;
 
     let mut out = main;
     for t in &i.tips {
-        push_signed(&mut out, Role::Tender, &t.method, Side::Debit, t.amount, b, None, Some("Tips"))?;
-        push_signed(&mut out, Role::TipsPayable, "", Side::Credit, t.amount, b, None, Some("Tips"))?;
+        push_signed(
+            &mut out,
+            Role::Tender,
+            &t.method,
+            Side::Debit,
+            t.amount,
+            b,
+            None,
+            Some("Tips"),
+        )?;
+        push_signed(
+            &mut out,
+            Role::TipsPayable,
+            "",
+            Side::Credit,
+            t.amount,
+            b,
+            None,
+            Some("Tips"),
+        )?;
     }
     for r in &i.refunds {
         let net = sub(r.amount, r.tax)?;
-        push_signed(&mut out, Role::Refunds, "", Side::Debit, net, b, None, Some("Refunds"))?;
-        push_signed(&mut out, Role::VatOutput, "", Side::Debit, r.tax, b, None, Some("Refunds"))?;
-        push_signed(&mut out, Role::Tender, &r.method, Side::Credit, r.amount, b, None, Some("Refunds"))?;
+        push_signed(
+            &mut out,
+            Role::Refunds,
+            "",
+            Side::Debit,
+            net,
+            b,
+            None,
+            Some("Refunds"),
+        )?;
+        push_signed(
+            &mut out,
+            Role::VatOutput,
+            "",
+            Side::Debit,
+            r.tax,
+            b,
+            None,
+            Some("Refunds"),
+        )?;
+        push_signed(
+            &mut out,
+            Role::Tender,
+            &r.method,
+            Side::Credit,
+            r.amount,
+            b,
+            None,
+            Some("Refunds"),
+        )?;
     }
     Ok(out)
 }

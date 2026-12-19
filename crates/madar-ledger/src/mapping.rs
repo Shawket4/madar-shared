@@ -7,7 +7,7 @@
 //! naming the tender and the method. A mapped account that is archived gives
 //! [`PostError::AccountArchived`].
 
-use crate::types::{Line, Mapping, MappedAccount, PostError, Role, RoleLine, Side, Subtype};
+use crate::types::{Line, MappedAccount, Mapping, PostError, Role, RoleLine, Side, Subtype};
 
 fn get<'a>(m: &'a Mapping, role: Role, ref_: &str) -> Option<&'a MappedAccount> {
     m.rows.get(&(role, ref_.to_owned()))
@@ -124,10 +124,26 @@ mod tests {
     #[test]
     fn exact_beats_default_and_default_is_the_fallback() {
         let mut m = Mapping::default();
-        m.rows.insert((Role::Inventory, String::new()), row(1, Subtype::Inventory, true));
+        m.rows.insert(
+            (Role::Inventory, String::new()),
+            row(1, Subtype::Inventory, true),
+        );
         let b = id(77);
-        m.rows.insert((Role::Inventory, b.to_string()), row(2, Subtype::Inventory, true));
-        let on_b = resolve(&[line(Role::Inventory, &b.to_string(), Side::Debit, 5, Some(b))], &m).unwrap();
+        m.rows.insert(
+            (Role::Inventory, b.to_string()),
+            row(2, Subtype::Inventory, true),
+        );
+        let on_b = resolve(
+            &[line(
+                Role::Inventory,
+                &b.to_string(),
+                Side::Debit,
+                5,
+                Some(b),
+            )],
+            &m,
+        )
+        .unwrap();
         assert_eq!(on_b[0].account_id, id(2));
         assert_eq!((on_b[0].debit, on_b[0].credit), (5, 0));
         assert_eq!(on_b[0].role, Some(Role::Inventory));
@@ -139,17 +155,32 @@ mod tests {
     #[test]
     fn tender_is_exact_only_and_cash_falls_back_to_till_cash() {
         let mut m = Mapping::default();
-        m.rows.insert((Role::Tender, String::new()), row(9, Subtype::Cash, true));
+        m.rows
+            .insert((Role::Tender, String::new()), row(9, Subtype::Cash, true));
         m.cash_methods.insert("cash2".into());
         let r = resolve(&[line(Role::Tender, "card", Side::Debit, 1, None)], &m);
-        assert!(matches!(r, Err(PostError::MappingMissing { role: Role::Tender, .. })));
+        assert!(matches!(
+            r,
+            Err(PostError::MappingMissing {
+                role: Role::Tender,
+                ..
+            })
+        ));
         let r = resolve(&[line(Role::Tender, "cash2", Side::Debit, 1, None)], &m);
-        assert!(matches!(r, Err(PostError::MappingMissing { role: Role::Tender, .. })));
-        m.rows.insert((Role::TillCash, String::new()), row(3, Subtype::Cash, true));
+        assert!(matches!(
+            r,
+            Err(PostError::MappingMissing {
+                role: Role::Tender,
+                ..
+            })
+        ));
+        m.rows
+            .insert((Role::TillCash, String::new()), row(3, Subtype::Cash, true));
         let b = id(5);
         let r = resolve(&[line(Role::Tender, "cash2", Side::Debit, 1, Some(b))], &m).unwrap();
         assert_eq!(r[0].account_id, id(3));
-        m.rows.insert((Role::TillCash, b.to_string()), row(4, Subtype::Cash, true));
+        m.rows
+            .insert((Role::TillCash, b.to_string()), row(4, Subtype::Cash, true));
         let r = resolve(&[line(Role::Tender, "cash2", Side::Debit, 1, Some(b))], &m).unwrap();
         assert_eq!(r[0].account_id, id(4));
     }
@@ -157,11 +188,26 @@ mod tests {
     #[test]
     fn archived_and_negative_and_zero() {
         let mut m = Mapping::default();
-        m.rows.insert((Role::Sales, String::new()), row(1, Subtype::Sales, false));
+        m.rows
+            .insert((Role::Sales, String::new()), row(1, Subtype::Sales, false));
         let r = resolve(&[line(Role::Sales, "", Side::Credit, 1, None)], &m);
-        assert_eq!(r, Err(PostError::AccountArchived { role: Role::Sales, account_id: id(1) }));
-        m.rows.insert((Role::Sales, String::new()), row(1, Subtype::Sales, true));
-        let r = resolve(&[line(Role::Sales, "", Side::Credit, -4, None), line(Role::Sales, "", Side::Credit, 0, None)], &m).unwrap();
+        assert_eq!(
+            r,
+            Err(PostError::AccountArchived {
+                role: Role::Sales,
+                account_id: id(1)
+            })
+        );
+        m.rows
+            .insert((Role::Sales, String::new()), row(1, Subtype::Sales, true));
+        let r = resolve(
+            &[
+                line(Role::Sales, "", Side::Credit, -4, None),
+                line(Role::Sales, "", Side::Credit, 0, None),
+            ],
+            &m,
+        )
+        .unwrap();
         assert_eq!(r.len(), 1);
         assert_eq!((r[0].debit, r[0].credit), (4, 0));
     }

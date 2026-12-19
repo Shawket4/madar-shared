@@ -66,7 +66,16 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
     let mut out = Vec::new();
     if i.kind == DocKind::Opening {
         push_signed(&mut out, Role::Ap, "", Side::Credit, i.total, b, s, None)?;
-        push_signed(&mut out, Role::OpeningBalance, "", Side::Debit, i.total, b, None, None)?;
+        push_signed(
+            &mut out,
+            Role::OpeningBalance,
+            "",
+            Side::Debit,
+            i.total,
+            b,
+            None,
+            None,
+        )?;
         return Ok(out);
     }
     let mut vat = 0i64;
@@ -74,14 +83,41 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
         if l.stock {
             let rv = l.receipt_value.unwrap_or(l.subtotal);
             push_signed(&mut out, Role::Grni, "", Side::Debit, rv, b, s, None)?;
-            push_signed(&mut out, Role::Ppv, "", Side::Debit, sub(l.subtotal, rv)?, b, None, None)?;
+            push_signed(
+                &mut out,
+                Role::Ppv,
+                "",
+                Side::Debit,
+                sub(l.subtotal, rv)?,
+                b,
+                None,
+                None,
+            )?;
         } else {
             let cat = l.expense_category.as_deref().unwrap_or("");
-            push_signed(&mut out, Role::Expense, cat, Side::Debit, l.subtotal, b, None, None)?;
+            push_signed(
+                &mut out,
+                Role::Expense,
+                cat,
+                Side::Debit,
+                l.subtotal,
+                b,
+                None,
+                None,
+            )?;
         }
         vat = add(vat, l.vat)?;
     }
-    push_signed(&mut out, Role::VatInput, "", Side::Debit, vat, b, None, None)?;
+    push_signed(
+        &mut out,
+        Role::VatInput,
+        "",
+        Side::Debit,
+        vat,
+        b,
+        None,
+        None,
+    )?;
     push_signed(&mut out, Role::Ap, "", Side::Credit, i.total, b, s, None)?;
     balance_with(&mut out, Role::Rounding, b, None)?;
     if i.kind == DocKind::DebitNote {
