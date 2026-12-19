@@ -24,16 +24,32 @@ pub struct Inputs {
     pub supplier_id: Uuid,
     #[serde(default)]
     pub branch_id: Option<Uuid>,
+    /// A reversed `till_cash` payment: `true` when the reversal put the cash
+    /// back into the (still open) till (`reversal_cash_movement_id` set),
+    /// `false` when the till had closed and no till movement was written.
+    #[serde(default)]
+    pub reversed_into_till: bool,
 }
 
 /// posted: Dr Ap (supplier) / Cr TillCash (ref = branch id) for `till_cash`,
 /// else Cr PayMethod (ref = method). Every line carries the payment's branch.
-/// reversed / draft / cancelled: empty (the poster reverses a reversed one).
+/// draft / cancelled: empty. reversed: empty (the poster reverses it) EXCEPT a
+/// `till_cash` payment reversed after its till closed: the cash did not go
+/// back into a drawer, so the payment's net effect is that the till's cash
+/// moved to the safe: Dr SafeCash (ref = branch id) / Cr TillCash (ref = branch
+/// id) — the delta against the posted entry is then Dr SafeCash / Cr Ap.
 pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
+    let b = i.branch_id;
+    if i.status == PaymentStatus::Reversed && i.method == "till_cash" && !i.reversed_into_till {
+        let r = b.map(id_ref).unwrap_or_default();
+        let mut out = Vec::new();
+        push_signed(&mut out, Role::SafeCash, &r, Side::Debit, i.amount, b, None, Some("Reversed after the till closed"))?;
+        push_signed(&mut out, Role::TillCash, &r, Side::Credit, i.amount, b, None, Some("Reversed after the till closed"))?;
+        return Ok(out);
+    }
     if i.status != PaymentStatus::Posted {
         return Ok(Vec::new());
     }
-    let b = i.branch_id;
     let mut out = Vec::new();
     push_signed(&mut out, Role::Ap, "", Side::Debit, i.amount, b, Some(i.supplier_id), None)?;
     if i.method == "till_cash" {
