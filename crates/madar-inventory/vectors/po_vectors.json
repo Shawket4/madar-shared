@@ -1,5 +1,5 @@
 {
- "about": "madar_inventory::po - hand-checked. allowed: the statuses each action works in (edit draft|to_approve; submit draft; approve/reject to_approve; send draft|to_approve|ordered|partially_received; close_short partially_received; cancel draft|to_approve|ordered; receive draft|to_approve|ordered|partially_received; return_goods partially_received|received); regenerate the table with MADAR_REGENERATE_PO_VECTORS=1. approval: needs_approval = threshold set AND total strictly above it AND caller cannot approve (piastres). status_after_receive lines are [ordered, received, to_replace] in thousandths: received when every line has received >= ordered and owes no replacement. open_qty = max(ordered - received + to_replace, 0); returnable = max(received - returned_earlier, 0); over_receipt = max(receiving - open_qty, 0); all in units, 3 dp.",
+ "about": "madar_inventory::po - hand-checked. allowed: the statuses each action works in (edit draft|to_approve; submit draft; approve/reject to_approve; send draft|to_approve|ordered|partially_received; close_short partially_received; cancel draft|to_approve|ordered; receive draft|to_approve|ordered|partially_received; return_goods partially_received|received); regenerate the table with MADAR_REGENERATE_PO_VECTORS=1. approval: needs_approval = threshold set AND total strictly above it AND caller cannot approve (piastres). status_after_receive lines are [ordered, received, to_replace] in thousandths: received when every line has received >= ordered and owes no replacement. open_qty = max(ordered - received, 0) + to_replace (a return for replacement after an accepted over-delivery is still owed); returnable = max(received - returned_earlier, 0); over_receipt = max(receiving - open_qty, 0); all in units, 3 dp.",
  "allowed": [
   {
    "status": "draft",
@@ -484,7 +484,7 @@
    "ordered": 10,
    "received": 12,
    "to_replace": 2,
-   "expected": 0.0
+   "expected": 2.0
   },
   {
    "name": "three_dp",
@@ -498,7 +498,7 @@
    "ordered": 10,
    "received": 12,
    "to_replace": 5,
-   "expected": 3.0
+   "expected": 5.0
   }
  ],
  "returnable": [

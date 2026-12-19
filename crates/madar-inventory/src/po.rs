@@ -186,11 +186,13 @@ pub fn status_after_receive(lines: &[(i64, i64, i64)]) -> PoStatus {
     }
 }
 
-/// What a line still waits for: `max(ordered - received + to_replace, 0)`,
-/// in thousandths (an accepted over-delivery never goes negative).
+/// What a line still waits for: `max(ordered - received, 0) + to_replace`,
+/// in thousandths. An accepted over-delivery never makes it negative, and a
+/// return for replacement after one is still owed in full.
 pub fn open_qty(ordered: f64, received: f64, to_replace: f64) -> f64 {
     from_milli(
-        (purchase::milli(ordered) - purchase::milli(received) + purchase::milli(to_replace)).max(0),
+        (purchase::milli(ordered) - purchase::milli(received)).max(0)
+            + purchase::milli(to_replace).max(0),
     )
 }
 
