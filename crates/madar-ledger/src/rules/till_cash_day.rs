@@ -30,7 +30,8 @@ pub struct Inputs {
 /// contra is PayIn (`pay_in`), Payout (ref = payout type or "unspecified") or
 /// EmployeeAdvances (an advance) for `pay_out`, SafeCash (ref = branch id) for
 /// `safe_drop`, on the opposite side. Netted per (role, ref).
-/// ACC-Q: a movement of any other kind is skipped (the contract lists three).
+/// A movement of any other kind refuses the day (`UnknownKind`): it waits on
+/// the not-posted list rather than posting the drawer without it.
 pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
     let b = Some(i.branch_id);
     let loc = id_ref(i.branch_id);
@@ -44,7 +45,7 @@ pub fn lines(i: &Inputs) -> R<Vec<RoleLine>> {
                 (Role::Payout, t.to_string())
             }
             "safe_drop" => (Role::SafeCash, loc.clone()),
-            _ => continue,
+            other => return Err(crate::PostError::UnknownKind { kind: other.to_string() }),
         };
         push_signed(&mut out, Role::TillCash, &loc, Side::Debit, m.amount, b, None, None)?;
         push_signed(&mut out, contra.0, &contra.1, Side::Credit, m.amount, b, None, None)?;

@@ -161,6 +161,10 @@ pub enum PostError {
     Unbalanced { debit: i64, credit: i64 },
     /// A figure does not fit an `i64`.
     Overflow,
+    /// The source holds a kind no rule knows (a new till cash movement kind,
+    /// say): the source waits on the not-posted list instead of being posted
+    /// without it.
+    UnknownKind { kind: String },
 }
 
 impl PostError {
@@ -169,7 +173,9 @@ impl PostError {
         match self {
             PostError::MappingMissing { .. } => "ACC_MAPPING_MISSING",
             PostError::AccountArchived { .. } => "ACC_ACCOUNT_ARCHIVED",
-            PostError::Unbalanced { .. } | PostError::Overflow => "ACC_RULE_FAILED",
+            PostError::Unbalanced { .. } | PostError::Overflow | PostError::UnknownKind { .. } => {
+                "ACC_RULE_FAILED"
+            }
         }
     }
 }

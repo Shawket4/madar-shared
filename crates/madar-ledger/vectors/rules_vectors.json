@@ -2562,6 +2562,32 @@
       }
     },
     {
+      "rule": "till_cash_day",
+      "name": "unknown_kind_refuses_the_day",
+      "why": "A kind no rule knows ('tip_out') refuses the whole day: it goes to the not-posted list (ACC_RULE_FAILED).",
+      "inputs": {
+        "branch_id": "00000000-0000-0000-0000-0000000000a1",
+        "moves": [
+          {
+            "kind": "pay_in",
+            "payout_type": null,
+            "advance": false,
+            "amount": 1000
+          },
+          {
+            "kind": "tip_out",
+            "payout_type": null,
+            "advance": false,
+            "amount": -500
+          }
+        ]
+      },
+      "error": {
+        "code": "UNKNOWN_KIND",
+        "kind": "tip_out"
+      }
+    },
+    {
       "rule": "till_close",
       "name": "over",
       "why": "Declared 250 over: Dr TillCash (ref A) / Cr CashOverShort.",
