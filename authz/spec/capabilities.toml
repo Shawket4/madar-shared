@@ -2494,7 +2494,7 @@ hint_ar = "يشغّل حوامل اللمس أو يوقفها للفرع ويح�
 # already behind the paid `inventory` feature (plans.toml). No legacy cell, no till (pos) use.
 
 [[cap]]
-id = 256
+id = 159
 key = "production.orders.read"
 group = "inventory"
 tier = "configurable"
@@ -2504,7 +2504,7 @@ en = "See production orders and the factory"
 ar = "عرض أوامر الإنتاج والمصنع"
 
 [[cap]]
-id = 257
+id = 160
 key = "production.orders.create"
 group = "inventory"
 tier = "configurable"
@@ -2514,7 +2514,7 @@ en = "Create production orders"
 ar = "إنشاء أوامر الإنتاج"
 
 [[cap]]
-id = 258
+id = 161
 key = "production.orders.edit"
 group = "inventory"
 tier = "configurable"
@@ -2524,7 +2524,7 @@ en = "Edit, start and cancel production orders"
 ar = "تعديل أوامر الإنتاج وبدؤها وإلغاؤها"
 
 [[cap]]
-id = 259
+id = 162
 key = "production.orders.complete"
 group = "inventory"
 tier = "configurable"
@@ -2534,7 +2534,7 @@ en = "Complete production orders and post the stock"
 ar = "إنهاء أوامر الإنتاج وترحيل المخزون"
 
 [[cap]]
-id = 260
+id = 163
 key = "production.orders.void"
 group = "inventory"
 tier = "configurable"
@@ -2544,7 +2544,7 @@ en = "Void a completed production order"
 ar = "إبطال أمر إنتاج مكتمل"
 
 [[cap]]
-id = 261
+id = 164
 key = "production.boms.read"
 group = "inventory"
 tier = "configurable"
@@ -2554,7 +2554,7 @@ en = "See products and bills of materials"
 ar = "عرض المنتجات وقوائم المواد"
 
 [[cap]]
-id = 262
+id = 165
 key = "production.boms.edit"
 group = "inventory"
 tier = "configurable"
@@ -2564,7 +2564,7 @@ en = "Edit products, bills of materials and factory locations"
 ar = "تعديل المنتجات وقوائم المواد ومواقع المصنع"
 
 [[cap]]
-id = 263
+id = 166
 key = "inventory.transfers.approve"
 group = "inventory"
 tier = "configurable"
