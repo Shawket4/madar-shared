@@ -1,0 +1,2699 @@
+{
+ "about": "madar_ledger rules: hand-computed vectors, never generated from the code under test. Money is whole piastres; values are exact decimal strings rounded once half away from zero. Expected lines omit empty ref / branch / supplier / label. Lines compare order-insensitively. When a vector fails, re-check the arithmetic in 'why' by hand before touching the code.",
+ "vectors": [
+  {
+   "rule": "pos_day",
+   "name": "exclusive_split_tender_day",
+   "why": "Exclusive 14%: goods 10000, discount 1000, service 900, delivery 500; tax 14% of (9000+900)=1386; total 9000+900+1386+500=11786 = cash 5786 + card 6000. Sales = 11786-1386-500-900+1000 = 10000. Dr 5786+6000+1000=12786 = Cr 1386+500+900+10000.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "sales": [
+     {
+      "tax_inclusive": false,
+      "tax_rate": "0.14",
+      "service_taxable": false,
+      "orders": 3,
+      "subtotal": 10000,
+      "discount": 1000,
+      "service_charge": 900,
+      "delivery_fee": 500,
+      "tax": 1386,
+      "total": 11786
+     }
+    ],
+    "legs": [
+     {
+      "method": "cash",
+      "is_cash": true,
+      "amount": 5786
+     },
+     {
+      "method": "card",
+      "is_cash": false,
+      "amount": 6000
+     }
+    ],
+    "tips": [],
+    "refunds": []
+   },
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "debit",
+     "amount": 5786,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    },
+    {
+     "role": "tender",
+     "ref": "card",
+     "side": "debit",
+     "amount": 6000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    },
+    {
+     "role": "vat_output",
+     "side": "credit",
+     "amount": 1386,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "VAT"
+    },
+    {
+     "role": "delivery_fees",
+     "side": "credit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Delivery fees"
+    },
+    {
+     "role": "service_charge",
+     "side": "credit",
+     "amount": 900,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Service charge"
+    },
+    {
+     "role": "discounts",
+     "side": "debit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Discounts"
+    },
+    {
+     "role": "sales",
+     "side": "credit",
+     "amount": 10000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    }
+   ]
+  },
+  {
+   "rule": "pos_day",
+   "name": "inclusive_taxable_service_day",
+   "why": "Inclusive 14%, taxable service: items 11400.00 incl VAT = 1140000, discount 114000 incl, service 102600 incl; total 1140000-114000+102600=1128600. VAT = 1128600*0.14/1.14 = 138600 (net 990000 = 1128600/1.14). service_ex = 102600/1.14 = 90000; discount_ex = 114000/1.14 = 100000. Sales = 1128600-138600-0-90000+100000 = 1000000 (=1140000/1.14). Dr 1128600+100000 = Cr 138600+90000+1000000 = 1228600.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "sales": [
+     {
+      "tax_inclusive": true,
+      "tax_rate": "0.14",
+      "service_taxable": true,
+      "orders": 12,
+      "subtotal": 1140000,
+      "discount": 114000,
+      "service_charge": 102600,
+      "delivery_fee": 0,
+      "tax": 138600,
+      "total": 1128600
+     }
+    ],
+    "legs": [
+     {
+      "method": "card",
+      "is_cash": false,
+      "amount": 1128600
+     }
+    ],
+    "tips": [],
+    "refunds": []
+   },
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "card",
+     "side": "debit",
+     "amount": 1128600,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    },
+    {
+     "role": "vat_output",
+     "side": "credit",
+     "amount": 138600,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "VAT"
+    },
+    {
+     "role": "service_charge",
+     "side": "credit",
+     "amount": 90000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Service charge"
+    },
+    {
+     "role": "discounts",
+     "side": "debit",
+     "amount": 100000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Discounts"
+    },
+    {
+     "role": "sales",
+     "side": "credit",
+     "amount": 1000000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    }
+   ]
+  },
+  {
+   "rule": "pos_day",
+   "name": "inclusive_untaxed_service_day",
+   "why": "Inclusive 14%, service NOT taxable: items 5700 incl VAT (net 5700/1.14=5000, VAT 700), service 500 stays 500; total 6200. Sales = 6200-700-0-500+0 = 5000. No discount line (zero).",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "sales": [
+     {
+      "tax_inclusive": true,
+      "tax_rate": "0.14",
+      "service_taxable": false,
+      "orders": 2,
+      "subtotal": 5700,
+      "discount": 0,
+      "service_charge": 500,
+      "delivery_fee": 0,
+      "tax": 700,
+      "total": 6200
+     }
+    ],
+    "legs": [
+     {
+      "method": "cash",
+      "is_cash": true,
+      "amount": 6200
+     }
+    ],
+    "tips": [],
+    "refunds": []
+   },
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "debit",
+     "amount": 6200,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    },
+    {
+     "role": "vat_output",
+     "side": "credit",
+     "amount": 700,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "VAT"
+    },
+    {
+     "role": "service_charge",
+     "side": "credit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Service charge"
+    },
+    {
+     "role": "sales",
+     "side": "credit",
+     "amount": 5000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    }
+   ]
+  },
+  {
+   "rule": "pos_day",
+   "name": "cash_tip_and_card_tip",
+   "why": "Exclusive: 10000 + 1400 VAT = 11400 cash. Tips: cash 500, card 300, each Dr Tender (own method) / Cr TipsPayable.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "sales": [
+     {
+      "tax_inclusive": false,
+      "tax_rate": "0.14",
+      "service_taxable": false,
+      "orders": 1,
+      "subtotal": 10000,
+      "discount": 0,
+      "service_charge": 0,
+      "delivery_fee": 0,
+      "tax": 1400,
+      "total": 11400
+     }
+    ],
+    "legs": [
+     {
+      "method": "cash",
+      "is_cash": true,
+      "amount": 11400
+     }
+    ],
+    "tips": [
+     {
+      "method": "cash",
+      "is_cash": true,
+      "amount": 500
+     },
+     {
+      "method": "card",
+      "is_cash": false,
+      "amount": 300
+     }
+    ],
+    "refunds": []
+   },
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "debit",
+     "amount": 11400,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    },
+    {
+     "role": "vat_output",
+     "side": "credit",
+     "amount": 1400,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "VAT"
+    },
+    {
+     "role": "sales",
+     "side": "credit",
+     "amount": 10000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    },
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "debit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Tips"
+    },
+    {
+     "role": "tips_payable",
+     "side": "credit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Tips"
+    },
+    {
+     "role": "tender",
+     "ref": "card",
+     "side": "debit",
+     "amount": 300,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Tips"
+    },
+    {
+     "role": "tips_payable",
+     "side": "credit",
+     "amount": 300,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Tips"
+    }
+   ]
+  },
+  {
+   "rule": "pos_day",
+   "name": "refunds_cash_and_card",
+   "why": "No sales. Cash refund 1140 incl tax 140: Dr Refunds 1000, Dr VAT 140, Cr Tender cash 1140. Card refund 570 incl tax 70: Dr Refunds 500, Dr VAT 70, Cr Tender card 570.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "sales": [],
+    "legs": [],
+    "tips": [],
+    "refunds": [
+     {
+      "method": "cash",
+      "is_cash": true,
+      "amount": 1140,
+      "tax": 140,
+      "service_charge": 0
+     },
+     {
+      "method": "card",
+      "is_cash": false,
+      "amount": 570,
+      "tax": 70,
+      "service_charge": 0
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "refunds",
+     "side": "debit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Refunds"
+    },
+    {
+     "role": "vat_output",
+     "side": "debit",
+     "amount": 140,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Refunds"
+    },
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "credit",
+     "amount": 1140,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Refunds"
+    },
+    {
+     "role": "refunds",
+     "side": "debit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Refunds"
+    },
+    {
+     "role": "vat_output",
+     "side": "debit",
+     "amount": 70,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Refunds"
+    },
+    {
+     "role": "tender",
+     "ref": "card",
+     "side": "credit",
+     "amount": 570,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Refunds"
+    }
+   ]
+  },
+  {
+   "rule": "pos_day",
+   "name": "negative_remainder_capped",
+   "why": "Odd data: total 1000, tax 600, delivery 500: remainder 1000-600-500 = -100 -> Sales 0, Discounts +100. Dr 1000+100 = Cr 600+500.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "sales": [
+     {
+      "tax_inclusive": false,
+      "tax_rate": "0.14",
+      "service_taxable": false,
+      "orders": 1,
+      "subtotal": 400,
+      "discount": 0,
+      "service_charge": 0,
+      "delivery_fee": 500,
+      "tax": 600,
+      "total": 1000
+     }
+    ],
+    "legs": [
+     {
+      "method": "cash",
+      "is_cash": true,
+      "amount": 1000
+     }
+    ],
+    "tips": [],
+    "refunds": []
+   },
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "debit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    },
+    {
+     "role": "vat_output",
+     "side": "credit",
+     "amount": 600,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "VAT"
+    },
+    {
+     "role": "delivery_fees",
+     "side": "credit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Delivery fees"
+    },
+    {
+     "role": "discounts",
+     "side": "debit",
+     "amount": 100,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Discounts"
+    }
+   ]
+  },
+  {
+   "rule": "pos_day",
+   "name": "legs_exceed_total",
+   "why": "Total 11400 (tax 1400, sales 10000) but legs sum 11500: Dr 11500 vs Cr 11400 -> Cr Rounding 100 'legs ≠ total'.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "sales": [
+     {
+      "tax_inclusive": false,
+      "tax_rate": "0.14",
+      "service_taxable": false,
+      "orders": 1,
+      "subtotal": 10000,
+      "discount": 0,
+      "service_charge": 0,
+      "delivery_fee": 0,
+      "tax": 1400,
+      "total": 11400
+     }
+    ],
+    "legs": [
+     {
+      "method": "cash",
+      "is_cash": true,
+      "amount": 11500
+     }
+    ],
+    "tips": [],
+    "refunds": []
+   },
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "debit",
+     "amount": 11500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    },
+    {
+     "role": "vat_output",
+     "side": "credit",
+     "amount": 1400,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "VAT"
+    },
+    {
+     "role": "sales",
+     "side": "credit",
+     "amount": 10000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    },
+    {
+     "role": "rounding",
+     "side": "credit",
+     "amount": 100,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "legs ≠ total"
+    }
+   ]
+  },
+  {
+   "rule": "pos_day",
+   "name": "legs_short_of_total",
+   "why": "Total 11400 but legs sum 11300: Dr 11300 vs Cr 11400 -> Dr Rounding 100 'legs ≠ total'.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "sales": [
+     {
+      "tax_inclusive": false,
+      "tax_rate": "0.14",
+      "service_taxable": false,
+      "orders": 1,
+      "subtotal": 10000,
+      "discount": 0,
+      "service_charge": 0,
+      "delivery_fee": 0,
+      "tax": 1400,
+      "total": 11400
+     }
+    ],
+    "legs": [
+     {
+      "method": "cash",
+      "is_cash": true,
+      "amount": 11300
+     }
+    ],
+    "tips": [],
+    "refunds": []
+   },
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "debit",
+     "amount": 11300,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    },
+    {
+     "role": "vat_output",
+     "side": "credit",
+     "amount": 1400,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "VAT"
+    },
+    {
+     "role": "sales",
+     "side": "credit",
+     "amount": 10000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    },
+    {
+     "role": "rounding",
+     "side": "debit",
+     "amount": 100,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "legs ≠ total"
+    }
+   ]
+  },
+  {
+   "rule": "pos_day",
+   "name": "two_tax_groups_summed",
+   "why": "Group 1 exclusive: tax 1400, total 11400, sales 10000. Group 2 inclusive, untaxed service: tax 700, service 500, total 6200, sales 5000. Legs cash 17600 = 11400+6200. VAT 2100, service 500, sales 15000; Dr 17600 = Cr 2100+500+15000.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "sales": [
+     {
+      "tax_inclusive": false,
+      "tax_rate": "0.14",
+      "service_taxable": false,
+      "orders": 1,
+      "subtotal": 10000,
+      "discount": 0,
+      "service_charge": 0,
+      "delivery_fee": 0,
+      "tax": 1400,
+      "total": 11400
+     },
+     {
+      "tax_inclusive": true,
+      "tax_rate": "0.14",
+      "service_taxable": false,
+      "orders": 2,
+      "subtotal": 5700,
+      "discount": 0,
+      "service_charge": 500,
+      "delivery_fee": 0,
+      "tax": 700,
+      "total": 6200
+     }
+    ],
+    "legs": [
+     {
+      "method": "cash",
+      "is_cash": true,
+      "amount": 17600
+     }
+    ],
+    "tips": [],
+    "refunds": []
+   },
+   "lines": [
+    {
+     "role": "tender",
+     "ref": "cash",
+     "side": "debit",
+     "amount": 17600,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    },
+    {
+     "role": "vat_output",
+     "side": "credit",
+     "amount": 2100,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "VAT"
+    },
+    {
+     "role": "service_charge",
+     "side": "credit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Service charge"
+    },
+    {
+     "role": "sales",
+     "side": "credit",
+     "amount": 15000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "Sales"
+    }
+   ]
+  },
+  {
+   "rule": "pos_day",
+   "name": "overflow",
+   "why": "total 1 minus tax i64::MIN does not fit an i64.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "sales": [
+     {
+      "tax_inclusive": false,
+      "tax_rate": "0.14",
+      "service_taxable": false,
+      "orders": 1,
+      "subtotal": 0,
+      "discount": 0,
+      "service_charge": 0,
+      "delivery_fee": 0,
+      "tax": -9223372036854775808,
+      "total": 1
+     }
+    ],
+    "legs": [],
+    "tips": [],
+    "refunds": []
+   },
+   "error": {
+    "code": "OVERFLOW"
+   }
+  },
+  {
+   "rule": "stock_day",
+   "name": "sale_cogs",
+   "why": "sale value -1234.5678 rounds half away to -1235: Dr Cogs 1235 / Cr Inventory 1235.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "groups": [
+     {
+      "movement_type": "sale",
+      "reason": null,
+      "value": "-1234.5678",
+      "cost_missing": 0
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "cogs",
+     "side": "debit",
+     "amount": 1235,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 1235,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "stock_day",
+   "name": "sale_void_restock_refund_restock",
+   "why": "sale -5000.4 -> -5000; void_restock 1200.5 -> 1201 (half away); refund_restock 300.49 -> 300. Cogs Dr 5000 - Cr 1201 - Cr 300 = Dr 3499; Inventory Cr 5000, Dr 1201, Dr 300 = Cr 3499.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "groups": [
+     {
+      "movement_type": "sale",
+      "reason": null,
+      "value": "-5000.4",
+      "cost_missing": 2
+     },
+     {
+      "movement_type": "void_restock",
+      "reason": null,
+      "value": "1200.5",
+      "cost_missing": 0
+     },
+     {
+      "movement_type": "refund_restock",
+      "reason": null,
+      "value": "300.49",
+      "cost_missing": 0
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "cogs",
+     "side": "debit",
+     "amount": 3499,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 3499,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "stock_day",
+   "name": "staff_meal_and_other_waste",
+   "why": "waste staff_meal -250.5 -> -251 (half away) -> StaffMeals Dr 251; waste spoilage -400.2 -> -400 and waste no reason -100 -> Waste Dr 500; Inventory Cr 751.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "groups": [
+     {
+      "movement_type": "waste",
+      "reason": "staff_meal",
+      "value": "-250.5",
+      "cost_missing": 0
+     },
+     {
+      "movement_type": "waste",
+      "reason": "spoilage",
+      "value": "-400.2",
+      "cost_missing": 0
+     },
+     {
+      "movement_type": "waste",
+      "reason": null,
+      "value": "-100",
+      "cost_missing": 0
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "waste",
+     "side": "debit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "staff_meals",
+     "side": "debit",
+     "amount": 251,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 751,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "stock_day",
+   "name": "adjustments_seed_import_unknown",
+   "why": "adjustment_in 100, adjustment_out -30, seed 1000, import 50.5 -> 51, mystery -10 all go to StockCountDiff: Inventory Dr 100-30+1000+51-10 = 1111; StockCountDiff Cr 1111.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "groups": [
+     {
+      "movement_type": "adjustment_in",
+      "reason": null,
+      "value": "100",
+      "cost_missing": 0
+     },
+     {
+      "movement_type": "adjustment_out",
+      "reason": null,
+      "value": "-30",
+      "cost_missing": 0
+     },
+     {
+      "movement_type": "seed",
+      "reason": null,
+      "value": "1000",
+      "cost_missing": 0
+     },
+     {
+      "movement_type": "import",
+      "reason": null,
+      "value": "50.5",
+      "cost_missing": 0
+     },
+     {
+      "movement_type": "mystery",
+      "reason": null,
+      "value": "-10",
+      "cost_missing": 0
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 1111,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "stock_count_diff",
+     "side": "credit",
+     "amount": 1111,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "stock_day",
+   "name": "sale_and_restock_net_to_nothing",
+   "why": "sale -100 and void_restock +100: every role nets to zero.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "groups": [
+     {
+      "movement_type": "sale",
+      "reason": null,
+      "value": "-100",
+      "cost_missing": 0
+     },
+     {
+      "movement_type": "void_restock",
+      "reason": null,
+      "value": "100",
+      "cost_missing": 0
+     }
+    ]
+   },
+   "lines": []
+  },
+  {
+   "rule": "stock_day",
+   "name": "rounds_to_nothing",
+   "why": "sale -0.4 rounds to 0: no lines.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "groups": [
+     {
+      "movement_type": "sale",
+      "reason": null,
+      "value": "-0.4",
+      "cost_missing": 0
+     }
+    ]
+   },
+   "lines": []
+  },
+  {
+   "rule": "stock_day",
+   "name": "overflow",
+   "why": "9223372036854775808 piastres does not fit an i64.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "groups": [
+     {
+      "movement_type": "sale",
+      "reason": null,
+      "value": "9223372036854775808",
+      "cost_missing": 0
+     }
+    ]
+   },
+   "error": {
+    "code": "OVERFLOW"
+   }
+  },
+  {
+   "rule": "purchase",
+   "name": "receipt_in",
+   "why": "125000.4 -> 125000: Dr Inventory / Cr Grni (supplier, branch).",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "value": "125000.4"
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 125000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "grni",
+     "side": "credit",
+     "amount": 125000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    }
+   ]
+  },
+  {
+   "rule": "purchase",
+   "name": "half_rounds_up",
+   "why": "1000.5 -> 1001 (half away from zero).",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "value": "1000.5"
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 1001,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "grni",
+     "side": "credit",
+     "amount": 1001,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    }
+   ]
+  },
+  {
+   "rule": "purchase",
+   "name": "negative_mirrors",
+   "why": "-500: Cr Inventory 500 / Dr Grni 500.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "value": "-500"
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "grni",
+     "side": "debit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    }
+   ]
+  },
+  {
+   "rule": "purchase",
+   "name": "no_supplier",
+   "why": "Supplier unknown: the Grni line has no supplier.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": null,
+    "value": "300"
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 300,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "grni",
+     "side": "credit",
+     "amount": 300,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "purchase",
+   "name": "zero_is_empty",
+   "why": "0.2 rounds to 0.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "value": "0.2"
+   },
+   "lines": []
+  },
+  {
+   "rule": "purchase",
+   "name": "overflow",
+   "why": "Value beyond i64.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "value": "9223372036854775808"
+   },
+   "error": {
+    "code": "OVERFLOW"
+   }
+  },
+  {
+   "rule": "purchase_return",
+   "name": "return_to_supplier",
+   "why": "-2500.6 -> -2501: Dr Grni 2501 (supplier) / Cr Inventory 2501.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "value": "-2500.6"
+   },
+   "lines": [
+    {
+     "role": "grni",
+     "side": "debit",
+     "amount": 2501,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 2501,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "purchase_return",
+   "name": "small_return",
+   "why": "-100: Dr Grni 100 / Cr Inventory 100.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "value": "-100"
+   },
+   "lines": [
+    {
+     "role": "grni",
+     "side": "debit",
+     "amount": 100,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 100,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "purchase_return",
+   "name": "positive_mirrors",
+   "why": "+40 (a corrected return): Dr Inventory / Cr Grni.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "value": "40"
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 40,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "grni",
+     "side": "credit",
+     "amount": 40,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    }
+   ]
+  },
+  {
+   "rule": "purchase_return",
+   "name": "overflow",
+   "why": "-9223372036854775809 does not fit.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "value": "-9223372036854775809"
+   },
+   "error": {
+    "code": "OVERFLOW"
+   }
+  },
+  {
+   "rule": "stocktake",
+   "name": "count_gain",
+   "why": "750.5 -> 751: Dr Inventory / Cr StockCountDiff.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "value": "750.5"
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 751,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "stock_count_diff",
+     "side": "credit",
+     "amount": 751,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "stocktake",
+   "name": "count_loss",
+   "why": "-300: Cr Inventory / Dr StockCountDiff.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "value": "-300"
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 300,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "stock_count_diff",
+     "side": "debit",
+     "amount": 300,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "stocktake",
+   "name": "exact_count",
+   "why": "0: nothing.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "value": "0"
+   },
+   "lines": []
+  },
+  {
+   "rule": "stocktake",
+   "name": "overflow",
+   "why": "Beyond i64.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "value": "9223372036854775808"
+   },
+   "error": {
+    "code": "OVERFLOW"
+   }
+  },
+  {
+   "rule": "transfer",
+   "name": "partial_receipt_open",
+   "why": "Out of A 10000, in at B 4000, not final: Cr Inv A 10000, Dr Inv B 4000, Dr GIT 10000 - Cr GIT 4000 = Dr GIT 6000 (no branch). Dr 10000 = Cr 10000.",
+   "inputs": {
+    "source_branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "destination_branch_id": "00000000-0000-0000-0000-0000000000b2",
+    "moves": [
+     {
+      "branch_id": "00000000-0000-0000-0000-0000000000a1",
+      "movement_type": "transfer_out",
+      "value": "-10000"
+     },
+     {
+      "branch_id": "00000000-0000-0000-0000-0000000000b2",
+      "movement_type": "transfer_in",
+      "value": "4000"
+     }
+    ],
+    "is_final": false,
+    "loss_branch_id": null
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 10000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000b2",
+     "side": "debit",
+     "amount": 4000,
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    },
+    {
+     "role": "goods_in_transit",
+     "side": "debit",
+     "amount": 6000
+    }
+   ]
+  },
+  {
+   "rule": "transfer",
+   "name": "final_with_loss",
+   "why": "Out 10000, in 9700, final: residual GIT 300 -> Dr TransferDifferences 300 at the destination B / Cr GIT 300; GIT nets to zero.",
+   "inputs": {
+    "source_branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "destination_branch_id": "00000000-0000-0000-0000-0000000000b2",
+    "moves": [
+     {
+      "branch_id": "00000000-0000-0000-0000-0000000000a1",
+      "movement_type": "transfer_out",
+      "value": "-10000"
+     },
+     {
+      "branch_id": "00000000-0000-0000-0000-0000000000b2",
+      "movement_type": "transfer_in",
+      "value": "9700"
+     }
+    ],
+    "is_final": true,
+    "loss_branch_id": null
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 10000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000b2",
+     "side": "debit",
+     "amount": 9700,
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    },
+    {
+     "role": "transfer_differences",
+     "side": "debit",
+     "amount": 300,
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    }
+   ]
+  },
+  {
+   "rule": "transfer",
+   "name": "final_with_loss_charged_to_source",
+   "why": "Same figures but loss_branch_id = A: the 300 difference is on branch A.",
+   "inputs": {
+    "source_branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "destination_branch_id": "00000000-0000-0000-0000-0000000000b2",
+    "moves": [
+     {
+      "branch_id": "00000000-0000-0000-0000-0000000000a1",
+      "movement_type": "transfer_out",
+      "value": "-10000"
+     },
+     {
+      "branch_id": "00000000-0000-0000-0000-0000000000b2",
+      "movement_type": "transfer_in",
+      "value": "9700"
+     }
+    ],
+    "is_final": true,
+    "loss_branch_id": "00000000-0000-0000-0000-0000000000a1"
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 10000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000b2",
+     "side": "debit",
+     "amount": 9700,
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    },
+    {
+     "role": "transfer_differences",
+     "side": "debit",
+     "amount": 300,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "transfer",
+   "name": "final_over_received",
+   "why": "Out 10000, in 10200, final: GIT Dr 10000 - Cr 10200 = -200 -> Dr GIT 200 / Cr TransferDifferences 200 (destination B).",
+   "inputs": {
+    "source_branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "destination_branch_id": "00000000-0000-0000-0000-0000000000b2",
+    "moves": [
+     {
+      "branch_id": "00000000-0000-0000-0000-0000000000a1",
+      "movement_type": "transfer_out",
+      "value": "-10000"
+     },
+     {
+      "branch_id": "00000000-0000-0000-0000-0000000000b2",
+      "movement_type": "transfer_in",
+      "value": "10200"
+     }
+    ],
+    "is_final": true,
+    "loss_branch_id": null
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 10000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000b2",
+     "side": "debit",
+     "amount": 10200,
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    },
+    {
+     "role": "transfer_differences",
+     "side": "credit",
+     "amount": 200,
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    }
+   ]
+  },
+  {
+   "rule": "transfer",
+   "name": "two_outs_one_in_exact",
+   "why": "Out 3000 and 2000 from A merge to Cr Inv A 5000; in 5000 at B; GIT nets to zero and disappears; final with no residual.",
+   "inputs": {
+    "source_branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "destination_branch_id": "00000000-0000-0000-0000-0000000000b2",
+    "moves": [
+     {
+      "branch_id": "00000000-0000-0000-0000-0000000000a1",
+      "movement_type": "transfer_out",
+      "value": "-3000"
+     },
+     {
+      "branch_id": "00000000-0000-0000-0000-0000000000a1",
+      "movement_type": "transfer_out",
+      "value": "-2000"
+     },
+     {
+      "branch_id": "00000000-0000-0000-0000-0000000000b2",
+      "movement_type": "transfer_in",
+      "value": "5000"
+     }
+    ],
+    "is_final": true,
+    "loss_branch_id": null
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 5000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000b2",
+     "side": "debit",
+     "amount": 5000,
+     "branch_id": "00000000-0000-0000-0000-0000000000b2"
+    }
+   ]
+  },
+  {
+   "rule": "transfer",
+   "name": "nothing_moved",
+   "why": "No moves, final: empty.",
+   "inputs": {
+    "source_branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "destination_branch_id": "00000000-0000-0000-0000-0000000000b2",
+    "moves": [],
+    "is_final": true,
+    "loss_branch_id": null
+   },
+   "lines": []
+  },
+  {
+   "rule": "transfer",
+   "name": "overflow",
+   "why": "Value beyond i64.",
+   "inputs": {
+    "source_branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "destination_branch_id": "00000000-0000-0000-0000-0000000000b2",
+    "moves": [
+     {
+      "branch_id": "00000000-0000-0000-0000-0000000000a1",
+      "movement_type": "transfer_out",
+      "value": "-9223372036854775809"
+     }
+    ],
+    "is_final": false,
+    "loss_branch_id": null
+   },
+   "error": {
+    "code": "OVERFLOW"
+   }
+  },
+  {
+   "rule": "production",
+   "name": "variance_credit",
+   "why": "C 8000.4 -> 8000, O 9000.5 -> 9001, X 500: R = 9001-8000-500 = 501 -> Cr ProductionVariance 501. Dr 9001 = Cr 8000+500+501.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "consumed": "8000.4",
+    "output": "9000.5",
+    "extra_cost": 500,
+    "voided": false
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 8000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "consumed"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 9001,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "output"
+    },
+    {
+     "role": "production_overhead",
+     "side": "credit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "production_variance",
+     "side": "credit",
+     "amount": 501,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "production",
+   "name": "variance_debit",
+   "why": "C 8000, O 8200, X 500: R = -300 -> Dr ProductionVariance 300. Dr 8200+300 = Cr 8000+500.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "consumed": "8000",
+    "output": "8200",
+    "extra_cost": 500,
+    "voided": false
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 8000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "consumed"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 8200,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "output"
+    },
+    {
+     "role": "production_overhead",
+     "side": "credit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "production_variance",
+     "side": "debit",
+     "amount": 300,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "production",
+   "name": "no_overhead_no_variance",
+   "why": "C 1000, O 1000, X 0: only the two inventory lines (not netted).",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "consumed": "1000",
+    "output": "1000",
+    "extra_cost": 0,
+    "voided": false
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "consumed"
+    },
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "label": "output"
+    }
+   ]
+  },
+  {
+   "rule": "production",
+   "name": "voided_is_empty",
+   "why": "A voided order has an empty target.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "consumed": "8000",
+    "output": "8200",
+    "extra_cost": 500,
+    "voided": true
+   },
+   "lines": []
+  },
+  {
+   "rule": "production",
+   "name": "overflow",
+   "why": "Consumed beyond i64.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "consumed": "9223372036854775808",
+    "output": "0",
+    "extra_cost": 0,
+    "voided": false
+   },
+   "error": {
+    "code": "OVERFLOW"
+   }
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "bill_with_ppv_and_expense",
+   "why": "Stock line subtotal 10500 vs receipt value 10000: Dr Grni 10000, Dr PPV 500. Expense 'maintenance' 2000. VAT 1470+280 = 1750. Total 14250 = 10000+500+2000+1750. Dr 14250 = Cr Ap 14250.",
+   "inputs": {
+    "kind": "bill",
+    "status": "posted",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": 14250,
+    "lines": [
+     {
+      "stock": true,
+      "expense_category": null,
+      "subtotal": 10500,
+      "vat": 1470,
+      "receipt_value": 10000
+     },
+     {
+      "stock": false,
+      "expense_category": "maintenance",
+      "subtotal": 2000,
+      "vat": 280,
+      "receipt_value": null
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "grni",
+     "side": "debit",
+     "amount": 10000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "ppv",
+     "side": "debit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "expense",
+     "ref": "maintenance",
+     "side": "debit",
+     "amount": 2000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "vat_input",
+     "side": "debit",
+     "amount": 1750,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "ap",
+     "side": "credit",
+     "amount": 14250,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    }
+   ]
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "bill_with_favourable_ppv",
+   "why": "Subtotal 9800 vs receipt value 10000: Dr Grni 10000, Cr PPV 200; VAT 1372 (14% of 9800); total 11172. Dr 10000+1372 = 11372 = Cr 200+11172.",
+   "inputs": {
+    "kind": "bill",
+    "status": "posted",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": 11172,
+    "lines": [
+     {
+      "stock": true,
+      "expense_category": null,
+      "subtotal": 9800,
+      "vat": 1372,
+      "receipt_value": 10000
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "grni",
+     "side": "debit",
+     "amount": 10000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "ppv",
+     "side": "credit",
+     "amount": 200,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "vat_input",
+     "side": "debit",
+     "amount": 1372,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "ap",
+     "side": "credit",
+     "amount": 11172,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    }
+   ]
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "central_bill_receipt_value_unknown",
+   "why": "Central document (no branch), stock line without a receipt value: Dr Grni = subtotal 5000, no PPV, Dr VAT 700, Cr Ap 5700.",
+   "inputs": {
+    "kind": "bill",
+    "status": "posted",
+    "branch_id": null,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": 5700,
+    "lines": [
+     {
+      "stock": true,
+      "expense_category": null,
+      "subtotal": 5000,
+      "vat": 700,
+      "receipt_value": null
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "grni",
+     "side": "debit",
+     "amount": 5000,
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "vat_input",
+     "side": "debit",
+     "amount": 700
+    },
+    {
+     "role": "ap",
+     "side": "credit",
+     "amount": 5700,
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    }
+   ]
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "bill_total_off_by_one",
+   "why": "Lines make 5700 but the total is 5701: Dr 5700 vs Cr Ap 5701 -> Dr Rounding 1.",
+   "inputs": {
+    "kind": "bill",
+    "status": "posted",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": 5701,
+    "lines": [
+     {
+      "stock": true,
+      "expense_category": null,
+      "subtotal": 5000,
+      "vat": 700,
+      "receipt_value": null
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "grni",
+     "side": "debit",
+     "amount": 5000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "vat_input",
+     "side": "debit",
+     "amount": 700,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "ap",
+     "side": "credit",
+     "amount": 5701,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "rounding",
+     "side": "debit",
+     "amount": 1,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "expense_without_category",
+   "why": "Expense line with no category: ref empty. Dr Expense 1000 / Cr Ap 1000.",
+   "inputs": {
+    "kind": "bill",
+    "status": "posted",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": 1000,
+    "lines": [
+     {
+      "stock": false,
+      "expense_category": null,
+      "subtotal": 1000,
+      "vat": 0,
+      "receipt_value": null
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "expense",
+     "side": "debit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "ap",
+     "side": "credit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    }
+   ]
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "debit_note_mirrors_bill",
+   "why": "The bill of the first vector as a debit note: every side swapped.",
+   "inputs": {
+    "kind": "debit_note",
+    "status": "posted",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": 14250,
+    "lines": [
+     {
+      "stock": true,
+      "expense_category": null,
+      "subtotal": 10500,
+      "vat": 1470,
+      "receipt_value": 10000
+     },
+     {
+      "stock": false,
+      "expense_category": "maintenance",
+      "subtotal": 2000,
+      "vat": 280,
+      "receipt_value": null
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "grni",
+     "side": "credit",
+     "amount": 10000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "ppv",
+     "side": "credit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "expense",
+     "ref": "maintenance",
+     "side": "credit",
+     "amount": 2000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "vat_input",
+     "side": "credit",
+     "amount": 1750,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "ap",
+     "side": "debit",
+     "amount": 14250,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    }
+   ]
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "reversed_bill_keeps_lines",
+   "why": "A reversed document still has its own lines (the counter document posts itself).",
+   "inputs": {
+    "kind": "bill",
+    "status": "reversed",
+    "branch_id": null,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": 5700,
+    "lines": [
+     {
+      "stock": true,
+      "expense_category": null,
+      "subtotal": 5000,
+      "vat": 700,
+      "receipt_value": null
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "grni",
+     "side": "debit",
+     "amount": 5000,
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "vat_input",
+     "side": "debit",
+     "amount": 700
+    },
+    {
+     "role": "ap",
+     "side": "credit",
+     "amount": 5700,
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    }
+   ]
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "opening_positive",
+   "why": "We owe 250000 at the start: Cr Ap / Dr OpeningBalance.",
+   "inputs": {
+    "kind": "opening",
+    "status": "posted",
+    "branch_id": null,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": 250000,
+    "lines": []
+   },
+   "lines": [
+    {
+     "role": "ap",
+     "side": "credit",
+     "amount": 250000,
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "opening_balance",
+     "side": "debit",
+     "amount": 250000
+    }
+   ]
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "opening_negative",
+   "why": "The supplier owes us 80000: Dr Ap / Cr OpeningBalance.",
+   "inputs": {
+    "kind": "opening",
+    "status": "posted",
+    "branch_id": null,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": -80000,
+    "lines": []
+   },
+   "lines": [
+    {
+     "role": "ap",
+     "side": "debit",
+     "amount": 80000,
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "opening_balance",
+     "side": "credit",
+     "amount": 80000
+    }
+   ]
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "opening_zero",
+   "why": "Zero: empty.",
+   "inputs": {
+    "kind": "opening",
+    "status": "posted",
+    "branch_id": null,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": 0,
+    "lines": []
+   },
+   "lines": []
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "draft_is_empty",
+   "why": "Draft: empty.",
+   "inputs": {
+    "kind": "bill",
+    "status": "draft",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": 5700,
+    "lines": [
+     {
+      "stock": true,
+      "expense_category": null,
+      "subtotal": 5000,
+      "vat": 700,
+      "receipt_value": null
+     }
+    ]
+   },
+   "lines": []
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "cancelled_is_empty",
+   "why": "Cancelled: empty.",
+   "inputs": {
+    "kind": "bill",
+    "status": "cancelled",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": 5700,
+    "lines": [
+     {
+      "stock": true,
+      "expense_category": null,
+      "subtotal": 5000,
+      "vat": 700,
+      "receipt_value": null
+     }
+    ]
+   },
+   "lines": []
+  },
+  {
+   "rule": "supplier_doc",
+   "name": "overflow",
+   "why": "Opening of i64::MIN cannot be written as a line.",
+   "inputs": {
+    "kind": "opening",
+    "status": "posted",
+    "branch_id": null,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "total": -9223372036854775808,
+    "lines": []
+   },
+   "error": {
+    "code": "OVERFLOW"
+   }
+  },
+  {
+   "rule": "supplier_payment",
+   "name": "paid_from_till",
+   "why": "Till cash 3000 at A: Dr Ap (supplier) / Cr TillCash ref A.",
+   "inputs": {
+    "status": "posted",
+    "method": "till_cash",
+    "amount": 3000,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1"
+   },
+   "lines": [
+    {
+     "role": "ap",
+     "side": "debit",
+     "amount": 3000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "till_cash",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 3000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "supplier_payment",
+   "name": "paid_by_bank_transfer",
+   "why": "Bank transfer 10000, no branch: Cr PayMethod ref bank_transfer.",
+   "inputs": {
+    "status": "posted",
+    "method": "bank_transfer",
+    "amount": 10000,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "branch_id": null
+   },
+   "lines": [
+    {
+     "role": "ap",
+     "side": "debit",
+     "amount": 10000,
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "pay_method",
+     "ref": "bank_transfer",
+     "side": "credit",
+     "amount": 10000
+    }
+   ]
+  },
+  {
+   "rule": "supplier_payment",
+   "name": "paid_from_safe",
+   "why": "Safe cash 2500 at A: PayMethod ref safe_cash.",
+   "inputs": {
+    "status": "posted",
+    "method": "safe_cash",
+    "amount": 2500,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1"
+   },
+   "lines": [
+    {
+     "role": "ap",
+     "side": "debit",
+     "amount": 2500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1",
+     "supplier_id": "00000000-0000-0000-0000-00000000005a"
+    },
+    {
+     "role": "pay_method",
+     "ref": "safe_cash",
+     "side": "credit",
+     "amount": 2500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "supplier_payment",
+   "name": "reversed_is_empty",
+   "why": "Reversed: empty target (the poster reverses).",
+   "inputs": {
+    "status": "reversed",
+    "method": "till_cash",
+    "amount": 3000,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1"
+   },
+   "lines": []
+  },
+  {
+   "rule": "supplier_payment",
+   "name": "draft_is_empty",
+   "why": "Draft: empty.",
+   "inputs": {
+    "status": "draft",
+    "method": "instapay",
+    "amount": 3000,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1"
+   },
+   "lines": []
+  },
+  {
+   "rule": "supplier_payment",
+   "name": "cancelled_is_empty",
+   "why": "Cancelled: empty.",
+   "inputs": {
+    "status": "cancelled",
+    "method": "instapay",
+    "amount": 3000,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1"
+   },
+   "lines": []
+  },
+  {
+   "rule": "supplier_payment",
+   "name": "overflow",
+   "why": "i64::MIN cannot be written.",
+   "inputs": {
+    "status": "posted",
+    "method": "wallet",
+    "amount": -9223372036854775808,
+    "supplier_id": "00000000-0000-0000-0000-00000000005a",
+    "branch_id": "00000000-0000-0000-0000-0000000000a1"
+   },
+   "error": {
+    "code": "OVERFLOW"
+   }
+  },
+  {
+   "rule": "till_cash_day",
+   "name": "pay_in",
+   "why": "Pay-in 5000: Dr TillCash (ref A) / Cr PayIn.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "moves": [
+     {
+      "kind": "pay_in",
+      "payout_type": null,
+      "advance": false,
+      "amount": 5000
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "till_cash",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 5000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "pay_in",
+     "side": "credit",
+     "amount": 5000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "till_cash_day",
+   "name": "two_pay_ins_netted",
+   "why": "Pay-ins 5000 and 2500 net per role: 7500.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "moves": [
+     {
+      "kind": "pay_in",
+      "payout_type": null,
+      "advance": false,
+      "amount": 5000
+     },
+     {
+      "kind": "pay_in",
+      "payout_type": null,
+      "advance": false,
+      "amount": 2500
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "till_cash",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 7500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "pay_in",
+     "side": "credit",
+     "amount": 7500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "till_cash_day",
+   "name": "payout_each_type",
+   "why": "Pay-outs -3000 expense, -2000 stock_purchase, -1000 owner_withdrawal, -500 staff_payment, -700 bank_deposit, -100 with no type (unspecified). TillCash Cr 7300 = Dr payouts 7300.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "moves": [
+     {
+      "kind": "pay_out",
+      "payout_type": "expense",
+      "advance": false,
+      "amount": -3000
+     },
+     {
+      "kind": "pay_out",
+      "payout_type": "stock_purchase",
+      "advance": false,
+      "amount": -2000
+     },
+     {
+      "kind": "pay_out",
+      "payout_type": "owner_withdrawal",
+      "advance": false,
+      "amount": -1000
+     },
+     {
+      "kind": "pay_out",
+      "payout_type": "staff_payment",
+      "advance": false,
+      "amount": -500
+     },
+     {
+      "kind": "pay_out",
+      "payout_type": "bank_deposit",
+      "advance": false,
+      "amount": -700
+     },
+     {
+      "kind": "pay_out",
+      "payout_type": null,
+      "advance": false,
+      "amount": -100
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "till_cash",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 7300,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "payout",
+     "ref": "expense",
+     "side": "debit",
+     "amount": 3000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "payout",
+     "ref": "stock_purchase",
+     "side": "debit",
+     "amount": 2000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "payout",
+     "ref": "owner_withdrawal",
+     "side": "debit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "payout",
+     "ref": "staff_payment",
+     "side": "debit",
+     "amount": 500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "payout",
+     "ref": "bank_deposit",
+     "side": "debit",
+     "amount": 700,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "payout",
+     "ref": "unspecified",
+     "side": "debit",
+     "amount": 100,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "till_cash_day",
+   "name": "expense_advance",
+   "why": "Pay-out -1500 that is an advance: Dr EmployeeAdvances (not Payout).",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "moves": [
+     {
+      "kind": "pay_out",
+      "payout_type": "staff_payment",
+      "advance": true,
+      "amount": -1500
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "till_cash",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 1500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "employee_advances",
+     "side": "debit",
+     "amount": 1500,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "till_cash_day",
+   "name": "safe_drop",
+   "why": "Safe drop -20000: Cr TillCash / Dr SafeCash (ref A).",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "moves": [
+     {
+      "kind": "safe_drop",
+      "payout_type": null,
+      "advance": false,
+      "amount": -20000
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "till_cash",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 20000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "safe_cash",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 20000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "till_cash_day",
+   "name": "corrections_cancel",
+   "why": "Pay-out -3000 expense corrected by +3000 (kind pay_out, expense) and safe_drop -1000 corrected by +1000, plus a pay_in 100: only the pay_in remains.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "moves": [
+     {
+      "kind": "pay_out",
+      "payout_type": "expense",
+      "advance": false,
+      "amount": -3000
+     },
+     {
+      "kind": "pay_out",
+      "payout_type": "expense",
+      "advance": false,
+      "amount": 3000
+     },
+     {
+      "kind": "safe_drop",
+      "payout_type": null,
+      "advance": false,
+      "amount": -1000
+     },
+     {
+      "kind": "safe_drop",
+      "payout_type": null,
+      "advance": false,
+      "amount": 1000
+     },
+     {
+      "kind": "pay_in",
+      "payout_type": null,
+      "advance": false,
+      "amount": 100
+     }
+    ]
+   },
+   "lines": [
+    {
+     "role": "till_cash",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 100,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "pay_in",
+     "side": "credit",
+     "amount": 100,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "till_cash_day",
+   "name": "no_moves",
+   "why": "Empty day.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "moves": []
+   },
+   "lines": []
+  },
+  {
+   "rule": "till_cash_day",
+   "name": "overflow",
+   "why": "i64::MIN cannot be written.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "moves": [
+     {
+      "kind": "pay_in",
+      "payout_type": null,
+      "advance": false,
+      "amount": -9223372036854775808
+     }
+    ]
+   },
+   "error": {
+    "code": "OVERFLOW"
+   }
+  },
+  {
+   "rule": "till_close",
+   "name": "over",
+   "why": "Declared 250 over: Dr TillCash (ref A) / Cr CashOverShort.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "discrepancy": 250
+   },
+   "lines": [
+    {
+     "role": "till_cash",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 250,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "cash_over_short",
+     "side": "credit",
+     "amount": 250,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "till_close",
+   "name": "short",
+   "why": "Declared 400 short: Dr CashOverShort / Cr TillCash.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "discrepancy": -400
+   },
+   "lines": [
+    {
+     "role": "till_cash",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 400,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "cash_over_short",
+     "side": "debit",
+     "amount": 400,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "till_close",
+   "name": "nothing_declared",
+   "why": "None: empty.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "discrepancy": null
+   },
+   "lines": []
+  },
+  {
+   "rule": "till_close",
+   "name": "exact",
+   "why": "0: empty.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "discrepancy": 0
+   },
+   "lines": []
+  },
+  {
+   "rule": "till_close",
+   "name": "overflow",
+   "why": "i64::MIN cannot be written.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "discrepancy": -9223372036854775808
+   },
+   "error": {
+    "code": "OVERFLOW"
+   }
+  },
+  {
+   "rule": "stock_valuation",
+   "name": "valuation_up",
+   "why": "1050000 - 1000000 = +50000: Dr Inventory / Cr StockValuationDiff.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "valuation": 1050000,
+    "ledger_balance": 1000000
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 50000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "stock_valuation_diff",
+     "side": "credit",
+     "amount": 50000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "stock_valuation",
+   "name": "valuation_down",
+   "why": "900000 - 1000000 = -100000: Cr Inventory / Dr StockValuationDiff.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "valuation": 900000,
+    "ledger_balance": 1000000
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "credit",
+     "amount": 100000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "stock_valuation_diff",
+     "side": "debit",
+     "amount": 100000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "stock_valuation",
+   "name": "equal",
+   "why": "Equal: empty.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "valuation": 777,
+    "ledger_balance": 777
+   },
+   "lines": []
+  },
+  {
+   "rule": "stock_valuation",
+   "name": "negative_ledger",
+   "why": "900 - (-100) = +1000: Dr Inventory 1000.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "valuation": 900,
+    "ledger_balance": -100
+   },
+   "lines": [
+    {
+     "role": "inventory",
+     "ref": "00000000-0000-0000-0000-0000000000a1",
+     "side": "debit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    },
+    {
+     "role": "stock_valuation_diff",
+     "side": "credit",
+     "amount": 1000,
+     "branch_id": "00000000-0000-0000-0000-0000000000a1"
+    }
+   ]
+  },
+  {
+   "rule": "stock_valuation",
+   "name": "overflow",
+   "why": "i64::MAX - (-1) does not fit.",
+   "inputs": {
+    "branch_id": "00000000-0000-0000-0000-0000000000a1",
+    "valuation": 9223372036854775807,
+    "ledger_balance": -1
+   },
+   "error": {
+    "code": "OVERFLOW"
+   }
+  }
+ ]
+}
