@@ -50,6 +50,7 @@ delivery   = { en = "Delivery", ar = "التوصيل" }
 menu       = { en = "Menu", ar = "القائمة" }
 inventory  = { en = "Inventory", ar = "المخزون" }
 purchasing = { en = "Purchasing", ar = "المشتريات" }
+factory    = { en = "Factory", ar = "المصنع" }
 customers  = { en = "Customers and loyalty", ar = "العملاء والولاء" }
 staff      = { en = "Team and access", ar = "الفريق والصلاحيات" }
 hr         = { en = "Schedules and payroll", ar = "الجداول والرواتب" }
@@ -2487,6 +2488,92 @@ hint_en = "Switches tap stands on or off for a branch and chooses which till eac
 hint_ar = "يشغّل حوامل اللمس أو يوقفها للفرع ويحدّد الكاشير الذي ينبّهه كل حامل. استبدال عنوان الحامل يوقف الملصق المطبوع عن العمل."
 # --- end tap to identify ---
 # --- end Rewards dashboard ---
+
+# --- Release D (RELEASE-D-DESIGN.md §7, 2026-12-19) --------------------------
+# D1: the factory back office (production orders, bills of materials) and the
+# transfer value-limit approval. `factory` is behind the paid `inventory`
+# feature (plans.toml). No legacy cell, no till (pos) use.
+
+[[cap]]
+id = 256
+key = "production.orders.read"
+group = "factory"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "See production orders"
+ar = "عرض أوامر الإنتاج"
+
+[[cap]]
+id = 257
+key = "production.orders.create"
+group = "factory"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "Create production orders"
+ar = "إنشاء أوامر الإنتاج"
+
+[[cap]]
+id = 258
+key = "production.orders.edit"
+group = "factory"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "Edit, start and cancel production orders"
+ar = "تعديل أوامر الإنتاج وبدؤها وإلغاؤها"
+
+[[cap]]
+id = 259
+key = "production.orders.complete"
+group = "factory"
+tier = "configurable"
+risk = "money"
+defaults = "om"
+en = "Complete production orders"
+ar = "إكمال أوامر الإنتاج"
+
+[[cap]]
+id = 260
+key = "production.orders.void"
+group = "factory"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Void a completed production order"
+ar = "إبطال أمر إنتاج مكتمل"
+
+[[cap]]
+id = 261
+key = "production.boms.read"
+group = "factory"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "See products and bills of materials"
+ar = "عرض المنتجات وقوائم المواد"
+
+[[cap]]
+id = 262
+key = "production.boms.edit"
+group = "factory"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "Edit bills of materials"
+ar = "تعديل قوائم المواد"
+
+[[cap]]
+id = 263
+key = "inventory.transfers.approve"
+group = "inventory"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Approve transfers above the value limit"
+ar = "اعتماد التحويلات فوق حد القيمة"
+# --- end Release D D1 ---
 
 # ============================================================================
 # Role templates (Phase 7). `defaults` above IS the restaurant template for the

@@ -25,7 +25,8 @@
 spec_version = 1
 
 [features.inventory]
-groups = ["inventory", "purchasing"]
+# Production (the factory back office) is paid with the rest of stock.
+groups = ["inventory", "purchasing", "factory"]
 # Recipes deduct stock; packaging rules apply to the stock of every item.
 caps = ["recipes.*", "menu.packaging_rules.apply"]
 
