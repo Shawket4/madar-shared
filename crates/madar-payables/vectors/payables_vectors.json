@@ -1,0 +1,326 @@
+{
+  "about": "madar_payables — hand-computed from the Delta Mills / Nile worked example (explainers/04-suppliers-purchasing.html). Money is whole piastres, dates YYYY-MM-DD. Never regenerated from the code under test: when a test fails, re-check the arithmetic here by hand before touching the code.",
+  "installments": [
+    {"name": "nile_bl117_half_in_30_rest_in_60", "total": 1200000, "doc_date": "2026-12-03", "fallback_due": null,
+     "lines": [
+       {"kind": "percent", "percent_bp": 5000, "amount": null, "due_mode": "days_after", "days": 30, "day_of_month": null},
+       {"kind": "percent", "percent_bp": 5000, "amount": null, "due_mode": "days_after", "days": 60, "day_of_month": null}],
+     "expected": [{"seq": 1, "due_date": "2027-01-02", "amount": 600000}, {"seq": 2, "due_date": "2027-02-01", "amount": 600000}],
+     "due_date": "2027-02-01"},
+    {"name": "nile_bl121", "total": 150000, "doc_date": "2026-12-10", "fallback_due": null,
+     "lines": [
+       {"kind": "percent", "percent_bp": 5000, "amount": null, "due_mode": "days_after", "days": 30, "day_of_month": null},
+       {"kind": "percent", "percent_bp": 5000, "amount": null, "due_mode": "days_after", "days": 60, "day_of_month": null}],
+     "expected": [{"seq": 1, "due_date": "2027-01-09", "amount": 75000}, {"seq": 2, "due_date": "2027-02-08", "amount": 75000}],
+     "due_date": "2027-02-08"},
+    {"name": "delta_bl118_15_days", "total": 1500000, "doc_date": "2026-12-03", "fallback_due": null,
+     "lines": [{"kind": "percent", "percent_bp": 10000, "amount": null, "due_mode": "days_after", "days": 15, "day_of_month": null}],
+     "expected": [{"seq": 1, "due_date": "2026-12-18", "amount": 1500000}],
+     "due_date": "2026-12-18"},
+    {"name": "delta_bl124_15_days", "total": 2156000, "doc_date": "2026-12-17", "fallback_due": null,
+     "lines": [{"kind": "percent", "percent_bp": 10000, "amount": null, "due_mode": "days_after", "days": 15, "day_of_month": null}],
+     "expected": [{"seq": 1, "due_date": "2027-01-01", "amount": 2156000}],
+     "due_date": "2027-01-01"},
+    {"name": "three_thirds_the_last_takes_the_remainder", "total": 10000, "doc_date": "2026-12-01", "fallback_due": null,
+     "lines": [
+       {"kind": "percent", "percent_bp": 3333, "amount": null, "due_mode": "days_after", "days": 10, "day_of_month": null},
+       {"kind": "percent", "percent_bp": 3333, "amount": null, "due_mode": "days_after", "days": 20, "day_of_month": null},
+       {"kind": "percent", "percent_bp": 3333, "amount": null, "due_mode": "days_after", "days": 30, "day_of_month": null}],
+     "expected": [{"seq": 1, "due_date": "2026-12-11", "amount": 3333}, {"seq": 2, "due_date": "2026-12-21", "amount": 3333}, {"seq": 3, "due_date": "2026-12-31", "amount": 3334}],
+     "due_date": "2026-12-31"},
+    {"name": "the_last_lines_own_value_is_ignored", "total": 1000, "doc_date": "2026-12-01", "fallback_due": null,
+     "lines": [
+       {"kind": "percent", "percent_bp": 2500, "amount": null, "due_mode": "days_after", "days": 0, "day_of_month": null},
+       {"kind": "percent", "percent_bp": 100, "amount": null, "due_mode": "days_after", "days": 30, "day_of_month": null}],
+     "expected": [{"seq": 1, "due_date": "2026-12-01", "amount": 250}, {"seq": 2, "due_date": "2026-12-31", "amount": 750}],
+     "due_date": "2026-12-31"},
+    {"name": "fixed_line_larger_than_the_total", "total": 3000, "doc_date": "2026-12-01", "fallback_due": null,
+     "lines": [
+       {"kind": "fixed", "percent_bp": null, "amount": 5000, "due_mode": "days_after", "days": 10, "day_of_month": null},
+       {"kind": "percent", "percent_bp": 5000, "amount": null, "due_mode": "days_after", "days": 20, "day_of_month": null}],
+     "expected": [{"seq": 1, "due_date": "2026-12-11", "amount": 3000}],
+     "due_date": "2026-12-11"},
+    {"name": "fixed_then_the_rest", "total": 100000, "doc_date": "2026-12-01", "fallback_due": null,
+     "lines": [
+       {"kind": "fixed", "percent_bp": null, "amount": 30000, "due_mode": "days_after", "days": 0, "day_of_month": null},
+       {"kind": "percent", "percent_bp": 0, "amount": null, "due_mode": "days_after", "days": 30, "day_of_month": null}],
+     "expected": [{"seq": 1, "due_date": "2026-12-01", "amount": 30000}, {"seq": 2, "due_date": "2026-12-31", "amount": 70000}],
+     "due_date": "2026-12-31"},
+    {"name": "half_a_piastre_rounds_away", "total": 1001, "doc_date": "2026-12-01", "fallback_due": null,
+     "lines": [
+       {"kind": "percent", "percent_bp": 5000, "amount": null, "due_mode": "days_after", "days": 0, "day_of_month": null},
+       {"kind": "percent", "percent_bp": 5000, "amount": null, "due_mode": "days_after", "days": 30, "day_of_month": null}],
+     "expected": [{"seq": 1, "due_date": "2026-12-01", "amount": 501}, {"seq": 2, "due_date": "2026-12-31", "amount": 500}],
+     "due_date": "2026-12-31"},
+    {"name": "a_line_takes_at_most_what_is_left", "total": 100, "doc_date": "2026-12-01", "fallback_due": null,
+     "lines": [
+       {"kind": "percent", "percent_bp": 6000, "amount": null, "due_mode": "days_after", "days": 0, "day_of_month": null},
+       {"kind": "percent", "percent_bp": 6000, "amount": null, "due_mode": "days_after", "days": 10, "day_of_month": null},
+       {"kind": "percent", "percent_bp": 0, "amount": null, "due_mode": "days_after", "days": 20, "day_of_month": null}],
+     "expected": [{"seq": 1, "due_date": "2026-12-01", "amount": 60}, {"seq": 2, "due_date": "2026-12-11", "amount": 40}],
+     "due_date": "2026-12-11"},
+    {"name": "end_of_month_plus_10_from_dec_17", "total": 1000, "doc_date": "2026-12-17", "fallback_due": null,
+     "lines": [{"kind": "percent", "percent_bp": 10000, "amount": null, "due_mode": "end_of_month_plus", "days": 10, "day_of_month": null}],
+     "expected": [{"seq": 1, "due_date": "2027-01-10", "amount": 1000}],
+     "due_date": "2027-01-10"},
+    {"name": "day_31_of_next_month_clamps_to_feb_28", "total": 1000, "doc_date": "2027-01-15", "fallback_due": null,
+     "lines": [{"kind": "percent", "percent_bp": 10000, "amount": null, "due_mode": "day_of_next_month", "days": 0, "day_of_month": 31}],
+     "expected": [{"seq": 1, "due_date": "2027-02-28", "amount": 1000}],
+     "due_date": "2027-02-28"},
+    {"name": "day_5_of_next_month_across_the_year", "total": 1000, "doc_date": "2026-12-17", "fallback_due": null,
+     "lines": [{"kind": "percent", "percent_bp": 10000, "amount": null, "due_mode": "day_of_next_month", "days": 0, "day_of_month": 5}],
+     "expected": [{"seq": 1, "due_date": "2027-01-05", "amount": 1000}],
+     "due_date": "2027-01-05"},
+    {"name": "no_term_uses_the_given_due_date", "total": 500, "doc_date": "2026-12-01", "fallback_due": "2026-12-09",
+     "lines": [],
+     "expected": [{"seq": 1, "due_date": "2026-12-09", "amount": 500}],
+     "due_date": "2026-12-09"},
+    {"name": "no_term_no_due_date_is_due_on_the_bill_date", "total": 500, "doc_date": "2026-12-01", "fallback_due": null,
+     "lines": [],
+     "expected": [{"seq": 1, "due_date": "2026-12-01", "amount": 500}],
+     "due_date": "2026-12-01"},
+    {"name": "zero_total_is_one_installment_of_zero", "total": 0, "doc_date": "2026-12-03", "fallback_due": null,
+     "lines": [
+       {"kind": "percent", "percent_bp": 5000, "amount": null, "due_mode": "days_after", "days": 30, "day_of_month": null},
+       {"kind": "percent", "percent_bp": 5000, "amount": null, "due_mode": "days_after", "days": 60, "day_of_month": null}],
+     "expected": [{"seq": 1, "due_date": "2027-01-02", "amount": 0}],
+     "due_date": "2027-01-02"}
+  ],
+  "pay_states": [
+    {"total": 1000, "allocated": 0, "state": "not_paid"},
+    {"total": 0, "allocated": 0, "state": "paid"},
+    {"total": 1000, "allocated": 400, "state": "partial"},
+    {"total": 1000, "allocated": 999, "state": "partial"},
+    {"total": 1000, "allocated": 1000, "state": "paid"},
+    {"total": 1000, "allocated": 1200, "state": "paid"},
+    {"total": 1500000, "allocated": 1150000, "state": "partial"},
+    {"total": 1500000, "allocated": 1500000, "state": "paid"}
+  ],
+  "auto_allocations": [
+    {"name": "py44_pays_bl118_first",
+     "amount": 1000000,
+     "open": [
+       {"id": "00000000-0000-0000-0000-000000000102", "due_date": "2026-12-18", "doc_date": "2026-12-03", "seq": 1, "residual": 1350000},
+       {"id": "00000000-0000-0000-0000-000000000103", "due_date": "2027-01-01", "doc_date": "2026-12-17", "seq": 1, "residual": 2156000}],
+     "allocations": [["00000000-0000-0000-0000-000000000102", 1000000]], "on_account": 0},
+    {"name": "a_big_payment_clears_everything_and_the_rest_is_on_account",
+     "amount": 10000000,
+     "open": [
+       {"id": "00000000-0000-0000-0000-000000000103", "due_date": "2027-01-01", "doc_date": "2026-12-17", "seq": 1, "residual": 2156000},
+       {"id": "00000000-0000-0000-0000-000000000102", "due_date": "2026-12-18", "doc_date": "2026-12-03", "seq": 1, "residual": 1350000}],
+     "allocations": [["00000000-0000-0000-0000-000000000102", 1350000], ["00000000-0000-0000-0000-000000000103", 2156000]], "on_account": 6494000},
+    {"name": "same_due_date_the_older_bill_first_then_seq_then_id",
+     "amount": 350,
+     "open": [
+       {"id": "00000000-0000-0000-0000-00000000000d", "due_date": "2027-01-02", "doc_date": "2026-12-05", "seq": 1, "residual": 100},
+       {"id": "00000000-0000-0000-0000-00000000000c", "due_date": "2027-01-02", "doc_date": "2026-12-03", "seq": 2, "residual": 100},
+       {"id": "00000000-0000-0000-0000-00000000000b", "due_date": "2027-01-02", "doc_date": "2026-12-03", "seq": 1, "residual": 100},
+       {"id": "00000000-0000-0000-0000-00000000000a", "due_date": "2027-01-02", "doc_date": "2026-12-03", "seq": 1, "residual": 100}],
+     "allocations": [["00000000-0000-0000-0000-00000000000a", 100], ["00000000-0000-0000-0000-00000000000b", 100], ["00000000-0000-0000-0000-00000000000c", 100], ["00000000-0000-0000-0000-00000000000d", 50]], "on_account": 0},
+    {"name": "closed_installments_are_skipped",
+     "amount": 500,
+     "open": [
+       {"id": "00000000-0000-0000-0000-000000000001", "due_date": "2026-12-01", "doc_date": "2026-11-01", "seq": 1, "residual": 0},
+       {"id": "00000000-0000-0000-0000-000000000002", "due_date": "2026-12-05", "doc_date": "2026-11-01", "seq": 1, "residual": 200}],
+     "allocations": [["00000000-0000-0000-0000-000000000002", 200]], "on_account": 300},
+    {"name": "nothing_open_all_on_account",
+     "amount": 750, "open": [], "allocations": [], "on_account": 750},
+    {"name": "zero_amount",
+     "amount": 0,
+     "open": [{"id": "00000000-0000-0000-0000-000000000002", "due_date": "2026-12-05", "doc_date": "2026-11-01", "seq": 1, "residual": 200}],
+     "allocations": [], "on_account": 0}
+  ],
+  "manual_allocations": [
+    {"name": "within_residual", "amount": 1000,
+     "open": [{"id": "00000000-0000-0000-0000-000000000001", "due_date": "2026-12-18", "doc_date": "2026-12-03", "seq": 1, "residual": 1000}],
+     "asks": [["00000000-0000-0000-0000-000000000001", 1000]], "refusal": null},
+    {"name": "more_than_the_residual", "amount": 5000,
+     "open": [{"id": "00000000-0000-0000-0000-000000000001", "due_date": "2026-12-18", "doc_date": "2026-12-03", "seq": 1, "residual": 1000}],
+     "asks": [["00000000-0000-0000-0000-000000000001", 1001]],
+     "refusal": {"refusal": "too_large", "installment_id": "00000000-0000-0000-0000-000000000001", "available": 1000}},
+    {"name": "two_asks_on_one_installment_add_up", "amount": 5000,
+     "open": [{"id": "00000000-0000-0000-0000-000000000001", "due_date": "2026-12-18", "doc_date": "2026-12-03", "seq": 1, "residual": 1000}],
+     "asks": [["00000000-0000-0000-0000-000000000001", 600], ["00000000-0000-0000-0000-000000000001", 600]],
+     "refusal": {"refusal": "too_large", "installment_id": "00000000-0000-0000-0000-000000000001", "available": 1000}},
+    {"name": "an_unknown_installment", "amount": 5000,
+     "open": [{"id": "00000000-0000-0000-0000-000000000001", "due_date": "2026-12-18", "doc_date": "2026-12-03", "seq": 1, "residual": 1000}],
+     "asks": [["00000000-0000-0000-0000-000000000009", 1]],
+     "refusal": {"refusal": "not_open", "installment_id": "00000000-0000-0000-0000-000000000009"}},
+    {"name": "a_closed_installment", "amount": 5000,
+     "open": [{"id": "00000000-0000-0000-0000-000000000001", "due_date": "2026-12-18", "doc_date": "2026-12-03", "seq": 1, "residual": 0}],
+     "asks": [["00000000-0000-0000-0000-000000000001", 1]],
+     "refusal": {"refusal": "not_open", "installment_id": "00000000-0000-0000-0000-000000000001"}},
+    {"name": "asks_add_up_to_more_than_the_payment", "amount": 500,
+     "open": [{"id": "00000000-0000-0000-0000-000000000001", "due_date": "2026-12-18", "doc_date": "2026-12-03", "seq": 1, "residual": 1000}],
+     "asks": [["00000000-0000-0000-0000-000000000001", 600]],
+     "refusal": {"refusal": "over_amount"}},
+    {"name": "an_ask_of_zero", "amount": 500,
+     "open": [{"id": "00000000-0000-0000-0000-000000000001", "due_date": "2026-12-18", "doc_date": "2026-12-03", "seq": 1, "residual": 1000}],
+     "asks": [["00000000-0000-0000-0000-000000000001", 0]],
+     "refusal": {"refusal": "not_positive", "installment_id": "00000000-0000-0000-0000-000000000001"}}
+  ],
+  "qty": {
+    "billed": [
+      {"bills": [8, 2], "debit_notes": [1.5], "expect": 8.5},
+      {"bills": [], "debit_notes": [], "expect": 0},
+      {"bills": [10], "debit_notes": [10], "expect": 0},
+      {"bills": [0.1, 0.2], "debit_notes": [], "expect": 0.3}
+    ],
+    "to_bill": [
+      {"control": "received", "ordered": 10, "received": 8, "returned": 1, "billed": 2, "expect": 5},
+      {"control": "received", "ordered": 10, "received": 8, "returned": 0, "billed": 8, "expect": 0},
+      {"control": "ordered", "ordered": 10, "received": 8, "returned": 1, "billed": 2, "expect": 8},
+      {"control": "ordered", "ordered": 10, "received": 8, "returned": 1, "billed": 12, "expect": -2},
+      {"control": "received", "ordered": 10, "received": 8, "returned": 0, "billed": 10, "expect": -2}
+    ]
+  },
+  "matches": [
+    {"name": "bl124_price_off_against_order_and_receipt",
+     "input": {"control": "received", "tolerance_bp": 200, "ordered_qty": 14, "received_qty": 14, "returned_qty": 0, "billed_qty_incl_this": 14, "line_qty": 14, "bill_unit_price": 154000, "po_unit_price": 150000, "receipt_unit_price": 150000},
+     "warnings": [
+       {"kind": "price_off", "against": "order", "diff_bp": 267, "tolerance_bp": 200, "amount": 56000},
+       {"kind": "price_off", "against": "receipt", "diff_bp": 267, "tolerance_bp": 200, "amount": 56000}]},
+    {"name": "bl118_billed_10_received_8_received_control",
+     "input": {"control": "received", "tolerance_bp": 200, "ordered_qty": 10, "received_qty": 8, "returned_qty": 0, "billed_qty_incl_this": 10, "line_qty": 10, "bill_unit_price": 150000, "po_unit_price": 150000, "receipt_unit_price": 150000},
+     "warnings": [{"kind": "qty_over", "base": "received", "billed_qty": 10, "base_qty": 8, "over_qty": 2}]},
+    {"name": "bl118_same_bill_ordered_control_is_quiet",
+     "input": {"control": "ordered", "tolerance_bp": 200, "ordered_qty": 10, "received_qty": 8, "returned_qty": 0, "billed_qty_incl_this": 10, "line_qty": 10, "bill_unit_price": 150000, "po_unit_price": 150000, "receipt_unit_price": 150000},
+     "warnings": []},
+    {"name": "67_bp_is_within_a_200_bp_tolerance",
+     "input": {"control": "received", "tolerance_bp": 200, "ordered_qty": 14, "received_qty": 14, "returned_qty": 0, "billed_qty_incl_this": 14, "line_qty": 14, "bill_unit_price": 151000, "po_unit_price": 150000, "receipt_unit_price": 150000},
+     "warnings": []},
+    {"name": "exactly_on_the_tolerance_is_quiet",
+     "input": {"control": "received", "tolerance_bp": 200, "ordered_qty": 1, "received_qty": 1, "returned_qty": 0, "billed_qty_incl_this": 1, "line_qty": 1, "bill_unit_price": 10200, "po_unit_price": 10000, "receipt_unit_price": null},
+     "warnings": []},
+    {"name": "one_bp_over_the_tolerance_warns",
+     "input": {"control": "received", "tolerance_bp": 200, "ordered_qty": 1, "received_qty": 1, "returned_qty": 0, "billed_qty_incl_this": 1, "line_qty": 1, "bill_unit_price": 10201, "po_unit_price": 10000, "receipt_unit_price": null},
+     "warnings": [{"kind": "price_off", "against": "order", "diff_bp": 201, "tolerance_bp": 200, "amount": 201}]},
+    {"name": "cheaper_than_the_order_is_negative_and_no_receipt_price",
+     "input": {"control": "received", "tolerance_bp": 200, "ordered_qty": 14, "received_qty": 14, "returned_qty": 0, "billed_qty_incl_this": 14, "line_qty": 14, "bill_unit_price": 100000, "po_unit_price": 150000, "receipt_unit_price": null},
+     "warnings": [{"kind": "price_off", "against": "order", "diff_bp": -3333, "tolerance_bp": 200, "amount": -700000}]},
+    {"name": "returns_lower_the_received_base",
+     "input": {"control": "received", "tolerance_bp": 200, "ordered_qty": 10, "received_qty": 10, "returned_qty": 3, "billed_qty_incl_this": 8, "line_qty": 8, "bill_unit_price": 100, "po_unit_price": 100, "receipt_unit_price": 100},
+     "warnings": [{"kind": "qty_over", "base": "received", "billed_qty": 8, "base_qty": 7, "over_qty": 1}]},
+    {"name": "qty_over_and_price_off_together",
+     "input": {"control": "ordered", "tolerance_bp": 100, "ordered_qty": 2, "received_qty": 2, "returned_qty": 0, "billed_qty_incl_this": 3, "line_qty": 3, "bill_unit_price": 1050, "po_unit_price": 1000, "receipt_unit_price": null},
+     "warnings": [
+       {"kind": "qty_over", "base": "ordered", "billed_qty": 3, "base_qty": 2, "over_qty": 1},
+       {"kind": "price_off", "against": "order", "diff_bp": 500, "tolerance_bp": 100, "amount": 150}]}
+  ],
+  "buckets": {
+    "as_of": "2026-12-20",
+    "cases": [
+      {"due_date": "2027-01-01", "bucket": "not_due"},
+      {"due_date": "2026-12-20", "bucket": "not_due"},
+      {"due_date": "2026-12-19", "bucket": "d1_30"},
+      {"due_date": "2026-11-20", "bucket": "d1_30"},
+      {"due_date": "2026-11-19", "bucket": "d31_60"},
+      {"due_date": "2026-10-21", "bucket": "d31_60"},
+      {"due_date": "2026-10-20", "bucket": "d61_90"},
+      {"due_date": "2026-09-21", "bucket": "d61_90"},
+      {"due_date": "2026-09-20", "bucket": "d90_plus"},
+      {"due_date": "2025-01-01", "bucket": "d90_plus"}
+    ]
+  },
+  "aging": {
+    "delta": "00000000-0000-0000-0000-000000000001",
+    "nile": "00000000-0000-0000-0000-000000000002",
+    "installments": [
+      {"id": "00000000-0000-0000-0000-000000000101", "supplier_id": "00000000-0000-0000-0000-000000000001", "doc_date": "2026-12-01", "due_date": "2026-12-01", "amount": 400000},
+      {"id": "00000000-0000-0000-0000-000000000102", "supplier_id": "00000000-0000-0000-0000-000000000001", "doc_date": "2026-12-03", "due_date": "2026-12-18", "amount": 1500000},
+      {"id": "00000000-0000-0000-0000-000000000103", "supplier_id": "00000000-0000-0000-0000-000000000001", "doc_date": "2026-12-17", "due_date": "2027-01-01", "amount": 2156000},
+      {"id": "00000000-0000-0000-0000-000000000104", "supplier_id": "00000000-0000-0000-0000-000000000002", "doc_date": "2026-12-03", "due_date": "2027-01-02", "amount": 600000},
+      {"id": "00000000-0000-0000-0000-000000000105", "supplier_id": "00000000-0000-0000-0000-000000000002", "doc_date": "2026-12-03", "due_date": "2027-02-01", "amount": 600000},
+      {"id": "00000000-0000-0000-0000-000000000106", "supplier_id": "00000000-0000-0000-0000-000000000002", "doc_date": "2026-12-10", "due_date": "2027-01-09", "amount": 75000},
+      {"id": "00000000-0000-0000-0000-000000000107", "supplier_id": "00000000-0000-0000-0000-000000000002", "doc_date": "2026-12-10", "due_date": "2027-02-08", "amount": 75000}
+    ],
+    "credits": [
+      {"id": "00000000-0000-0000-0000-000000000240", "supplier_id": "00000000-0000-0000-0000-000000000001", "date": "2026-12-06", "amount": 400000, "void_on": null},
+      {"id": "00000000-0000-0000-0000-000000000207", "supplier_id": "00000000-0000-0000-0000-000000000001", "date": "2026-12-08", "amount": 150000, "void_on": null},
+      {"id": "00000000-0000-0000-0000-000000000244", "supplier_id": "00000000-0000-0000-0000-000000000001", "date": "2026-12-17", "amount": 1000000, "void_on": null},
+      {"id": "00000000-0000-0000-0000-000000000209", "supplier_id": "00000000-0000-0000-0000-000000000001", "date": "2026-12-20", "amount": 56000, "void_on": null},
+      {"id": "00000000-0000-0000-0000-000000000247", "supplier_id": "00000000-0000-0000-0000-000000000001", "date": "2026-12-22", "amount": 350000, "void_on": null}
+    ],
+    "allocations": [
+      {"from": "00000000-0000-0000-0000-000000000240", "to_installment": "00000000-0000-0000-0000-000000000101", "amount": 400000, "on": "2026-12-06", "released_on": null},
+      {"from": "00000000-0000-0000-0000-000000000207", "to_installment": "00000000-0000-0000-0000-000000000102", "amount": 150000, "on": "2026-12-08", "released_on": null},
+      {"from": "00000000-0000-0000-0000-000000000244", "to_installment": "00000000-0000-0000-0000-000000000102", "amount": 1000000, "on": "2026-12-17", "released_on": null},
+      {"from": "00000000-0000-0000-0000-000000000209", "to_installment": "00000000-0000-0000-0000-000000000103", "amount": 56000, "on": "2026-12-20", "released_on": null},
+      {"from": "00000000-0000-0000-0000-000000000247", "to_installment": "00000000-0000-0000-0000-000000000102", "amount": 350000, "on": "2026-12-22", "released_on": null}
+    ],
+    "cases": [
+      {"name": "as_of_dec_20_delta_owes_bl124_less_dn9_and_the_rest_of_bl118",
+       "as_of": "2026-12-20",
+       "rows": [
+         {"supplier_id": "00000000-0000-0000-0000-000000000001", "not_due": 2100000, "d1_30": 350000, "d31_60": 0, "d61_90": 0, "d90_plus": 0, "on_account": 0, "total": 2450000},
+         {"supplier_id": "00000000-0000-0000-0000-000000000002", "not_due": 1350000, "d1_30": 0, "d31_60": 0, "d61_90": 0, "d90_plus": 0, "on_account": 0, "total": 1350000}],
+       "totals": {"not_due": 3450000, "d1_30": 350000, "d31_60": 0, "d61_90": 0, "d90_plus": 0, "on_account": 0, "total": 3800000}},
+      {"name": "as_of_dec_10_before_py44_and_bl124",
+       "as_of": "2026-12-10",
+       "rows": [
+         {"supplier_id": "00000000-0000-0000-0000-000000000001", "not_due": 1350000, "d1_30": 0, "d31_60": 0, "d61_90": 0, "d90_plus": 0, "on_account": 0, "total": 1350000},
+         {"supplier_id": "00000000-0000-0000-0000-000000000002", "not_due": 1350000, "d1_30": 0, "d31_60": 0, "d61_90": 0, "d90_plus": 0, "on_account": 0, "total": 1350000}],
+       "totals": {"not_due": 2700000, "d1_30": 0, "d31_60": 0, "d61_90": 0, "d90_plus": 0, "on_account": 0, "total": 2700000}},
+      {"name": "as_of_dec_22_after_py47_bl118_is_settled",
+       "as_of": "2026-12-22",
+       "rows": [
+         {"supplier_id": "00000000-0000-0000-0000-000000000001", "not_due": 2100000, "d1_30": 0, "d31_60": 0, "d61_90": 0, "d90_plus": 0, "on_account": 0, "total": 2100000},
+         {"supplier_id": "00000000-0000-0000-0000-000000000002", "not_due": 1350000, "d1_30": 0, "d31_60": 0, "d61_90": 0, "d90_plus": 0, "on_account": 0, "total": 1350000}],
+       "totals": {"not_due": 3450000, "d1_30": 0, "d31_60": 0, "d61_90": 0, "d90_plus": 0, "on_account": 0, "total": 3450000}},
+      {"name": "as_of_dec_2_only_the_opening_balance_is_open",
+       "as_of": "2026-12-02",
+       "rows": [
+         {"supplier_id": "00000000-0000-0000-0000-000000000001", "not_due": 0, "d1_30": 400000, "d31_60": 0, "d61_90": 0, "d90_plus": 0, "on_account": 0, "total": 400000}],
+       "totals": {"not_due": 0, "d1_30": 400000, "d31_60": 0, "d61_90": 0, "d90_plus": 0, "on_account": 0, "total": 400000}}
+    ],
+    "on_account_credits": [
+      {"id": "00000000-0000-0000-0000-000000000299", "supplier_id": "00000000-0000-0000-0000-000000000003", "date": "2026-12-15", "amount": 100000, "void_on": null}
+    ],
+    "on_account_cases": [
+      {"as_of": "2026-12-20",
+       "rows": [{"supplier_id": "00000000-0000-0000-0000-000000000003", "not_due": 0, "d1_30": 0, "d31_60": 0, "d61_90": 0, "d90_plus": 0, "on_account": 100000, "total": -100000}]},
+      {"as_of": "2026-12-14", "rows": []}
+    ]
+  },
+  "statement": {
+    "movements": [
+      {"key": "OB-1", "date": "2026-12-01", "debit": 0, "credit": 400000},
+      {"key": "BL-118", "date": "2026-12-03", "debit": 0, "credit": 1500000},
+      {"key": "PY-40", "date": "2026-12-06", "debit": 400000, "credit": 0},
+      {"key": "DN-7", "date": "2026-12-08", "debit": 150000, "credit": 0},
+      {"key": "BL-124", "date": "2026-12-17", "debit": 0, "credit": 2156000},
+      {"key": "PY-44", "date": "2026-12-17", "debit": 1000000, "credit": 0},
+      {"key": "DN-9", "date": "2026-12-20", "debit": 56000, "credit": 0},
+      {"key": "PY-47", "date": "2026-12-22", "debit": 350000, "credit": 0}
+    ],
+    "cases": [
+      {"name": "december", "from": "2026-12-01", "to": "2026-12-31", "opening": 0,
+       "lines": [[0, 400000], [1, 1900000], [2, 1500000], [3, 1350000], [4, 3506000], [5, 2506000], [6, 2450000], [7, 2100000]],
+       "total_debit": 1956000, "total_credit": 4056000, "closing": 2100000,
+       "credits_are": [400000, 1500000, 2156000]},
+      {"name": "from_dec_10_opens_at_1350000", "from": "2026-12-10", "to": "2026-12-31", "opening": 1350000,
+       "lines": [[4, 3506000], [5, 2506000], [6, 2450000], [7, 2100000]],
+       "total_debit": 1406000, "total_credit": 2156000, "closing": 2100000,
+       "credits_are": [2156000]},
+      {"name": "to_dec_20_ignores_py47", "from": "2026-12-01", "to": "2026-12-20", "opening": 0,
+       "lines": [[0, 400000], [1, 1900000], [2, 1500000], [3, 1350000], [4, 3506000], [5, 2506000], [6, 2450000]],
+       "total_debit": 1606000, "total_credit": 4056000, "closing": 2450000,
+       "credits_are": [400000, 1500000, 2156000]},
+      {"name": "a_quiet_period_closes_at_the_opening", "from": "2026-12-09", "to": "2026-12-16", "opening": 1350000,
+       "lines": [], "total_debit": 0, "total_credit": 0, "closing": 1350000,
+       "credits_are": []}
+    ]
+  },
+  "due_groups": {
+    "today": "2026-12-20",
+    "cases": [
+      {"due_date": "2026-12-18", "group": "overdue"},
+      {"due_date": "2026-12-19", "group": "overdue"},
+      {"due_date": "2026-12-20", "group": "this_week"},
+      {"due_date": "2026-12-25", "group": "this_week"},
+      {"due_date": "2026-12-26", "group": "next_week"},
+      {"due_date": "2027-01-01", "group": "next_week"},
+      {"due_date": "2027-01-02", "group": "later"}
+    ]
+  }
+}
