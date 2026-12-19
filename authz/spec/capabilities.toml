@@ -736,8 +736,10 @@ group = "purchasing"
 tier = "configurable"
 risk = "money"
 defaults = "om"
-en = "Approve and receive purchase orders"
-ar = "اعتماد واستلام أوامر الشراء"
+# Text only (Release D2): "approve" is now its own capability
+# (purchasing.orders.approve), so this one says what it does.
+en = "Place and receive purchase orders"
+ar = "تقديم واستلام أوامر الشراء"
 
 [[cap]]
 id = 60
@@ -2574,6 +2576,122 @@ defaults = "o"
 en = "Approve stock transfers over the value limit and settle transfer differences"
 ar = "اعتماد التحويلات فوق حد القيمة وتسوية فروقات التحويلات"
 # --- end Release D D1 ---
+
+# D2: suppliers and payables (S8) and purchasing v2 (S9: PO approval, price
+# lists). All in the `purchasing` group, so behind the paid `inventory`
+# feature. Posting a bill or a payment and approving are the owner's (o);
+# a branch manager records them (om), as RELEASE-D-DESIGN.md §0 sets out.
+
+[[cap]]
+id = 170
+key = "purchasing.orders.approve"
+group = "purchasing"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Approve purchase orders over the approval line"
+ar = "اعتماد أوامر الشراء التي تتجاوز حد الموافقة"
+
+[[cap]]
+id = 171
+key = "purchasing.prices.read"
+group = "purchasing"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "See supplier price lists"
+ar = "عرض قوائم أسعار الموردين"
+
+[[cap]]
+id = 172
+key = "purchasing.prices.edit"
+group = "purchasing"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "Edit supplier price lists"
+ar = "تعديل قوائم أسعار الموردين"
+
+[[cap]]
+id = 173
+key = "purchasing.bills.read"
+group = "purchasing"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "See supplier bills and debit notes"
+ar = "عرض فواتير الموردين والإشعارات المدينة"
+
+[[cap]]
+id = 174
+key = "purchasing.bills.create"
+group = "purchasing"
+tier = "configurable"
+risk = "money"
+defaults = "om"
+en = "Enter supplier bills and debit notes"
+ar = "إدخال فواتير الموردين والإشعارات المدينة"
+
+[[cap]]
+id = 175
+key = "purchasing.bills.post"
+group = "purchasing"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Post supplier bills"
+ar = "ترحيل فواتير الموردين"
+
+[[cap]]
+id = 176
+key = "purchasing.bills.approve"
+group = "purchasing"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Approve bills outside the price tolerance"
+ar = "اعتماد الفواتير خارج حد السعر المسموح"
+
+[[cap]]
+id = 177
+key = "purchasing.payments.read"
+group = "purchasing"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "See supplier payments"
+ar = "عرض مدفوعات الموردين"
+
+[[cap]]
+id = 178
+key = "purchasing.payments.create"
+group = "purchasing"
+tier = "configurable"
+risk = "money"
+defaults = "om"
+en = "Record supplier payments"
+ar = "تسجيل مدفوعات الموردين"
+
+[[cap]]
+id = 179
+key = "purchasing.payments.post"
+group = "purchasing"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Post supplier payments"
+ar = "ترحيل مدفوعات الموردين"
+
+[[cap]]
+id = 180
+key = "purchasing.statements.read"
+group = "purchasing"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "See supplier statements, balances and aging"
+ar = "عرض كشوف حساب الموردين وأرصدتهم وأعمار الديون"
+# --- end Release D D2 ---
 
 # ============================================================================
 # Role templates (Phase 7). `defaults` above IS the restaurant template for the
