@@ -1,0 +1,33 @@
+# madar-ledger: the double-entry posting rules (Release D3, ACCOUNTING). A pure
+# function from a source document's figures to journal lines, the account
+# mapping, the delta between what a source should have posted and what it has
+# posted, the chart-of-accounts template and the financial-statement roll-up.
+# The backend (MadarRust `accounting/`) gathers the inputs and stores the
+# lines; the rules live here in ONE copy, pinned by vectors.
+[package]
+name = "madar-ledger"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# Canonical JSON for the input fingerprint, and the vector files.
+serde_json = "1"
+# Movement values and costs are exact decimals. Default features off: the POS
+# core builds rust_decimal without `std` (as madar-money does).
+rust_decimal = { version = "1", default-features = false, features = ["serde-str"] }
+# Day-stream source ids are UUIDv5 of (stream, branch, day).
+uuid = { version = "1", default-features = false, features = ["serde", "v5"] }
+# Business dates in the API bodies, written as madar-time writes them.
+madar-time = { path = "../madar-time", version = "0.6.0" }
+# The API contract's OpenAPI schemas, for the backend's spec (off by default).
+utoipa = { version = "6", optional = true, default-features = false, features = ["macros", "uuid"] }
+
+[features]
+utoipa = ["dep:utoipa"]
