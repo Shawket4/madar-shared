@@ -88,6 +88,7 @@
   ],
   "pay_states": [
     {"total": 1000, "allocated": 0, "state": "not_paid"},
+    {"total": 0, "allocated": 0, "state": "paid"},
     {"total": 1000, "allocated": 400, "state": "partial"},
     {"total": 1000, "allocated": 999, "state": "partial"},
     {"total": 1000, "allocated": 1000, "state": "paid"},

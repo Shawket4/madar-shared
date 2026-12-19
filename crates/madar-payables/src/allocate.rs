@@ -7,14 +7,15 @@ use uuid::Uuid;
 
 use crate::api::PayState;
 
-/// How settled a posted bill is: `residual = total - allocated`; nothing
-/// allocated = not paid, nothing left (or less) = paid, else partial.
+/// How settled a posted bill is: `residual = total - allocated`; nothing left
+/// (or less) = paid, so a bill of 0 reads paid; else nothing allocated = not
+/// paid; else partial.
 pub fn pay_state(total: i64, allocated: i64) -> PayState {
     let residual = total.saturating_sub(allocated);
-    if residual == total {
-        PayState::NotPaid
-    } else if residual <= 0 {
+    if residual <= 0 {
         PayState::Paid
+    } else if residual == total {
+        PayState::NotPaid
     } else {
         PayState::Partial
     }
@@ -141,7 +142,7 @@ mod tests {
         assert_eq!(pay_state(1000, 400), PayState::Partial);
         assert_eq!(pay_state(1000, 1000), PayState::Paid);
         assert_eq!(pay_state(1000, 1200), PayState::Paid);
-        assert_eq!(pay_state(0, 0), PayState::NotPaid);
+        assert_eq!(pay_state(0, 0), PayState::Paid);
     }
 
     #[test]
