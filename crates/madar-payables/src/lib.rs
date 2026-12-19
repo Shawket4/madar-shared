@@ -45,10 +45,6 @@ pub fn milli(q: f64) -> i64 {
 }
 
 /// Back from thousandths to a quantity.
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "a numeric(12,3) quantity in thousandths is far inside 2^53"
-)]
 pub fn from_milli(m: i64) -> f64 {
     m as f64 / 1000.0
 }

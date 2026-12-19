@@ -64,7 +64,6 @@ impl DocKind {
             DocKind::Opening => "OB",
         }
     }
-
 }
 
 impl std::str::FromStr for DocKind {
@@ -114,7 +113,6 @@ impl DocStatus {
             DocStatus::Cancelled => "cancelled",
         }
     }
-
 }
 
 impl std::str::FromStr for DocStatus {
@@ -163,7 +161,6 @@ impl PayState {
             PayState::Paid => "paid",
         }
     }
-
 }
 
 impl std::str::FromStr for PayState {
@@ -213,7 +210,6 @@ impl PaymentStatus {
             PaymentStatus::Cancelled => "cancelled",
         }
     }
-
 }
 
 impl std::str::FromStr for PaymentStatus {
@@ -268,7 +264,6 @@ impl PaymentMethod {
             PaymentMethod::Wallet => "wallet",
         }
     }
-
 }
 
 impl std::str::FromStr for PaymentMethod {
@@ -317,7 +312,6 @@ impl TermLineKind {
             TermLineKind::Fixed => "fixed",
         }
     }
-
 }
 
 impl std::str::FromStr for TermLineKind {
@@ -364,7 +358,6 @@ impl DueMode {
             DueMode::DayOfNextMonth => "day_of_next_month",
         }
     }
-
 }
 
 impl std::str::FromStr for DueMode {
@@ -411,7 +404,6 @@ impl BillControl {
             BillControl::Ordered => "ordered",
         }
     }
-
 }
 
 impl std::str::FromStr for BillControl {
@@ -462,7 +454,6 @@ impl AgingBucket {
             AgingBucket::D90Plus => "d90_plus",
         }
     }
-
 }
 
 impl std::str::FromStr for AgingBucket {
@@ -514,7 +505,6 @@ impl DueGroup {
             DueGroup::Later => "later",
         }
     }
-
 }
 
 impl std::str::FromStr for DueGroup {
@@ -578,7 +568,6 @@ impl LedgerKind {
             LedgerKind::PaymentReversal => LedgerCategory::PaymentReversal,
         }
     }
-
 }
 
 impl std::str::FromStr for LedgerKind {
@@ -632,7 +621,6 @@ impl LedgerCategory {
             LedgerCategory::PaymentReversal => "AP_PAYMENT_REVERSAL",
         }
     }
-
 }
 
 impl std::str::FromStr for LedgerCategory {
@@ -680,7 +668,6 @@ impl PriceAgainst {
             PriceAgainst::Receipt => "receipt",
         }
     }
-
 }
 
 impl std::str::FromStr for PriceAgainst {
@@ -727,7 +714,6 @@ impl AllocationSource {
             AllocationSource::Opening => "opening",
         }
     }
-
 }
 
 impl std::str::FromStr for AllocationSource {
@@ -1142,7 +1128,6 @@ pub struct CreateSupplierDoc {
     pub note: Option<String>,
     pub client_ref: Option<Uuid>,
 }
-
 
 /// `PATCH /purchasing/docs/{id}` (a draft). `lines`, when given, replaces them.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
