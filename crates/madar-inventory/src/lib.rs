@@ -8,6 +8,15 @@
 //!   in which status, the capability it needs, and the status it leads to;
 //!   and the receive check for one line (short, exact, over; an over-receive
 //!   needs a note);
+//!   Transfers v2 adds, all additive: an org-wide rule ([`transfer::TransferRule`],
+//!   `request_accept` = nothing is prepared until asked for or proposed and
+//!   accepted) and [`transfer::step_for`], where a proposal from the source is
+//!   answered by the destination; partial receipts (`check_receipt_line`
+//!   checks the running sum, `Close` ends a part-received transfer); differences
+//!   (received − sent) settled by [`transfer::resolve`] (loss, resend, never
+//!   sent, sender correction, keep) so company stock value nets to zero; and
+//!   internal pricing ([`transfer::transfer_price`], cost or cost plus a
+//!   markup in basis points). Pinned by `vectors/transfer_vectors.json`;
 //! - [`replenish`]: how much a warehouse should send a branch;
 //! - [`purchase`]: purchase-order money — a line's cost and unit cost, what a
 //!   delivery cost (pro rata), the order dialog's estimate;
