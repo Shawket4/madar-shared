@@ -19,9 +19,10 @@ workspace = true
 serde = { version = "1", features = ["derive"] }
 # Canonical JSON for the input fingerprint, and the vector files.
 serde_json = "1"
-# Movement values and costs are exact decimals. Default features off: the POS
+# Movement values and costs are exact decimals (JSON strings via `serde`).
+# Default features off: the POS
 # core builds rust_decimal without `std` (as madar-money does).
-rust_decimal = { version = "1", default-features = false, features = ["serde-str"] }
+rust_decimal = { version = "1", default-features = false, features = ["serde"] }
 # Day-stream source ids are UUIDv5 of (stream, branch, day).
 uuid = { version = "1", default-features = false, features = ["serde", "v5"] }
 # Business dates in the API bodies, written as madar-time writes them.
