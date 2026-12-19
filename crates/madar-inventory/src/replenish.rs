@@ -1,12 +1,21 @@
-//! How much a warehouse should send a branch (WAREHOUSE_DESIGN.md §6).
+//! Replenishment arithmetic: how much to move or buy once stock is low.
 //!
-//! A branch needs an ingredient once it is at or under its low-stock level
-//! (`par_min > 0 && on_hand <= par_min`, the low-stock report's rule). It
-//! needs enough to reach `par_max` (or `par_min` when no max is set), less
-//! what is already coming: in transit to it, and open requests or drafts
-//! addressed to it. The warehouse offers what it has that no open draft has
-//! claimed yet. The suggestion is the smaller of the two. Nothing is sent
-//! automatically; a person turns suggestions into a draft and dispatches it.
+//! Two functions share one low-stock rule (`par_min > 0 && on_hand <= par_min`,
+//! the low-stock report's rule):
+//!
+//! - [`suggest`]: how much a warehouse should send a branch
+//!   (WAREHOUSE_DESIGN.md §6). The branch needs enough to reach `par_max` (or
+//!   `par_min` when no max is set), less what is already coming: in transit to
+//!   it, and open requests or drafts addressed to it. The warehouse offers what
+//!   it has that no open draft has claimed yet. The suggestion is the smaller of
+//!   the two. Nothing is sent automatically; a person turns suggestions into a
+//!   draft and dispatches it.
+//! - [`supplier_reorder`]: how much to buy from a supplier (RELEASE-D §4.9). It
+//!   nets what is already on order (drafts included) and on the way, so a second
+//!   press of "Reorder" never orders the same thing again, then rounds up to
+//!   whole packs.
+//!
+//! Everything is whole thousandths (milli), as in [`suggest`].
 
 use serde::{Deserialize, Serialize};
 
@@ -65,6 +74,76 @@ pub fn suggest(i: &Input) -> Suggestion {
     }
 }
 
+/// One ingredient at one location, for a supplier reorder. All quantities are
+/// in the ingredient's base stock unit.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "tsify",
+    derive(tsify::Tsify),
+    tsify(missing_as_null, rename = "SupplierReorderInput")
+)]
+pub struct SupplierReorderInput {
+    pub on_hand: f64,
+    pub par_min: f64,
+    pub par_max: Option<f64>,
+    /// Σ open quantity of this location's purchase orders that are not
+    /// received or cancelled (drafts included).
+    pub on_order: f64,
+    /// Σ still-on-the-way quantity of dispatched transfers to this location.
+    pub in_transit: f64,
+    /// Base units per pack; `None` or `<= 0` means no pack rounding.
+    pub pack_size: Option<f64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "tsify",
+    derive(tsify::Tsify),
+    tsify(missing_as_null, rename = "SupplierReorder")
+)]
+pub struct SupplierReorder {
+    /// `par_min > 0 && on_hand <= par_min`: the low-stock rule.
+    pub low: bool,
+    /// `low && suggested == 0`: what is on order or on the way already covers it.
+    pub covered: bool,
+    /// When `on_hand + on_order + in_transit <= par_min`: the shortfall to the
+    /// target (`par_max`, else `par_min`), never negative; otherwise 0.
+    pub need: f64,
+    /// `need` rounded UP to whole packs (no pack: `need`).
+    pub suggested: f64,
+    /// `suggested / pack_size` when a pack is set (0 when nothing is needed).
+    pub packs: Option<f64>,
+}
+
+/// How much to order from a supplier (RELEASE-D §4.9).
+pub fn supplier_reorder(i: &SupplierReorderInput) -> SupplierReorder {
+    let on_hand = milli(i.on_hand);
+    let par_min = milli(i.par_min);
+    let low = par_min > 0 && on_hand <= par_min;
+    let position = on_hand + milli(i.on_order).max(0) + milli(i.in_transit).max(0);
+    let target = i.par_max.map(milli).unwrap_or(par_min).max(par_min);
+    let need = if low && position <= par_min {
+        (target - position).max(0)
+    } else {
+        0
+    };
+    let pack_m = i.pack_size.map(milli).filter(|p| *p > 0);
+    let suggested = match pack_m {
+        Some(p) if need > 0 => (need + p - 1) / p * p,
+        _ => need,
+    };
+    SupplierReorder {
+        low,
+        covered: low && suggested == 0,
+        need: from_milli(need),
+        suggested: from_milli(suggested),
+        packs: pack_m.map(|p| suggested as f64 / p as f64),
+    }
+}
+
+/// Hand-computed cases for [`supplier_reorder`], pinned by `reorder_vectors`.
+pub const REORDER_VECTORS: &str = include_str!("../vectors/reorder_vectors.json");
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,5 +181,83 @@ mod tests {
         assert_eq!(suggest(&i).suggested, 3.0);
         i.warehouse_drafted_out = 99.0;
         assert_eq!(suggest(&i).suggested, 1.0);
+    }
+
+    fn reorder(
+        on_hand: f64,
+        par_min: f64,
+        par_max: Option<f64>,
+        on_order: f64,
+        in_transit: f64,
+        pack_size: Option<f64>,
+    ) -> SupplierReorder {
+        supplier_reorder(&SupplierReorderInput {
+            on_hand,
+            par_min,
+            par_max,
+            on_order,
+            in_transit,
+            pack_size,
+        })
+    }
+
+    #[test]
+    fn reorder_nets_what_is_on_order() {
+        let r = reorder(100.0, 150.0, Some(600.0), 500.0, 0.0, Some(50.0));
+        assert!(r.low && r.covered);
+        assert_eq!((r.need, r.suggested, r.packs), (0.0, 0.0, Some(0.0)));
+        let r = reorder(100.0, 150.0, Some(600.0), 0.0, 0.0, Some(50.0));
+        assert!(r.low && !r.covered);
+        assert_eq!((r.need, r.suggested, r.packs), (500.0, 500.0, Some(10.0)));
+    }
+
+    #[test]
+    fn reorder_rounds_up_to_whole_packs() {
+        let r = reorder(20.0, 100.0, Some(450.0), 0.0, 0.0, Some(50.0));
+        assert_eq!((r.need, r.suggested, r.packs), (430.0, 450.0, Some(9.0)));
+        let r = reorder(20.0, 100.0, Some(450.0), 0.0, 0.0, None);
+        assert_eq!((r.suggested, r.packs), (430.0, None));
+        let r = reorder(20.0, 100.0, Some(450.0), 0.0, 0.0, Some(0.0));
+        assert_eq!((r.suggested, r.packs), (430.0, None));
+    }
+
+    #[test]
+    fn reorder_never_when_not_low() {
+        assert!(!reorder(151.0, 150.0, Some(600.0), 0.0, 0.0, None).low);
+        assert_eq!(
+            reorder(151.0, 150.0, Some(600.0), 0.0, 0.0, None).suggested,
+            0.0
+        );
+        let r = reorder(0.0, 0.0, Some(600.0), 0.0, 0.0, None);
+        assert!(!r.low && !r.covered && r.suggested == 0.0);
+    }
+
+    #[test]
+    fn reorder_position_above_min_orders_nothing() {
+        // 6 on hand, 24 min, 48 on the way: position 54 > min, covered.
+        let r = reorder(6.0, 24.0, None, 0.0, 48.0, None);
+        assert!(r.low && r.covered);
+        // position exactly at min still tops up to the target.
+        let r = reorder(6.0, 24.0, Some(30.0), 18.0, 0.0, None);
+        assert_eq!(r.suggested, 6.0);
+    }
+
+    #[test]
+    fn reorder_vectors() {
+        #[derive(serde::Deserialize)]
+        struct Case {
+            name: String,
+            input: SupplierReorderInput,
+            out: SupplierReorder,
+        }
+        #[derive(serde::Deserialize)]
+        struct File {
+            cases: Vec<Case>,
+        }
+        let f: File = serde_json::from_str(REORDER_VECTORS).unwrap();
+        assert!(f.cases.len() >= 12);
+        for c in f.cases {
+            assert_eq!(supplier_reorder(&c.input), c.out, "case {}", c.name);
+        }
     }
 }

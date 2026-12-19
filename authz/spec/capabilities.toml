@@ -50,6 +50,7 @@ delivery   = { en = "Delivery", ar = "التوصيل" }
 menu       = { en = "Menu", ar = "القائمة" }
 inventory  = { en = "Inventory", ar = "المخزون" }
 purchasing = { en = "Purchasing", ar = "المشتريات" }
+accounting = { en = "Accounting", ar = "المحاسبة" }
 customers  = { en = "Customers and loyalty", ar = "العملاء والولاء" }
 staff      = { en = "Team and access", ar = "الفريق والصلاحيات" }
 hr         = { en = "Schedules and payroll", ar = "الجداول والرواتب" }
@@ -736,8 +737,10 @@ group = "purchasing"
 tier = "configurable"
 risk = "money"
 defaults = "om"
-en = "Approve and receive purchase orders"
-ar = "اعتماد واستلام أوامر الشراء"
+# Text only (Release D2): "approve" is now its own capability
+# (purchasing.orders.approve), so this one says what it does.
+en = "Place and receive purchase orders"
+ar = "تقديم واستلام أوامر الشراء"
 
 [[cap]]
 id = 60
@@ -2473,7 +2476,9 @@ hint_ar = "تظهر الرسالة على شاشة القفل لكل عضو في
 # ID 158, not 256: the set is 256 bits and ids 200-255 are all taken. Ids
 # 158-199 were never issued (legacy cells stopped at 157 and the no-legacy
 # block started at 200), so they are free and this is the first of them. New
-# capabilities continue from 159.
+# capabilities continue from 159 (Release D took 159-166 for D1 and reserves
+# 167-169 for D1 and 170-185 for D2; D3 accounting holds 186-190 and
+# reserves 191-199: below 200 nothing is left after that).
 [[cap]]
 id = 158
 key = "loyalty.tap.manage"
@@ -2487,6 +2492,263 @@ hint_en = "Switches tap stands on or off for a branch and chooses which till eac
 hint_ar = "يشغّل حوامل اللمس أو يوقفها للفرع ويحدّد الكاشير الذي ينبّهه كل حامل. استبدال عنوان الحامل يوقف الملصق المطبوع عن العمل."
 # --- end tap to identify ---
 # --- end Rewards dashboard ---
+
+# --- Release D (RELEASE-D-DESIGN.md §7, 2026-12-19) --------------------------
+# D1: the factory back office (production orders, bills of materials) and the
+# transfer value-limit approval. They sit in the `inventory` group, so they are
+# already behind the paid `inventory` feature (plans.toml). No legacy cell, no till (pos) use.
+
+[[cap]]
+id = 159
+key = "production.orders.read"
+group = "inventory"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "See production orders and the factory"
+ar = "عرض أوامر الإنتاج والمصنع"
+
+[[cap]]
+id = 160
+key = "production.orders.create"
+group = "inventory"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "Create production orders"
+ar = "إنشاء أوامر الإنتاج"
+
+[[cap]]
+id = 161
+key = "production.orders.edit"
+group = "inventory"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "Edit, start and cancel production orders"
+ar = "تعديل أوامر الإنتاج وبدؤها وإلغاؤها"
+
+[[cap]]
+id = 162
+key = "production.orders.complete"
+group = "inventory"
+tier = "configurable"
+risk = "money"
+defaults = "om"
+en = "Complete production orders and post the stock"
+ar = "إنهاء أوامر الإنتاج وترحيل المخزون"
+
+[[cap]]
+id = 163
+key = "production.orders.void"
+group = "inventory"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Void a completed production order"
+ar = "إبطال أمر إنتاج مكتمل"
+
+[[cap]]
+id = 164
+key = "production.boms.read"
+group = "inventory"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "See products and bills of materials"
+ar = "عرض المنتجات وقوائم المواد"
+
+[[cap]]
+id = 165
+key = "production.boms.edit"
+group = "inventory"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "Edit products, bills of materials and factory locations"
+ar = "تعديل المنتجات وقوائم المواد ومواقع المصنع"
+
+[[cap]]
+id = 166
+key = "inventory.transfers.approve"
+group = "inventory"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Approve stock transfers over the value limit and settle transfer differences"
+ar = "اعتماد التحويلات فوق حد القيمة وتسوية فروقات التحويلات"
+# --- end Release D D1 ---
+
+# D2: suppliers and payables (S8) and purchasing v2 (S9: PO approval, price
+# lists). All in the `purchasing` group, so behind the paid `inventory`
+# feature. Posting a bill or a payment and approving are the owner's (o);
+# a branch manager records them (om), as RELEASE-D-DESIGN.md §0 sets out.
+
+[[cap]]
+id = 170
+key = "purchasing.orders.approve"
+group = "purchasing"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Approve purchase orders over the approval line"
+ar = "اعتماد أوامر الشراء التي تتجاوز حد الموافقة"
+
+[[cap]]
+id = 171
+key = "purchasing.prices.read"
+group = "purchasing"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "See supplier price lists"
+ar = "عرض قوائم أسعار الموردين"
+
+[[cap]]
+id = 172
+key = "purchasing.prices.edit"
+group = "purchasing"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "Edit supplier price lists"
+ar = "تعديل قوائم أسعار الموردين"
+
+[[cap]]
+id = 173
+key = "purchasing.bills.read"
+group = "purchasing"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "See supplier bills and debit notes"
+ar = "عرض فواتير الموردين والإشعارات المدينة"
+
+[[cap]]
+id = 174
+key = "purchasing.bills.create"
+group = "purchasing"
+tier = "configurable"
+risk = "money"
+defaults = "om"
+en = "Enter supplier bills and debit notes"
+ar = "إدخال فواتير الموردين والإشعارات المدينة"
+
+[[cap]]
+id = 175
+key = "purchasing.bills.post"
+group = "purchasing"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Post supplier bills"
+ar = "ترحيل فواتير الموردين"
+
+[[cap]]
+id = 176
+key = "purchasing.bills.approve"
+group = "purchasing"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Approve bills outside the price tolerance"
+ar = "اعتماد الفواتير خارج حد السعر المسموح"
+
+[[cap]]
+id = 177
+key = "purchasing.payments.read"
+group = "purchasing"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "See supplier payments"
+ar = "عرض مدفوعات الموردين"
+
+[[cap]]
+id = 178
+key = "purchasing.payments.create"
+group = "purchasing"
+tier = "configurable"
+risk = "money"
+defaults = "om"
+en = "Record supplier payments"
+ar = "تسجيل مدفوعات الموردين"
+
+[[cap]]
+id = 179
+key = "purchasing.payments.post"
+group = "purchasing"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Post supplier payments"
+ar = "ترحيل مدفوعات الموردين"
+
+[[cap]]
+id = 180
+key = "purchasing.statements.read"
+group = "purchasing"
+tier = "configurable"
+risk = "normal"
+defaults = "om"
+en = "See supplier statements, balances and aging"
+ar = "عرض كشوف حساب الموردين وأرصدتهم وأعمار الديون"
+# --- end Release D D2 ---
+
+# D3: the accounting ledger (owner, 2026-12-19: a real double-entry ledger).
+# Its own group `accounting`, behind the paid `inventory` feature (plans.toml).
+# All owner-only (o) by default.
+
+[[cap]]
+id = 186
+key = "accounting.read"
+group = "accounting"
+tier = "configurable"
+risk = "normal"
+defaults = "o"
+en = "See the chart of accounts and the journal"
+ar = "عرض دليل الحسابات وقيود اليومية"
+
+[[cap]]
+id = 187
+key = "accounting.reports.read"
+group = "accounting"
+tier = "configurable"
+risk = "normal"
+defaults = "o"
+en = "See the general ledger and the financial statements"
+ar = "عرض دفتر الأستاذ والقوائم المالية"
+
+[[cap]]
+id = 188
+key = "accounting.entries.create"
+group = "accounting"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Write manual journal entries"
+ar = "إنشاء قيود يومية يدوية"
+
+[[cap]]
+id = 189
+key = "accounting.entries.post"
+group = "accounting"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Post and reverse journal entries"
+ar = "ترحيل قيود اليومية وعكسها"
+
+[[cap]]
+id = 190
+key = "accounting.settings.edit"
+group = "accounting"
+tier = "configurable"
+risk = "money"
+defaults = "o"
+en = "Set up the books: accounts, mapping, start and lock dates"
+ar = "إعداد الدفاتر: الحسابات والربط وتاريخ البدء وتاريخ الإقفال"
+# --- end Release D D3 ---
 
 # ============================================================================
 # Role templates (Phase 7). `defaults` above IS the restaurant template for the

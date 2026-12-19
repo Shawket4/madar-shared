@@ -3,7 +3,68 @@
 Every tag both consumers pin. A release that changes a result on either side
 says so here; everything else is a move.
 
-## v0.27.0 (unreleased): Release C.1
+## Unreleased: factory production
+
+### madar-inventory: production math, production API types, vectors (Release D, additive)
+
+**What changes:** two new modules and one vectors file; nothing existing changes.
+
+- `production`: the factory math the backend calls, each rounded once at the leaf, half away from zero:
+  `scale`, `extra_cost`, `cost` (`InputCost` -> `CostOutcome`), `minor`, `yield_ratio`, `scrap_rate`,
+  `variance`, `factory_need`, `batches`, `check_bom_graph` / `check_bom_graph_map` (`MAX_BOM_DEPTH` = 5),
+  stock age with no lots (`oldest_covering`, `expires_on`, `age_state`, `AgeState`), and `PRODUCTION`
+  (the vectors file for consumer tests).
+- `production_api`: every request and response body of the production endpoints (`ProductionOrder`,
+  `ProductionBom`, `FactoryToday`, the reports, ...); `utoipa` behind the existing feature. Update requests
+  tell absent from `null` with a double `Option`.
+- `vectors/production_vectors.json`: hand-computed cases for every function above.
+- `api::BranchKind` gains `Factory` (`"factory"`; owner 2026-12-19: the factory is its own location kind), with
+  `sells()` (only `Branch`) and `produces()` (only `Factory`). Code that meant "sells" by `!= Warehouse` tests
+  `sells()` instead. A consumer that matches `BranchKind` exhaustively needs the new arm.
+
+## v0.28.0 (2026-12-19): Release D (factory, transfers v2, suppliers and payables, accounting)
+
+Every addition here is opt-in for the server. A Release D module (`factory`, `payables`, `accounting`) or an org rule
+switches it on, and the defaults are today's behaviour. One result changes for every org: the reorder fix, below.
+
+### madar-inventory
+- **`BranchKind` gains `Factory` (`"factory"`)**, a stock location that never sells. New `BranchKind::sells()`, which is
+  true only for `Branch`. Code that tested `!= Warehouse` to mean "sells" now uses it.
+- **New `production`:** BOM scaling per batch with leaf rounding, cost and yield (consumed cost ÷ good output plus the
+  extra cost per batch), unknown cost, a refusal for zero output, and a depth and cycle check. With JSON vectors.
+- **`transfer`:** new `step_for(initiated, status, action)` for request-and-accept in both directions, the transfer price
+  (cost-plus as an internal charge only) and the difference outcomes. **`step()` and its vectors are unchanged, so the
+  `open` rule is byte-identical.**
+- **`replenish`, a result change for everyone (a bug fix):** supplier reorder suggestions now net open purchase orders,
+  with drafts counted and shown apart, and stock in transit, and round up to the item's pack. Pressing reorder twice
+  gives one order's worth.
+- **New `price_list` and `po`:** supplier price-line selection, and a PO line's open quantity (ordered − received +
+  to replace).
+
+### madar-payables (new crate)
+Quantity to bill, the 3-way match warnings, installments (the last takes the remainder), residuals and status,
+oldest-first allocation, aging buckets and the statement's running balance. The ledger export categories are `AP_*`.
+With JSON vectors.
+
+### madar-ledger (new crate)
+Double-entry posting rules from source documents to journal lines, as pure functions. Also: the chart template
+`eg_fnb_v1` (EN and AR), the account mapping, entry deltas (original, adjustment, reversal), the report roll-ups
+(trial balance, P&L, balance sheet) and the API types. With JSON vectors.
+
+### madar-authz
+- **Capabilities 159–166:** factory, production and `inventory.transfers.approve`.
+- **Capabilities 170–180:** purchasing approval, price lists, bills, payments and statements.
+- **Capabilities 186–190:** accounting, owner-only by default.
+- All of them are in the paid `inventory` feature. There is a new `accounting` capability group.
+- The `factory`, `payables` and `accounting` modules are recognised.
+- Regenerate with `authz-gen`.
+
+### madar-plan and madar-web
+- The plan vectors are regenerated for the new capabilities.
+- `madar-web` bundles the changed `madar-plan` and `madar-inventory`. **The web dashboard vendors this tag's release
+  packages** (`madar-web-{full,public}.tar.gz`), never a local build.
+
+## v0.27.0 (2026-12-19): Release C.1
 
 ### madar-sync: a counter cart sent to the kitchen (from #10, first tagged v0.11.1 on its own branch)
 
