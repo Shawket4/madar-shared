@@ -4,7 +4,7 @@
 use crate::{CapMeta, GroupMeta, Kinds, LimitKey, Limits, Risk, RoleKind, TemplateMeta, Tier};
 
 pub const SPEC_VERSION: u32 = 2;
-pub const SPEC_HASH: &str = "8e129b182140abfd";
+pub const SPEC_HASH: &str = "1d7457f6930a3c23";
 pub const WORDS: usize = 4;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -176,6 +176,17 @@ pub enum Cap {
     ProductionBomsRead = 164,
     ProductionBomsEdit = 165,
     InventoryTransfersApprove = 166,
+    PurchasingOrdersApprove = 170,
+    PurchasingPricesRead = 171,
+    PurchasingPricesEdit = 172,
+    PurchasingBillsRead = 173,
+    PurchasingBillsCreate = 174,
+    PurchasingBillsPost = 175,
+    PurchasingBillsApprove = 176,
+    PurchasingPaymentsRead = 177,
+    PurchasingPaymentsCreate = 178,
+    PurchasingPaymentsPost = 179,
+    PurchasingStatementsRead = 180,
     PosSignIn = 200,
     TillForceClose = 201,
     TillReadBranch = 202,
@@ -281,7 +292,7 @@ pub static CAPS: &[CapMeta] = &[
     CapMeta { cap: Cap::PurchasingSuppliersDelete, key: "purchasing.suppliers.delete", legacy: Some(("suppliers", "delete")), group: "purchasing", tier: Tier::Advanced, risk: Risk::Normal, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Delete suppliers", ar: "حذف موردين", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::PurchasingOrdersCreate, key: "purchasing.orders.create", legacy: Some(("purchase_orders", "create")), group: "purchasing", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Create purchase orders", ar: "إنشاء أوامر شراء", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::PurchasingOrdersRead, key: "purchasing.orders.read", legacy: Some(("purchase_orders", "read")), group: "purchasing", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See purchase orders", ar: "عرض أوامر الشراء", hint_en: None, hint_ar: None },
-    CapMeta { cap: Cap::PurchasingOrdersEdit, key: "purchasing.orders.edit", legacy: Some(("purchase_orders", "update")), group: "purchasing", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Approve and receive purchase orders", ar: "اعتماد واستلام أوامر الشراء", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::PurchasingOrdersEdit, key: "purchasing.orders.edit", legacy: Some(("purchase_orders", "update")), group: "purchasing", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Place and receive purchase orders", ar: "تقديم واستلام أوامر الشراء", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::LegacyPurchaseOrdersDelete, key: "legacy.purchase_orders.delete", legacy: Some(("purchase_orders", "delete")), group: "purchasing", tier: Tier::Legacy, risk: Risk::Normal, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Purchase orders: delete (legacy)", ar: "أوامر الشراء: حذف (قديم)", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::OrdersCreate, key: "orders.create", legacy: Some(("orders", "create")), group: "selling", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(7), core: Kinds(0), approval: false, limits: &[], pos: true, protected: false, en: "Ring up sales", ar: "تسجيل المبيعات", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::OrdersRead, key: "orders.read", legacy: Some(("orders", "read")), group: "selling", tier: Tier::Core, risk: Risk::Normal, defaults: Kinds(7), core: Kinds(6), approval: false, limits: &[], pos: true, protected: false, en: "See orders", ar: "عرض الطلبات", hint_en: None, hint_ar: None },
@@ -389,6 +400,17 @@ pub static CAPS: &[CapMeta] = &[
     CapMeta { cap: Cap::ProductionBomsRead, key: "production.boms.read", legacy: None, group: "inventory", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See products and bills of materials", ar: "عرض المنتجات وقوائم المواد", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::ProductionBomsEdit, key: "production.boms.edit", legacy: None, group: "inventory", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Edit products, bills of materials and factory locations", ar: "تعديل المنتجات وقوائم المواد ومواقع المصنع", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::InventoryTransfersApprove, key: "inventory.transfers.approve", legacy: None, group: "inventory", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Approve stock transfers over the value limit and settle transfer differences", ar: "اعتماد التحويلات فوق حد القيمة وتسوية فروقات التحويلات", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::PurchasingOrdersApprove, key: "purchasing.orders.approve", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Approve purchase orders over the approval line", ar: "اعتماد أوامر الشراء التي تتجاوز حد الموافقة", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::PurchasingPricesRead, key: "purchasing.prices.read", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See supplier price lists", ar: "عرض قوائم أسعار الموردين", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::PurchasingPricesEdit, key: "purchasing.prices.edit", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Edit supplier price lists", ar: "تعديل قوائم أسعار الموردين", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::PurchasingBillsRead, key: "purchasing.bills.read", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See supplier bills and debit notes", ar: "عرض فواتير الموردين والإشعارات المدينة", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::PurchasingBillsCreate, key: "purchasing.bills.create", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Enter supplier bills and debit notes", ar: "إدخال فواتير الموردين والإشعارات المدينة", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::PurchasingBillsPost, key: "purchasing.bills.post", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Post supplier bills", ar: "ترحيل فواتير الموردين", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::PurchasingBillsApprove, key: "purchasing.bills.approve", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Approve bills outside the price tolerance", ar: "اعتماد الفواتير خارج حد السعر المسموح", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::PurchasingPaymentsRead, key: "purchasing.payments.read", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See supplier payments", ar: "عرض مدفوعات الموردين", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::PurchasingPaymentsCreate, key: "purchasing.payments.create", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Record supplier payments", ar: "تسجيل مدفوعات الموردين", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::PurchasingPaymentsPost, key: "purchasing.payments.post", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(1), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "Post supplier payments", ar: "ترحيل مدفوعات الموردين", hint_en: None, hint_ar: None },
+    CapMeta { cap: Cap::PurchasingStatementsRead, key: "purchasing.statements.read", legacy: None, group: "purchasing", tier: Tier::Configurable, risk: Risk::Normal, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: false, protected: false, en: "See supplier statements, balances and aging", ar: "عرض كشوف حساب الموردين وأرصدتهم وأعمار الديون", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::PosSignIn, key: "pos.sign_in", legacy: None, group: "till", tier: Tier::Core, risk: Risk::Normal, defaults: Kinds(31), core: Kinds(12), approval: false, limits: &[], pos: true, protected: false, en: "Sign in at a till with a PIN", ar: "تسجيل الدخول على نقطة البيع برقم سري", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::TillForceClose, key: "till.force_close", legacy: None, group: "till", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: true, protected: false, en: "Force-close someone else's till", ar: "إغلاق درج موظف آخر إجباري\u{64b}ا", hint_en: None, hint_ar: None },
     CapMeta { cap: Cap::TillReadBranch, key: "till.read.branch", legacy: None, group: "till", tier: Tier::Configurable, risk: Risk::Money, defaults: Kinds(3), core: Kinds(0), approval: false, limits: &[], pos: true, protected: false, en: "See every till at the branch", ar: "عرض كل أدراج الفرع", hint_en: None, hint_ar: None },
