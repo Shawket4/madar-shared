@@ -267,6 +267,9 @@ pub struct TransferDifference {
     #[serde(with = "madar_time::ser::instant")]
     #[cfg_attr(feature = "utoipa", schema(value_type = String, format = DateTime))]
     pub closed_at: OffsetDateTime,
+    /// Who closed the transfer (the early close, else the final receive).
+    #[serde(default)]
+    pub closed_by_name: Option<String>,
     pub qty_sent: f64,
     pub qty_received: f64,
     /// received − sent; negative = short.
